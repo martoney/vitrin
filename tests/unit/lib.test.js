@@ -203,6 +203,10 @@ test('menuCss scopes every rule to the menu and only styles the glass in glass m
     assert.match(css, /\.popup-menu-content \{\n    padding: 8px;/);
     assert.match(css, /\.menu\.vitrin-abc\.vitrin-menu-glass \{\n    background-color: transparent;/);
     assert.match(css, /\.vitrin-menu-glass\.vitrin-light StLabel/);
+    assert.match(css, /\.vitrin-menu-glass StScrollBar StButton#vhandle,\n[^{]*#hhandle \{\n    background-color: rgba\(255, 255, 255, 0\.35\);\n    border-radius: 999px;/);
+    assert.match(css, /\.vitrin-menu-glass StScrollBar StButton#vhandle:hover,/);
+    assert.match(css, /\.vitrin-menu-glass\.vitrin-light StScrollBar StButton#vhandle \{|\.vitrin-light StScrollBar StButton#vhandle,/);
+    assert.match(css, /StBin#trough \{\n    background-color: transparent;/);
     const theme = Lib.menuCss('vitrin-abc', { ...options, glass: false });
     assert.match(theme, /border-radius: 25px/);
     assert.doesNotMatch(theme, /vitrin-menu-glass|background-color/);

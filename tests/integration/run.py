@@ -193,6 +193,10 @@ global.__vt = {
             : actor.get_children().map(find).find(Boolean);
         const label = find(m.box);
         const fg = label && label.get_theme_node().get_foreground_color();
+        const findHandle = actor => actor.get_name && actor.get_name() === 'vhandle' && actor.mapped ? actor
+            : actor.get_children().map(findHandle).find(Boolean);
+        const handle = findHandle(m.box);
+        const hc = handle && handle.get_theme_node().get_background_color();
         const mon = imports.ui.main.layoutManager.findMonitorForActor(a);
         return {
             open: m.isOpen, x, y, width: a.width, height: a.height, classes: a.get_style_class_name(),
@@ -201,6 +205,7 @@ global.__vt = {
             effects: ms && ms.effects ? ms.bg.get_effects().filter(e => e.enabled).length : 0,
             light: a.has_style_class_name('vitrin-light'),
             label: label ? label.text : null, labelFg: fg ? [fg.red, fg.green, fg.blue] : null,
+            handle: hc ? [hc.red, hc.green, hc.blue, hc.alpha] : null,
             monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
         };
     },
@@ -537,6 +542,10 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
     inner = (x + w // 2, y + max(2, round(radius * scale * 0.3)))
     checks.check('menu-rounded-corner', dist(image.getpixel(corner), wall.getpixel(corner)) <= 60,
                  f'corner {image.getpixel(corner)} vs wallpaper {wall.getpixel(corner)}')
+    if glass and sc['wallpaper'] != 'white':
+        tone, alpha = ([0, 0, 0], (55, 75)) if st['light'] else ([255, 255, 255], (80, 100))
+        checks.check('menu-scrollbar-glass', st['handle'] and st['handle'][:3] == tone and alpha[0] <= st['handle'][3] <= alpha[1],
+                     f'handle {st["handle"]}, menu light {st["light"]}')
     if glass and sc['wallpaper'] == 'white':
         try:
             cin.wait('global.__vt.menuState().light', 5)
@@ -544,6 +553,8 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
             pass
         st = cin.eval('global.__vt.menuState()')
         checks.check('menu-adapts-to-light', st['light'] and st['labelFg'] and max(st['labelFg']) < 60, json.dumps(st))
+        checks.check('menu-scrollbar-follows-light', st['handle'] and st['handle'][:3] == [0, 0, 0] and 55 <= st['handle'][3] <= 75,
+                     f'handle {st["handle"]}')
     cin.eval('global.__vt.closeMenu()')
     time.sleep(0.4)
 

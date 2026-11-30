@@ -129,6 +129,13 @@ function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor
     css += rule(select(glassMenu, MENU_STATES_INNER), [`background-color: ${highlightColor}`, 'background-image: none',
                                                          'border-color: transparent', 'box-shadow: none']);
     css += rule(`${glassMenu} #appmenu-search-entry`, [`background-color: ${highlightColor}`, 'border-color: transparent', 'box-shadow: none']);
+    const handle = state => ['vhandle', 'hhandle'].map(name => `${glassMenu}${state.light} StScrollBar StButton#${name}${state.pseudo}`).join(',\n');
+    for (const [tone, alphas] of [['255, 255, 255', [0.35, 0.5, 0.65]], ['0, 0, 0', [0.25, 0.35, 0.45]]]) {
+        const light = tone === '0, 0, 0' ? '.vitrin-light' : '';
+        ['', ':hover', ':active'].forEach((pseudo, i) =>
+            css += rule(handle({ light, pseudo }), [`background-color: rgba(${tone}, ${alphas[i]})`, 'border-radius: 999px']));
+    }
+    css += rule(`${glassMenu} StScrollBar StBin#trough`, ['background-color: transparent']);
     css += rule(`${glassMenu} .popup-separator-menu-item`, ['-gradient-start: rgba(255, 255, 255, 0)', '-gradient-end: rgba(255, 255, 255, 0.2)']);
     css += rule(`${glassMenu}.vitrin-light .popup-separator-menu-item`, ['-gradient-start: rgba(0, 0, 0, 0)', '-gradient-end: rgba(0, 0, 0, 0.18)']);
     css += rule(select(glassMenu, GLYPHS), glyphShadow(0, glyph));
