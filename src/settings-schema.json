@@ -1,11 +1,16 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-appearance", "page-behaviour"],
-        "page-appearance": {
+        "pages": ["page-panel", "page-menu", "page-behaviour"],
+        "page-panel": {
             "type": "page",
-            "title": "Appearance",
+            "title": "Panel",
             "sections": ["section-shape", "section-background", "section-quartz", "section-highlight", "section-defaults"]
+        },
+        "page-menu": {
+            "type": "page",
+            "title": "Home menu",
+            "sections": ["section-menu-follow", "section-menu-look", "section-menu-quartz", "section-menu-highlight"]
         },
         "page-behaviour": {
             "type": "page",
@@ -14,7 +19,7 @@
         },
         "section-shape": {
             "type": "section",
-            "title": "Panel",
+            "title": "Shape",
             "keys": ["gap", "side-margin", "inner-padding", "radius"]
         },
         "section-background": {
@@ -42,6 +47,29 @@
             "type": "section",
             "title": "Behaviour",
             "keys": ["edge-buttons", "instant-hide"]
+        },
+        "section-menu-follow": {
+            "type": "section",
+            "title": "Style",
+            "keys": ["menu-follow"]
+        },
+        "section-menu-look": {
+            "type": "section",
+            "title": "Background",
+            "dependency": "!menu-follow",
+            "keys": ["menu-background", "menu-radius"]
+        },
+        "section-menu-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!menu-follow",
+            "keys": ["menu-blur", "menu-refraction", "menu-lens-width", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-adapt-glyphs", "menu-glyph-shadow"]
+        },
+        "section-menu-highlight": {
+            "type": "section",
+            "title": "Highlight",
+            "dependency": "!menu-follow",
+            "keys": ["menu-highlight-radius", "menu-highlight-color"]
         }
     },
     "gap": {
@@ -198,6 +226,142 @@
         "type": "switch",
         "default": true,
         "description": "Round highlight for the menu button"
+    },
+    "menu-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow the panel's style",
+        "tooltip": "Use the panel's background, glass and highlight settings for the home menu. Turn off to style the menu separately, starting from the panel's current values"
+    },
+    "menu-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme colour": "theme"
+        },
+        "description": "Menu background"
+    },
+    "menu-radius": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius"
+    },
+    "menu-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the content behind the panel is blurred",
+        "dependency": "menu-background=glass"
+    },
+    "menu-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "menu-background=glass"
+    },
+    "menu-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges",
+        "dependency": "menu-background=glass"
+    },
+    "menu-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Colour fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "menu-background=glass"
+    },
+    "menu-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight",
+        "dependency": "menu-background=glass"
+    },
+    "menu-frost": {
+        "type": "scale",
+        "default": 0.04,
+        "min": 0.0,
+        "max": 0.5,
+        "step": 0.01,
+        "description": "Frost",
+        "dependency": "menu-background=glass"
+    },
+    "menu-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Colour saturation of the content behind the panel",
+        "dependency": "menu-background=glass"
+    },
+    "menu-shadow": {
+        "type": "scale",
+        "default": 0.2,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Shadow strength",
+        "dependency": "menu-background=glass"
+    },
+    "menu-adapt-glyphs": {
+        "type": "switch",
+        "default": true,
+        "description": "Adapt icons and text to the background",
+        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, centre and right of the panel",
+        "dependency": "menu-background=glass"
+    },
+    "menu-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Icon and text shadows",
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the panel",
+        "dependency": "menu-background=glass"
+    },
+    "menu-highlight-radius": {
+        "type": "spinbutton",
+        "default": 10,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius",
+        "tooltip": "Corner radius of the highlight behind hovered, active and attention-seeking buttons"
+    },
+    "menu-highlight-color": {
+        "type": "colorchooser",
+        "default": "rgba(255,255,255,0.16)",
+        "description": "Colour",
+        "tooltip": "Colour of the highlight. With the theme colour background, the theme's own highlight colours are used",
+        "dependency": "menu-background=glass"
     },
     "restore-defaults": {
         "type": "button",

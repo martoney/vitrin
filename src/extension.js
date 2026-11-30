@@ -2,15 +2,20 @@ const { Cinnamon, Clutter, GLib, GObject, Meta, St } = imports.gi;
 const Main = imports.ui.main;
 const Settings = imports.ui.settings;
 const PanelModule = imports.ui.panel;
+const AppletManager = imports.ui.appletManager;
 const Lib = require('./lib.js');
 
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
-const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'radius', 'shadow', 'blur', 'refraction', 'lens-width', 'fringe',
-    'highlight', 'frost', 'vibrancy', 'highlight-radius', 'highlight-color', 'round-menu', 'adapt-glyphs', 'glyph-shadow'];
-const REBUILD_KEYS = ['background', 'edge-buttons', 'instant-hide'];
+const MENU_APPLET = 'menu@cinnamon.org';
+const MENU_KEYS = Lib.STYLE_KEYS.map(key => `menu-${key}`);
+const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
+const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS]
+    .filter(key => !REBUILD_KEYS.includes(key));
+const MENU_CLASSES = ['vitrin-menu', 'vitrin-menu-glass', 'vitrin-light'];
 const ATTENTION_ALPHA = 0.75;
 const SAMPLES_PER_REGION = 6;
+const MENU_SAMPLES = 4;
 const IDLE_INTERVAL = 1000;
 const DRAG_INTERVAL = 150;
 const FADE = 70;
@@ -18,9 +23,10 @@ const FADE_FROM = 150;
 const MEASURE_TIMEOUT = 500000;
 
 let meta, settings, signals, pending, highlights, BlurEffect, GlassEffect;
-let tickTimer = 0, soonTimer = 0, dragging = false;
+let tickTimer = 0, soonTimer = 0, scanTimer = 0, dragging = false;
 const config = {};
 const panels = new Map();
+const menus = new Map();
 
 function init(metadata) {
     meta = metadata;
@@ -47,18 +53,19 @@ function shaderEffect(name) {
     });
 }
 
-function camel(key) {
-    return key.replace(/-./g, m => m[1].toUpperCase());
-}
-
 function enable() {
     settings = new Settings.ExtensionSettings(config, meta.uuid);
-    LIVE_KEYS.forEach(key => settings.bind(key, camel(key), refresh));
-    REBUILD_KEYS.forEach(key => settings.bind(key, camel(key), rebuild));
+    LIVE_KEYS.forEach(key => settings.bind(key, Lib.camel(key), refresh));
+    REBUILD_KEYS.forEach(key => settings.bind(key, Lib.camel(key), rebuild));
+    settings.bind('menu-follow', 'menuFollow', follow => {
+        if (!follow)
+            Lib.STYLE_KEYS.forEach(key => settings.setValue(`menu-${key}`, settings.getValue(key)));
+        rebuild();
+    });
     signals = [];
     const on = (obj, name, fn) => signals.push([obj, obj.connect(name, fn)]);
     const repopulate = (group, actor) => {
-        panels.forEach((s, panel) => s.scene && !panel._destroyed && populate(s.scene));
+        surfaces().forEach(s => populate(s.scene));
         soon();
         if (actor instanceof Meta.WindowActor) {
             const id = actor.connect('first-frame', () => {
@@ -78,6 +85,7 @@ function enable() {
     on(global.display, 'gl-video-memory-purged', loadHighlights);
     on(global.workspace_manager, 'active-workspace-changed', soon);
     on(global.settings, 'changed::panels-enabled', refresh);
+    on(global.settings, 'changed::enabled-applets', scanSoon);
     on(global.stage, 'captured-event', (stage, event) => release(event));
     on(Main.layoutManager, 'monitors-changed', refresh);
     on(Main.themeManager, 'theme-set', loadHighlights);
@@ -104,6 +112,11 @@ function restoreDefaults() {
 function disable() {
     signals.forEach(([obj, id]) => obj.disconnect(id));
     stopTicks();
+    if (scanTimer)
+        GLib.source_remove(scanTimer);
+    scanTimer = 0;
+    menus.forEach(detachMenu);
+    menus.clear();
     unloadHighlights();
     pending = null;
     panels.forEach(detach);
@@ -112,9 +125,23 @@ function disable() {
 }
 
 function rebuild() {
+    menus.forEach(detachMenu);
+    menus.clear();
     panels.forEach(detach);
     panels.clear();
     refresh();
+}
+
+function panelStyle() {
+    return Lib.styleFor(config, 'panel');
+}
+
+function menuStyle() {
+    return Lib.styleFor(config, 'menu');
+}
+
+function surfaces() {
+    return [...panels.values(), ...menus.values()].filter(s => s.scene && !s.detached);
 }
 
 function attentionColor() {
@@ -129,29 +156,40 @@ function attentionColor() {
 
 function loadHighlights() {
     const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-    const options = {
-        radius: config.highlightRadius,
-        color: config.highlightColor,
+    const panelLook = panelStyle(), menuLook = menuStyle();
+    const panelOptions = {
+        radius: panelLook.highlightRadius,
+        color: panelLook.highlightColor,
         roundMenu: config.roundMenu,
         attention: attentionColor(),
-        shadow: config.glyphShadow,
+        shadow: panelLook.glyphShadow,
     };
-    const key = JSON.stringify(options);
+    const menuOptions = {
+        glass: menuLook.background === 'glass',
+        radius: menuLook.radius,
+        shadow: menuLook.shadow,
+        highlightRadius: menuLook.highlightRadius,
+        highlightColor: menuLook.highlightColor,
+        glyphShadow: menuLook.glyphShadow,
+    };
+    const key = JSON.stringify([panelOptions, menuOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     unloadHighlights();
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = `${GLib.get_user_runtime_dir()}/${meta.uuid}-${scope}.css`;
-    GLib.file_set_contents(path, Lib.highlightCss(scope, options));
+    GLib.file_set_contents(path, Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions));
     theme.load_stylesheet(path);
     highlights = { theme, path, key, scope };
     panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
+    menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
 }
 
 function unloadHighlights() {
     if (!highlights)
         return;
     panels.forEach((s, panel) => panel._destroyed || panel.actor.remove_style_class_name(highlights.scope));
+    menus.forEach(ms => ms.dead || ms.menu.actor.remove_style_class_name(highlights.scope));
     highlights.theme.unload_stylesheet(highlights.path);
     GLib.unlink(highlights.path);
     highlights = null;
@@ -159,6 +197,7 @@ function unloadHighlights() {
 
 function refresh() {
     loadHighlights();
+    const style = panelStyle();
     for (const [panel, s] of panels) {
         if (panel._destroyed) {
             detach(s, panel);
@@ -172,7 +211,7 @@ function refresh() {
         const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
         if (!s.effects) {
             s.bg.style_class = POSITION_CLASS[panel.panelPosition];
-            s.bg.style = `border-radius: ${config.radius}px; box-shadow: 0 1px 6px rgba(0,0,0,${config.shadow});`;
+            s.bg.style = `border-radius: ${style.radius}px; box-shadow: 0 1px 6px rgba(0,0,0,${style.shadow});`;
         }
         panel.actor.set_style(`padding: ${p.top}px ${p.right}px ${p.bottom}px ${p.left}px; background-color: transparent; ` +
                               'background-image: none; background-gradient-direction: none; border-image: none; ' +
@@ -182,12 +221,13 @@ function refresh() {
         if (!adapting(s))
             regions(panel).forEach(box => setLight(panel, box, false, false));
     }
+    scanMenus();
     restartTicks();
     soon();
 }
 
 function adapting(s) {
-    return config.adaptGlyphs && !!s.effects;
+    return panelStyle().adaptGlyphs && !!s.effects;
 }
 
 function regions(panel) {
@@ -242,6 +282,14 @@ function glyphs(actor, out = []) {
     return out;
 }
 
+function untag(actor) {
+    glyphs(actor).forEach(item => {
+        item.remove_transition('opacity');
+        item.opacity = 255;
+        item.remove_style_class_name('vitrin-glyph');
+    });
+}
+
 function measureAll() {
     panels.forEach((s, panel) => {
         if (panel._destroyed || !s.effects)
@@ -270,6 +318,23 @@ function busy(s) {
     return s.measuring && GLib.get_monotonic_time() - s.measuring < MEASURE_TIMEOUT;
 }
 
+function pick(points, done) {
+    const lums = new Array(points.length);
+    let left = points.length;
+    if (!left)
+        return;
+    const screenshot = new Cinnamon.Screenshot();
+    points.forEach(([x, y], i) => screenshot.pick_color(x, y, (shot, ok, color) => {
+        lums[i] = Lib.luminance(color);
+        if (!--left)
+            done(lums);
+    }));
+}
+
+function average(values) {
+    return values.reduce((a, b) => a + b, 0) / values.length;
+}
+
 function measure(panel, s, [dx, dy] = [0, 0], fade = true) {
     const [ax, ay] = panel.actor.get_transformed_position();
     const x = ax + dx, y = ay + dy;
@@ -281,30 +346,24 @@ function measure(panel, s, [dx, dy] = [0, 0], fade = true) {
         const [bx, by] = box.get_transformed_position();
         const region = { x: bx + dx, y: by + dy, width: box.width, height: box.height };
         const points = Lib.samplePoints(panel.is_vertical, region, bands, SAMPLES_PER_REGION);
-        return { box, points: dx || dy ? Lib.outside(points, here) : points, lum: [] };
-    });
-    let left = jobs.reduce((n, job) => n + job.points.length, 0);
-    if (!left)
+        return { box, points: dx || dy ? Lib.outside(points, here) : points };
+    }).filter(job => job.points.length);
+    if (!jobs.length)
         return;
     s.measuring = GLib.get_monotonic_time();
     const generation = s.generation = (s.generation ?? 0) + 1;
-    const screenshot = new Cinnamon.Screenshot();
-    for (const job of jobs) {
-        for (const [px, py] of job.points) {
-            screenshot.pick_color(px, py, (shot, ok, color) => {
-                if (ok)
-                    job.lum.push(Lib.luminance(color));
-                if (--left || generation !== s.generation)
-                    return;
-                s.measuring = 0;
-                if (s.detached || panel._destroyed || !adapting(s))
-                    return;
-                for (const { box, lum } of jobs)
-                    if (lum.length)
-                        setLight(panel, box, Lib.isLight(box.has_style_class_name('vitrin-light'), lum.reduce((a, b) => a + b) / lum.length), fade);
-            });
+    pick(jobs.flatMap(job => job.points), lums => {
+        if (generation !== s.generation)
+            return;
+        s.measuring = 0;
+        if (s.detached || panel._destroyed || !adapting(s))
+            return;
+        let offset = 0;
+        for (const { box, points } of jobs) {
+            const lum = average(lums.slice(offset, offset += points.length));
+            setLight(panel, box, Lib.isLight(box.has_style_class_name('vitrin-light'), lum), fade);
         }
-    }
+    });
 }
 
 function setLight(panel, box, light, fade) {
@@ -319,17 +378,30 @@ function setLight(panel, box, light, fade) {
     }
 }
 
-function attach(panel) {
-    const glass = config.background === 'glass';
-    const bg = new St.Widget({ clip_to_allocation: glass });
-    const s = { bg, ids: [], orig: panel.actor.get_style(), mouse: false, leftAt: 0 };
+function createGlass(s) {
+    s.bg = new St.Widget({ clip_to_allocation: true });
+    s.scene = new Clutter.Actor();
+    s.bg.add_child(s.scene);
+    populate(s.scene);
+    s.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
+    s.effects.forEach(effect => s.bg.add_effect(effect));
+}
 
+function setGlass(s, width, height, inset, style) {
+    const [glass, blurY, blurX] = s.effects;
+    const scale = global.ui_scale;
+    const step = style.blur * scale / 4;
+    blurX.uniforms = { dx: step, dy: 0 };
+    blurY.uniforms = { dx: 0, dy: step };
+    blurX.enabled = blurY.enabled = step > 0;
+    glass.uniforms = Lib.glassUniforms(width, height, inset, style, scale);
+}
+
+function attach(panel) {
+    const s = { ids: [], boxIds: [], orig: panel.actor.get_style(), mouse: false, leftAt: 0 };
+    const glass = panelStyle().background === 'glass';
     if (glass) {
-        s.scene = new Clutter.Actor();
-        bg.add_child(s.scene);
-        populate(s.scene);
-        s.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
-        s.effects.forEach(effect => bg.add_effect(effect));
+        createGlass(s);
         const follow = () => {
             s.scene.set_position(-panel.actor.x, -panel.actor.y);
             soon();
@@ -337,8 +409,10 @@ function attach(panel) {
         s.ids.push(panel.actor.connect('notify::x', follow), panel.actor.connect('notify::y', follow),
                    panel.actor.connect('transitions-completed', soon));
         follow();
+    } else {
+        s.bg = new St.Widget();
     }
-    panel.actor.insert_child_at_index(bg, 0);
+    panel.actor.insert_child_at_index(s.bg, 0);
     panel.actor.add_style_class_name('vitrin');
     panel.actor.add_style_class_name(highlights.scope);
     if (glass)
@@ -346,6 +420,8 @@ function attach(panel) {
     s.ids.push(panel.actor.connect('allocate', (actor, box, flags) => allocate(panel, s, flags)));
     if (config.edgeButtons)
         s.ids.push(panel.actor.connect('captured-event', (actor, event) => forward(actor, event)));
+    for (const box of regions(panel))
+        s.boxIds.push([box, box.connect('actor-added', scanSoon)], [box, box.connect('actor-removed', scanSoon)]);
 
     const base = () => PanelModule.Panel.prototype._getScaledPanelHeight.call(panel);
     panel._getScaledPanelHeight = () => base() + Lib.extraThickness(config.gap, config.innerPadding, global.ui_scale);
@@ -394,12 +470,9 @@ function detach(s, panel) {
         s.bg.destroy();
         return;
     }
+    s.boxIds.forEach(([box, id]) => box.disconnect(id));
     for (const box of regions(panel)) {
-        glyphs(box).forEach(item => {
-            item.remove_transition('opacity');
-            item.opacity = 255;
-            item.remove_style_class_name('vitrin-glyph');
-        });
+        untag(box);
         setLight(panel, box, false, false);
     }
     s.bg.destroy();
@@ -418,18 +491,133 @@ function detach(s, panel) {
 function allocate(panel, s, flags) {
     const b = panel.actor.get_allocation_box();
     const width = b.get_width(), height = b.get_height(), scale = global.ui_scale;
-    let box = { x1: 0, y1: 0, x2: width, y2: height };
+    const box = Lib.barBox(panel.is_vertical, width, height, config.gap, config.sideMargin, scale);
     if (s.effects) {
-        const [glass, blurY, blurX] = s.effects;
-        const step = config.blur * scale / 4;
-        blurX.uniforms = { dx: step, dy: 0 };
-        blurY.uniforms = { dx: 0, dy: step };
-        blurX.enabled = blurY.enabled = step > 0;
-        glass.uniforms = Lib.glassUniforms(width, height, panel.is_vertical, config, scale);
+        setGlass(s, width, height, { x: box.x1, y: box.y1 }, panelStyle());
+        s.bg.allocate(new Clutter.ActorBox({ x1: 0, y1: 0, x2: width, y2: height }), flags);
     } else {
-        box = Lib.barBox(panel.is_vertical, width, height, config.gap, config.sideMargin, scale);
+        s.bg.allocate(new Clutter.ActorBox(box), flags);
     }
-    s.bg.allocate(new Clutter.ActorBox(box), flags);
+}
+
+function scanSoon() {
+    if (scanTimer)
+        return;
+    scanTimer = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        scanTimer = 0;
+        scanMenus();
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+function scanMenus() {
+    const found = new Set((AppletManager.getRunningInstancesForUuid(MENU_APPLET) ?? []).filter(applet => applet.menu));
+    for (const [applet, ms] of menus) {
+        if (ms.dead || !found.has(applet) || ms.menu !== applet.menu) {
+            detachMenu(ms);
+            menus.delete(applet);
+        }
+    }
+    for (const applet of found)
+        if (!menus.has(applet))
+            menus.set(applet, attachMenu(applet));
+    menus.forEach(ms => {
+        styleMenu(ms);
+        ms.menu._boxWrapper.queue_relayout();
+    });
+}
+
+function attachMenu(applet) {
+    const menu = applet.menu;
+    const ms = { applet, menu, ids: [], light: false };
+    const on = (obj, name, fn) => ms.ids.push([obj, obj.connect(name, fn)]);
+    on(menu.actor, 'destroy', () => ms.dead = true);
+    if (menuStyle().background === 'glass') {
+        createGlass(ms);
+        menu._boxWrapper.insert_child_at_index(ms.bg, 0);
+        on(menu._boxWrapper, 'allocate', (actor, box, flags) => allocateMenu(ms, box, flags));
+        const follow = () => ms.scene.set_position(-menu.actor.x, -menu.actor.y);
+        on(menu.actor, 'notify::x', follow);
+        on(menu.actor, 'notify::y', follow);
+        follow();
+    }
+    on(menu, 'open-state-changed', (m, open) => open && openedMenu(ms));
+    const classes = menu._updateStyleClassName;
+    menu._updateStyleClassName = (...args) => {
+        classes.apply(menu, args);
+        styleMenu(ms);
+    };
+    const position = menu._calculatePosition;
+    menu._calculatePosition = (...args) => placeMenu(ms, position.apply(menu, args));
+    return ms;
+}
+
+function detachMenu(ms) {
+    ms.detached = true;
+    if (ms.dead)
+        return;
+    const menu = ms.menu;
+    ms.ids.forEach(([obj, id]) => obj.disconnect(id));
+    ms.bg?.destroy();
+    delete menu._updateStyleClassName;
+    delete menu._calculatePosition;
+    MENU_CLASSES.forEach(name => menu.actor.remove_style_class_name(name));
+    if (highlights)
+        menu.actor.remove_style_class_name(highlights.scope);
+    untag(menu.actor);
+}
+
+function styleMenu(ms) {
+    if (ms.dead)
+        return;
+    const actor = ms.menu.actor;
+    const glass = !!ms.effects;
+    actor.add_style_class_name('vitrin-menu');
+    if (highlights)
+        actor.add_style_class_name(highlights.scope);
+    glass ? actor.add_style_class_name('vitrin-menu-glass') : actor.remove_style_class_name('vitrin-menu-glass');
+    const light = glass && menuStyle().adaptGlyphs && ms.light;
+    light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
+}
+
+function allocateMenu(ms, box, flags) {
+    const node = ms.menu.actor.get_theme_node();
+    const inset = side => node.get_padding(side) + node.get_border_width(side);
+    const [left, top, right, bottom] = [St.Side.LEFT, St.Side.TOP, St.Side.RIGHT, St.Side.BOTTOM].map(inset);
+    const width = box.get_width() + left + right, height = box.get_height() + top + bottom;
+    setGlass(ms, width, height, { x: 0, y: 0 }, { ...menuStyle(), shadow: 0 });
+    ms.bg.allocate(new Clutter.ActorBox({ x1: -left, y1: -top, x2: box.get_width() + right, y2: box.get_height() + bottom }), flags);
+}
+
+function placeMenu(ms, [x, y]) {
+    const panel = ms.applet.panel;
+    if (!panel || !panels.has(panel))
+        return [x, y];
+    const monitor = Main.layoutManager.findMonitorForActor(ms.menu.sourceActor);
+    const [, , width, height] = ms.menu.actor.get_preferred_size();
+    const scale = global.ui_scale;
+    const gap = config.gap * scale, side = config.sideMargin * scale;
+    const inset = panel.is_vertical ? { x: gap, y: side } : { x: side, y: gap };
+    ms.position = Lib.clampRect(x, y, width, height, monitor, inset);
+    ms.size = [width, height];
+    return ms.position;
+}
+
+function openedMenu(ms) {
+    glyphs(ms.menu.actor);
+    if (!ms.effects || !menuStyle().adaptGlyphs || !ms.position)
+        return styleMenu(ms);
+    const [x, y] = ms.position, [width, height] = ms.size;
+    const points = [];
+    for (let i = 0; i < MENU_SAMPLES; i++)
+        for (let j = 0; j < MENU_SAMPLES; j++)
+            points.push([Math.floor(x + (i + 0.5) * width / MENU_SAMPLES), Math.floor(y + (j + 0.5) * height / MENU_SAMPLES)]);
+    pick(points, lums => {
+        if (ms.detached || ms.dead)
+            return;
+        ms.light = Lib.isLight(ms.light, average(lums));
+        styleMenu(ms);
+    });
 }
 
 function backdropActors() {

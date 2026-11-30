@@ -11,6 +11,7 @@ python3-pil.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -30,19 +31,19 @@ DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, auto
                 show_desktop=True, wallpaper='colour', cinnamon_theme=None, settings={})
 
 SCENARIOS = {
-    '1080p-glass': dict(lifecycle=True),
+    '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True),
     '1080p-mint-x': dict(cinnamon_theme='Mint-X'),
-    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, settings={'background': 'theme'}),
-    '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}),
-    '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel'),
-    '1080p-left-vertical': dict(panels={1: 'left'}, height=48),
+    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}),
+    '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
+    '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
+    '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True),
     '1080p-side-margins': dict(settings={'gap': 16, 'side-margin': 300, 'radius': 20}),
     '1080p-two-panels': dict(panels={1: 'bottom', 2: 'top'}),
     '1080p-features-off': dict(autohide='intel', settings={'edge-buttons': False, 'instant-hide': False, 'round-menu': False}),
     '1080p-dark-no-padding': dict(wallpaper='dark', settings={'inner-padding': 0}),
     'showcase': dict(res=(2560, 1440), scale=2, wallpaper='stripes', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
     'showcase-neon': dict(res=(2560, 1440), scale=2, wallpaper='synthwave', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
-    '1080p-white': dict(wallpaper='white'),
+    '1080p-white': dict(wallpaper='white', menu=True),
     '1080p-dark-timing': dict(wallpaper='dark', autohide='intel', timing=True, settings={'instant-hide': False}),
     '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split'),
     '1440p-hidpi-colour': dict(res=(2560, 1440), scale=2),
@@ -165,6 +166,48 @@ global.__vt = {
         global.__timing = { show: Date.now() };
         this.poll(() => this.light(p), t => global.__timing.light = t);
         p._showPanel();
+    },
+    menuApplet() {
+        return imports.ui.appletManager.getRunningInstancesForUuid('menu@cinnamon.org')[0];
+    },
+    menuSnapshot() {
+        const m = this.menuApplet().menu;
+        const own = name => Object.prototype.hasOwnProperty.call(m, name);
+        return { classes: m.actor.get_style_class_name(), children: m._boxWrapper.get_n_children(),
+                 patched: own('_calculatePosition') || own('_updateStyleClassName') };
+    },
+    openMenu() {
+        this.menuApplet().menu.open(false);
+        return true;
+    },
+    closeMenu() {
+        this.menuApplet().menu.close(false);
+        return true;
+    },
+    menuState() {
+        const St = imports.gi.St;
+        const ap = this.menuApplet(), m = ap.menu, a = m.actor;
+        const [x, y] = a.get_transformed_position();
+        const ms = this.mod() && this.mod().menus.get(ap);
+        const find = actor => actor instanceof St.Label && actor.mapped && actor.text.trim() ? actor
+            : actor.get_children().map(find).find(Boolean);
+        const label = find(m.box);
+        const fg = label && label.get_theme_node().get_foreground_color();
+        const mon = imports.ui.main.layoutManager.findMonitorForActor(a);
+        return {
+            open: m.isOpen, x, y, width: a.width, height: a.height, classes: a.get_style_class_name(),
+            radius: a.get_theme_node().get_border_radius(St.Corner.TOPLEFT),
+            padding: m.box.get_theme_node().get_padding(St.Side.TOP),
+            effects: ms && ms.effects ? ms.bg.get_effects().filter(e => e.enabled).length : 0,
+            light: a.has_style_class_name('vitrin-light'),
+            label: label ? label.text : null, labelFg: fg ? [fg.red, fg.green, fg.blue] : null,
+            monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
+        };
+    },
+    panelGlassRadius() {
+        const p = this.list()[0];
+        const s = this.mod().panels.get(p);
+        return s && s.effects ? s.effects[0].uniforms.radius : null;
     },
     hotplug() {
         const pm = Main.panelManager;
@@ -462,6 +505,49 @@ def write_settings(cin, home, values):
         cin.update_setting(key, value)
 
 
+def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
+    from PIL import Image
+    scale = sc['scale']
+    gap = settings_value('gap', sc['settings']) * scale
+    side = settings_value('side-margin', sc['settings']) * scale
+    radius = settings_value('radius', sc['settings'])
+    cin.eval('global.__vt.openMenu()')
+    time.sleep(1.2)
+    st = cin.eval('global.__vt.menuState()')
+    classes = st['classes'].split()
+    checks.check('menu-attached', st['open'] and 'vitrin-menu' in classes and ('vitrin-menu-glass' in classes) == glass
+                 and st['effects'] == (3 if glass else 0), json.dumps(st))
+    checks.check('menu-shape', st['radius'] == radius * scale and st['padding'] == math.ceil(radius * 0.3) * scale,
+                 f'radius {st["radius"]}, padding {st["padding"]}, expected {radius * scale} and {math.ceil(radius * 0.3) * scale}')
+    m = st['monitor']
+    x, y, w, h = round(st['x']), round(st['y']), round(st['width']), round(st['height'])
+    inset = (gap, side) if p['vertical'] else (side, gap)
+    inside = x >= m['x'] + inset[0] - 1 and x + w <= m['x'] + m['width'] - inset[0] + 1 \
+        and y >= m['y'] + inset[1] - 1 and y + h <= m['y'] + m['height'] - inset[1] + 1
+    edge = {0: y - (p['y'] + p['height']), 1: p['y'] - (y + h), 2: x - (p['x'] + p['width']), 3: p['x'] - (x + w)}[p['position']]
+    fits = {0: y + h < m['y'] + m['height'] - gap, 1: y > m['y'] + gap, 2: x + w < m['x'] + m['width'] - gap, 3: x > m['x'] + gap}[p['position']]
+    checks.check('menu-floats', inside and (abs(edge) <= 1 if fits else edge >= -1),
+                 f'menu {x},{y} {w}x{h}, panel {p["x"]},{p["y"]} {p["width"]}x{p["height"]}, distance to panel actor {edge}')
+    shot = tmp / 'menu.png'
+    subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+    shutil.copy(shot, OUT / f'{shot_name}.png')
+    image = Image.open(shot).convert('RGB')
+    wall = Image.open(tmp / 'wall.png').convert('RGB')
+    corner = (x + 1, y + 1)
+    inner = (x + w // 2, y + max(2, round(radius * scale * 0.3)))
+    checks.check('menu-rounded-corner', dist(image.getpixel(corner), wall.getpixel(corner)) <= 60,
+                 f'corner {image.getpixel(corner)} vs wallpaper {wall.getpixel(corner)}')
+    if glass and sc['wallpaper'] == 'white':
+        try:
+            cin.wait('global.__vt.menuState().light', 5)
+        except TimeoutError:
+            pass
+        st = cin.eval('global.__vt.menuState()')
+        checks.check('menu-adapts-to-light', st['light'] and st['labelFg'] and max(st['labelFg']) < 60, json.dumps(st))
+    cin.eval('global.__vt.closeMenu()')
+    time.sleep(0.4)
+
+
 def settings_value(key, values):
     schema = json.loads((FILES / 'settings-schema.json').read_text())
     return values.get(key, schema[key]['default'])
@@ -541,6 +627,7 @@ def run_scenario(name, tmp):
         time.sleep(2)
         cin.eval(JS_HELPERS)
         before = cin.eval('global.__vt.panels()')
+        menu_before = cin.eval('global.__vt.menuSnapshot()')
 
         gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
         cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0')
@@ -784,6 +871,36 @@ def run_scenario(name, tmp):
                      and all(p['bg']['effects'] > 0 for p in restored_panels),
                      f'thickness {[p["thickness"] for p in restored_panels]}, expected {expected}, not default: {wrong}')
 
+        if sc.get('menu'):
+            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
+        if sc.get('menu_independent'):
+            write_settings(cin, home, {'menu-follow': False})
+            cin.wait('global.__vt.mod().config.menuFollow === false', 10)
+            time.sleep(0.5)
+            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            styled = [k[5:] for k in saved if k.startswith('menu-') and k != 'menu-follow']
+            uncopied = [k for k in styled if saved[f'menu-{k}']['value'] != saved[k]['value']]
+            checks.check('menu-uncouple-copies-panel-style', styled and not uncopied, f'not copied: {uncopied}')
+            write_settings(cin, home, {'menu-radius': 8, 'menu-background': 'theme'})
+            time.sleep(1)
+            cin.eval('global.__vt.openMenu()')
+            time.sleep(0.8)
+            state = cin.eval('global.__vt.menuState()')
+            cin.eval('global.__vt.closeMenu()')
+            panel_radius = cin.eval('global.__vt.panelGlassRadius()')
+            checks.check('menu-independent-style', state['radius'] == 8 * scale and 'vitrin-menu-glass' not in state['classes'].split()
+                         and state['effects'] == 0 and panel_radius == settings_value('radius', {}) * scale,
+                         f'{json.dumps(state)}, panel glass radius {panel_radius}')
+            write_settings(cin, home, {'menu-follow': True})
+            time.sleep(1)
+            cin.eval('global.__vt.openMenu()')
+            time.sleep(0.8)
+            state = cin.eval('global.__vt.menuState()')
+            cin.eval('global.__vt.closeMenu()')
+            checks.check('menu-follows-again', state['radius'] == settings_value('radius', {}) * scale and state['effects'] == 3,
+                         json.dumps(state))
+
         if sc.get('lifecycle'):
             radius = settings_value('highlight-radius', {}) * scale
             hot = cin.eval('global.__vt.hotplug()')
@@ -807,6 +924,8 @@ def run_scenario(name, tmp):
         cin.wait('global.__vt.mod() === null || global.__vt.mod().panels.size === 0', 10)
         time.sleep(1)
         restored = cin.eval('global.__vt.panels()')
+        menu_after = cin.eval('global.__vt.menuSnapshot()')
+        checks.check('menu-disable-restores', menu_after == menu_before, f'{menu_before} -> {menu_after}')
         for b, r in zip(before, restored):
             same = {k: (b[k], r[k]) for k in ('thickness', 'content', 'style', 'classes', 'children', 'x', 'y', 'width', 'height') if b[k] != r[k]}
             checks.check(f'panel{r["id"]}-disable-restores', not same, json.dumps(same))

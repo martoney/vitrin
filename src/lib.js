@@ -103,24 +103,76 @@ function highlightCss(scope, { radius, color, roundMenu, attention, shadow = 0 }
     return css;
 }
 
-function glassUniforms(width, height, vertical, c, scale) {
-    const box = barBox(vertical, width, height, c.gap, c.sideMargin, scale);
+const MENU_STATES_INNER = [
+    '.appmenu-category-button:hover', '.appmenu-category-button-selected', '.appmenu-application-button-selected',
+    '.appmenu-sidebar-button:hover', '.menu-favorites-button:hover', '.menu-category-button:hover',
+    '.menu-category-button-selected', '.menu-application-button-selected', '.popup-menu-item:active',
+];
+
+function menuPadding(radius) {
+    return Math.ceil(radius * 0.3);
+}
+
+function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor, glyphShadow: glyph }) {
+    const menu = `.menu.${scope}`;
+    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
+    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
+    let css = rule(menu, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
+    css += rule(`${menu} .popup-menu-content`, [`padding: ${menuPadding(radius)}px`]);
+    css += rule(select(menu, MENU_STATES_INNER.concat(['#appmenu-search-entry', '.appmenu-sidebar'])), [`border-radius: ${highlightRadius}px`]);
+    if (!glass)
+        return css;
+    const glassMenu = `${menu}.vitrin-menu-glass`;
+    css += rule(glassMenu, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
+                            'border-image: none']);
+    css += rule(select(glassMenu, ['.appmenu-sidebar', '.menu-favorites-box']), ['background-color: transparent', 'border-color: transparent']);
+    css += rule(select(glassMenu, MENU_STATES_INNER), [`background-color: ${highlightColor}`, 'background-image: none',
+                                                         'border-color: transparent', 'box-shadow: none']);
+    css += rule(`${glassMenu} #appmenu-search-entry`, [`background-color: ${highlightColor}`, 'border-color: transparent', 'box-shadow: none']);
+    css += rule(`${glassMenu} .popup-separator-menu-item`, ['-gradient-start: rgba(255, 255, 255, 0)', '-gradient-end: rgba(255, 255, 255, 0.2)']);
+    css += rule(`${glassMenu}.vitrin-light .popup-separator-menu-item`, ['-gradient-start: rgba(0, 0, 0, 0)', '-gradient-end: rgba(0, 0, 0, 0.18)']);
+    css += rule(select(glassMenu, GLYPHS), glyphShadow(0, glyph));
+    css += rule(select(`${glassMenu}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    return css;
+}
+
+function clampRect(x, y, width, height, area, inset) {
+    return [
+        Math.round(clamp(x, area.x + inset.x, Math.max(area.x + inset.x, area.x + area.width - inset.x - width))),
+        Math.round(clamp(y, area.y + inset.y, Math.max(area.y + inset.y, area.y + area.height - inset.y - height))),
+    ];
+}
+
+const STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
+    'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
+
+function camel(key) {
+    return key.replace(/-./g, m => m[1].toUpperCase());
+}
+
+function styleFor(config, target) {
+    const own = target === 'menu' && !config.menuFollow;
+    return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own ? `menu-${key}` : key)]]));
+}
+
+function glassUniforms(width, height, inset, style, scale) {
     return {
         width, height, scale,
-        inset_x: box.x1,
-        inset_y: box.y1,
-        radius: c.radius * scale,
-        bezel: c.lensWidth,
-        lens: c.refraction,
-        fringe: c.fringe,
-        saturation: c.vibrancy,
-        frost: c.frost,
-        rim: c.highlight,
-        shadow: c.shadow,
+        inset_x: inset.x,
+        inset_y: inset.y,
+        radius: style.radius * scale,
+        bezel: style.lensWidth,
+        lens: style.refraction,
+        fringe: style.fringe,
+        saturation: style.vibrancy,
+        frost: style.frost,
+        rim: style.highlight,
+        shadow: style.shadow,
     };
 }
 
 module.exports = {
     barPadding, extraThickness, barBox, clampToContent, dodge, glassUniforms,
     highlightCss, luminance, isLight, sampleBands, samplePoints, isGlyphIcon, outside,
+    STYLE_KEYS, camel, styleFor, menuPadding, menuCss, clampRect,
 };

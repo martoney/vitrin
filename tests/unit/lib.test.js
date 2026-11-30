@@ -137,12 +137,9 @@ test('outside drops the points a rectangle covers', () => {
     assert.deepEqual(Lib.outside(points, { x: 0, y: 5000, width: 1, height: 1 }), points);
 });
 
-test('glassUniforms maps settings to shader uniforms', () => {
-    const c = {
-        gap: 10, sideMargin: 20, radius: 12, lensWidth: 11, refraction: 0.9, fringe: 1.2,
-        vibrancy: 1.15, frost: 0.04, highlight: 0.5, shadow: 0.28,
-    };
-    const u = Lib.glassUniforms(3840, 130, false, c, 2);
+test('glassUniforms maps a style to shader uniforms', () => {
+    const style = { radius: 12, lensWidth: 11, refraction: 0.9, fringe: 1.2, vibrancy: 1.15, frost: 0.04, highlight: 0.5, shadow: 0.28 };
+    const u = Lib.glassUniforms(3840, 130, { x: 40, y: 20 }, style, 2);
     assert.equal(u.inset_x, 40);
     assert.equal(u.inset_y, 20);
     assert.equal(u.radius, 24);
@@ -151,4 +148,72 @@ test('glassUniforms maps settings to shader uniforms', () => {
     assert.equal(u.rim, 0.5);
     for (const value of Object.values(u))
         assert.equal(typeof value, 'number');
+});
+
+const CONFIG = {
+    background: 'glass', radius: 25, blur: 0.5, refraction: 1.5, lensWidth: 40, fringe: 0.3, highlight: 0.4, frost: 0.04,
+    vibrancy: 1.15, shadow: 0.2, adaptGlyphs: true, glyphShadow: 0.4, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)',
+    menuFollow: true, menuBackground: 'theme', menuRadius: 8, menuBlur: 4, menuRefraction: 0.5, menuLensWidth: 10, menuFringe: 0,
+    menuHighlight: 0.1, menuFrost: 0.2, menuVibrancy: 1, menuShadow: 0.6, menuAdaptGlyphs: false, menuGlyphShadow: 0,
+    menuHighlightRadius: 4, menuHighlightColor: 'rgba(0,0,0,0.2)',
+};
+
+test('styleFor gives the panel its own keys', () => {
+    const style = Lib.styleFor(CONFIG, 'panel');
+    assert.equal(style.radius, 25);
+    assert.equal(style.background, 'glass');
+    assert.equal(style.lensWidth, 40);
+    assert.equal(Object.keys(style).length, Lib.STYLE_KEYS.length);
+});
+
+test('styleFor makes the menu follow the panel by default', () => {
+    assert.deepEqual(Lib.styleFor(CONFIG, 'menu'), Lib.styleFor(CONFIG, 'panel'));
+});
+
+test('styleFor uses the menu keys once the menu is uncoupled', () => {
+    const style = Lib.styleFor({ ...CONFIG, menuFollow: false }, 'menu');
+    assert.equal(style.background, 'theme');
+    assert.equal(style.radius, 8);
+    assert.equal(style.lensWidth, 10);
+    assert.equal(style.adaptGlyphs, false);
+    assert.equal(style.highlightColor, 'rgba(0,0,0,0.2)');
+    assert.equal(Lib.styleFor({ ...CONFIG, menuFollow: false }, 'panel').radius, 25);
+});
+
+test('camel converts setting keys to property names', () => {
+    assert.equal(Lib.camel('highlight-radius'), 'highlightRadius');
+    assert.equal(Lib.camel('menu-lens-width'), 'menuLensWidth');
+    assert.equal(Lib.camel('gap'), 'gap');
+});
+
+test('menuPadding keeps square content inside a rounded corner', () => {
+    for (const radius of [0, 6, 12, 25, 64]) {
+        const pad = Lib.menuPadding(radius);
+        assert.ok(pad >= radius * (1 - Math.SQRT1_2), `radius ${radius} pad ${pad}`);
+    }
+    assert.equal(Lib.menuPadding(0), 0);
+});
+
+test('menuCss scopes every rule to the menu and only styles the glass in glass mode', () => {
+    const options = { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
+    const css = Lib.menuCss('vitrin-abc', options);
+    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+        assert.match(selector.trim(), /^\.menu\.vitrin-abc[ .]|^\.menu\.vitrin-abc$/);
+    assert.match(css, /^\.menu\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/m);
+    assert.match(css, /\.popup-menu-content \{\n    padding: 8px;/);
+    assert.match(css, /\.menu\.vitrin-abc\.vitrin-menu-glass \{\n    background-color: transparent;/);
+    assert.match(css, /\.vitrin-menu-glass\.vitrin-light StLabel/);
+    const theme = Lib.menuCss('vitrin-abc', { ...options, glass: false });
+    assert.match(theme, /border-radius: 25px/);
+    assert.doesNotMatch(theme, /vitrin-menu-glass|background-color/);
+    assert.equal(css.split('{').length, css.split('}').length);
+});
+
+test('clampRect keeps a rectangle inside an inset area', () => {
+    const area = { x: 0, y: 0, width: 1920, height: 1020 };
+    assert.deepEqual(Lib.clampRect(0, 400, 600, 600, area, { x: 10, y: 10 }), [10, 400]);
+    assert.deepEqual(Lib.clampRect(1500, 400, 600, 600, area, { x: 10, y: 10 }), [1310, 400]);
+    assert.deepEqual(Lib.clampRect(300, -50, 600, 600, area, { x: 10, y: 10 }), [300, 10]);
+    assert.deepEqual(Lib.clampRect(300, 400.6, 600, 600, area, { x: 10, y: 10 }), [300, 401]);
+    assert.deepEqual(Lib.clampRect(0, 0, 3000, 3000, area, { x: 10, y: 10 }), [10, 10]);
 });
