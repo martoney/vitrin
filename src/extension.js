@@ -9,7 +9,7 @@ const Lib = require('./lib.js');
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
-const MENU_KEYS = Lib.STYLE_KEYS.map(key => `menu-${key}`);
+const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
 const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
@@ -62,7 +62,7 @@ function enable() {
     REBUILD_KEYS.forEach(key => settings.bind(key, Lib.camel(key), rebuild));
     settings.bind('menu-follow', 'menuFollow', follow => {
         if (!follow)
-            Lib.STYLE_KEYS.forEach(key => settings.setValue(`menu-${key}`, settings.getValue(key)));
+            Lib.MENU_STYLE_KEYS.forEach(key => settings.setValue(`menu-${key}`, settings.getValue(key)));
         rebuild();
     });
     signals = [];
@@ -171,7 +171,6 @@ function loadHighlights() {
         glass: menuLook.background === 'glass',
         radius: menuLook.radius,
         shadow: menuLook.shadow,
-        highlightRadius: menuLook.highlightRadius,
         highlightColor: menuLook.highlightColor,
         glyphShadow: menuLook.glyphShadow,
         assets: meta.path,
@@ -734,7 +733,7 @@ function roundPreviews(ms) {
         const box = clone.get_allocation_box();
         effect.uniforms = {
             width: bin.width, height: bin.height, x: box.x1, y: box.y1, w: box.get_width(), h: box.get_height(),
-            radius: Math.max(outer - Math.min(cx - mx, cy - my), 0),
+            radius: Math.max(outer - Math.min(cx - mx, cy - my), outer / 4),
         };
     }
 }

@@ -25,7 +25,7 @@ Open *System Settings → Extensions → Vitrin*.
 | Panel | Highlight | Corner radius, colour, round highlight for the menu button |
 | Panel | Defaults | Restore defaults (resets every tab) |
 | Pop-up menus | Style | Follow the panel's style. Turning it off starts the pop-ups' own settings from the panel's current values |
-| Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the panel's, for pop-up menus only |
+| Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the panel's, for pop-up menus only. Highlights inside a pop-up always follow its corners |
 | Behaviour | Behaviour | Extend edge buttons to the screen edges; hide instantly when a window touches the panel |
 
 ## Notes

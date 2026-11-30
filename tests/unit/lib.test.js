@@ -192,6 +192,7 @@ test('menuPadding keeps square content inside a rounded corner', () => {
         assert.ok(pad >= radius * (1 - Math.SQRT1_2), `radius ${radius} pad ${pad}`);
     }
     assert.equal(Lib.menuPadding(0), 0);
+    assert.equal(Lib.menuPadding(25), 13);
 });
 
 test('menuCss scopes every rule to the menu and only styles the glass in glass mode', () => {
@@ -200,7 +201,7 @@ test('menuCss scopes every rule to the menu and only styles the glass in glass m
     for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
         assert.match(selector.trim(), /^\.vitrin-menu\.vitrin-abc[ .]|^\.vitrin-menu\.vitrin-abc$/);
     assert.match(css, /^\.vitrin-menu\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/m);
-    assert.match(css, /\.popup-menu-content \{\n    padding: 8px;/);
+    assert.match(css, /\.popup-menu-content \{\n    padding: 13px;/);
     assert.match(css, /\.vitrin-menu\.vitrin-abc\.vitrin-menu-glass \{\n    background-color: transparent;/);
     assert.match(css, /\.vitrin-menu-glass\.vitrin-light StLabel/);
     assert.match(css, /\.vitrin-menu-glass StScrollBar StButton#vhandle,\n[^{]*#hhandle \{\n    background-color: rgba\(255, 255, 255, 0\.35\);\n    border-radius: 999px;/);
@@ -271,8 +272,9 @@ test('menuCss skins sliders, calendar arrows and window previews for every pop-u
     assert.match(css, /\.vitrin-light \.popup-slider-menu-item,\n[^{]*\{\n    -slider-background-color: rgba\(0, 0, 0, 0\.15\);/);
     assert.match(css, /\.vitrin-light \.calendar-change-month-back:hover,[^{]*\{\n    background-image: url\("\/ext\/arrow-left-dark\.svg"\);/);
     assert.match(css, /\.vitrin-light \.calendar-change-month-forward:rtl,[^{]*\{\n    background-image: url\("\/ext\/arrow-left-dark\.svg"\);/);
-    assert.match(css, /\.vitrin-menu\.s \.grouped-window-list-thumbnail-menu \.item-box \{\n    border-radius: 17px;/);
+    assert.match(css, /\.vitrin-menu\.s \.grouped-window-list-thumbnail-menu \.item-box \{\n    border-radius: 12px;/);
     assert.match(css, /\.vitrin-menu-glass \.calendar,\n/);
+    assert.match(css, /\.popup-menu-item:active,[^{]*\{\n    border-radius: 12px;/);
     assert.doesNotMatch(Lib.menuCss('s', { ...options, assets: null }), /arrow-left-dark/);
 });
 

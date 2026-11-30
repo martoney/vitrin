@@ -120,19 +120,20 @@ const MENU_PANES = ['.appmenu-sidebar', '.menu-favorites-box', '.popup-sub-menu'
 const ARROWS = [['.calendar-change-month-back', 'left'], ['.calendar-change-month-forward', 'right']];
 
 function menuPadding(radius) {
-    return Math.ceil(radius * 0.3);
+    return Math.ceil(radius / 2);
 }
 
-function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor, glyphShadow: glyph, assets }) {
+function menuCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: glyph, assets }) {
     const menu = `.vitrin-menu.${scope}`;
+    const inner = radius - menuPadding(radius);
     const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
     const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
     let css = rule(menu, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
     css += rule(`${menu} .popup-menu-content`, [`padding: ${menuPadding(radius)}px`]);
     css += rule(select(menu, MENU_STATES_INNER.concat(MENU_SHAPES, ['#appmenu-search-entry', '.appmenu-sidebar', '.calendar'])),
-        [`border-radius: ${highlightRadius}px`]);
+        [`border-radius: ${inner}px`]);
     css += rule(`${menu} .grouped-window-list-thumbnail-menu`, [`border-radius: ${radius}px`, `padding: ${menuPadding(radius)}px`]);
-    css += rule(`${menu} .grouped-window-list-thumbnail-menu .item-box`, [`border-radius: ${Math.max(radius - menuPadding(radius), 0)}px`]);
+    css += rule(`${menu} .grouped-window-list-thumbnail-menu .item-box`, [`border-radius: ${inner}px`]);
     if (!glass)
         return css;
     const glassMenu = `${menu}.vitrin-menu-glass`;
@@ -142,7 +143,7 @@ function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor
     css += rule(select(glassMenu, MENU_PANES), ['background-color: transparent', 'border-color: transparent', 'box-shadow: none']);
     css += rule(select(glassMenu, ['.sound-player-overlay']), ['border-color: transparent']);
     css += rule(`${glassMenu} #notification`, [`background-color: ${highlightColor}`, 'border-image: none', 'box-shadow: none',
-                                               `border-radius: ${highlightRadius}px`]);
+                                               `border-radius: ${inner}px`]);
     for (const [tone, track, fill] of [[glassMenu, 'rgba(255, 255, 255, 0.25)', 'rgba(255, 255, 255, 0.9)'],
                                        [light, 'rgba(0, 0, 0, 0.15)', 'rgba(20, 20, 22, 0.75)']]) {
         css += rule(select(tone, ['.popup-slider-menu-item', '.slider']), [
@@ -220,6 +221,7 @@ function slideClip(position, rect, edge, offset) {
 
 const STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
     'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
+const MENU_STYLE_KEYS = STYLE_KEYS.filter(key => key !== 'highlight-radius');
 
 function camel(key) {
     return key.replace(/-./g, m => m[1].toUpperCase());
@@ -249,5 +251,5 @@ function glassUniforms(width, height, inset, style, scale) {
 module.exports = {
     barPadding, extraThickness, barBox, clampToContent, dodge, glassUniforms,
     highlightCss, luminance, isLight, sampleBands, samplePoints, isGlyphIcon, outside,
-    STYLE_KEYS, camel, styleFor, menuPadding, menuCss, clampRect, slideEdge, slideStart, slideClip,
+    STYLE_KEYS, MENU_STYLE_KEYS, camel, styleFor, menuPadding, menuCss, clampRect, slideEdge, slideStart, slideClip,
 };

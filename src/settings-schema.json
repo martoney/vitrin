@@ -69,7 +69,7 @@
             "type": "section",
             "title": "Highlight",
             "dependency": "!menu-follow",
-            "keys": ["menu-highlight-radius", "menu-highlight-color"]
+            "keys": ["menu-highlight-color"]
         }
     },
     "gap": {
@@ -345,16 +345,6 @@
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the panel",
         "dependency": "menu-background=glass"
-    },
-    "menu-highlight-radius": {
-        "type": "spinbutton",
-        "default": 10,
-        "min": 0,
-        "max": 64,
-        "step": 1,
-        "units": "px",
-        "description": "Corner radius",
-        "tooltip": "Corner radius of the highlight behind hovered, active and attention-seeking buttons"
     },
     "menu-highlight-color": {
         "type": "colorchooser",

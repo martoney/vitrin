@@ -268,6 +268,13 @@ global.__vt = {
         const pane = find(m.box, 'calendar');
         const slider = find(m.box, 'popup-slider-menu-item');
         const item = find(m.box, 'item-box');
+        const row = find(m.box, 'popup-menu-item');
+        let rowRadius = null;
+        if (row) {
+            row.add_style_pseudo_class('active');
+            rowRadius = row.get_theme_node().get_border_radius(St.Corner.TOPLEFT);
+            row.remove_style_pseudo_class('active');
+        }
         const thumbs = [], icons = [];
         const walk = actor => {
             if (actor instanceof St.Icon && (actor.has_style_class_name('popup-menu-icon') || actor.has_style_class_name('popup-menu-arrow')))
@@ -291,7 +298,7 @@ global.__vt = {
             calendar: pane ? rgba(pane.get_theme_node().get_background_color()) : null,
             slider: slider ? rgba(slider.get_theme_node().get_color('-slider-background-color')) : null,
             light: a.has_style_class_name('vitrin-light'),
-            thumbs, icons, itemRadius: item ? item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) : null,
+            thumbs, icons, rowRadius, itemRadius: item ? item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) : null,
             monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
         };
     },
@@ -662,8 +669,8 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
     classes = st['classes'].split()
     checks.check('menu-attached', st['open'] and 'vitrin-menu' in classes and ('vitrin-menu-glass' in classes) == glass
                  and st['effects'] == (3 if glass else 0), json.dumps(st))
-    checks.check('menu-shape', st['radius'] == radius * scale and st['padding'] == math.ceil(radius * 0.3) * scale,
-                 f'radius {st["radius"]}, padding {st["padding"]}, expected {radius * scale} and {math.ceil(radius * 0.3) * scale}')
+    checks.check('menu-shape', st['radius'] == radius * scale and st['padding'] == math.ceil(radius / 2) * scale,
+                 f'radius {st["radius"]}, padding {st["padding"]}, expected {radius * scale} and {math.ceil(radius / 2) * scale}')
     m = st['monitor']
     x, y, w, h = round(st['x']), round(st['y']), round(st['width']), round(st['height'])
     inset = (gap, side) if p['vertical'] else (side, gap)
@@ -703,11 +710,16 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
     axis = 0 if p['vertical'] else 1
     sign = {0: -1, 1: 1, 2: -1, 3: 1}[p['position']]
     try:
-        start = cin.eval('global.__vt.slideOpen()')
-        time.sleep(0.5)
-        rest = cin.eval('global.__vt.slideState()')
-        mid = cin.eval('global.__slide.mid')
-        mid_clip = cin.eval('global.__slide.midClip')
+        for _ in range(3):
+            start = cin.eval('global.__vt.slideOpen()')
+            time.sleep(0.5)
+            rest = cin.eval('global.__vt.slideState()')
+            mid = cin.eval('global.__slide.mid')
+            mid_clip = cin.eval('global.__slide.midClip')
+            if mid != start['start']:
+                break
+            cin.eval('global.__vt.closeMenu()')
+            time.sleep(0.5)
         begin = start['start'][axis]
         clip = start['clip']
         hidden = clip is not None and (clip[2] == 0 or clip[3] == 0)
@@ -775,13 +787,13 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
             and st['effects'] == (3 if glass else 0) and st['radius'] == radius * scale \
             and (opened or st)['translation'] == [0, 0] and not (opened or st)['clipped'] and (inside or not st['sourceVisible'])
         big = [i for i in st['icons'] if i['mapped'] and i['width'] > 24 * scale]
-        ok = ok and not big
+        ok = ok and not big and st['rowRadius'] in (None, (radius - math.ceil(radius / 2)) * scale)
         if glass and name == 'calendar@cinnamon.org':
             ok = ok and st['calendar'] is not None and st['calendar'][3] == 0
         if glass and st['slider']:
             ok = ok and st['slider'] in ([0, 0, 0, 38], [255, 255, 255, 63], [255, 255, 255, 64])
         if name == 'preview':
-            concentric = (radius - math.ceil(radius * 0.3)) * scale
+            concentric = (radius - math.ceil(radius / 2)) * scale
             ok = ok and st['thumbs'] and all(t['clip'] and t['round'] and 0 < t['round'] < radius * scale for t in st['thumbs']) \
                 and st['itemRadius'] == concentric
         checks.check(f'popup-{short}', ok, f'opened {opened}, {json.dumps(st)}')
