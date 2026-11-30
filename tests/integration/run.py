@@ -268,8 +268,11 @@ global.__vt = {
         const pane = find(m.box, 'calendar');
         const slider = find(m.box, 'popup-slider-menu-item');
         const item = find(m.box, 'item-box');
-        const thumbs = [];
+        const thumbs = [], icons = [];
         const walk = actor => {
+            if (actor instanceof St.Icon && (actor.has_style_class_name('popup-menu-icon') || actor.has_style_class_name('popup-menu-arrow')))
+                icons.push({ name: String(actor.icon_name), width: actor.width, mapped: actor.mapped, glyph: actor.has_style_class_name('vitrin-glyph'),
+                             pinned: actor.icon_size });
             if (actor.has_style_class_name && actor.has_style_class_name('thumbnail')) {
                 const e = actor.get_effect('vitrin-round');
                 thumbs.push({ round: e && e.uniforms ? e.uniforms.radius : null, clip: actor.clip_to_allocation, width: actor.width });
@@ -288,7 +291,7 @@ global.__vt = {
             calendar: pane ? rgba(pane.get_theme_node().get_background_color()) : null,
             slider: slider ? rgba(slider.get_theme_node().get_color('-slider-background-color')) : null,
             light: a.has_style_class_name('vitrin-light'),
-            thumbs, itemRadius: item ? item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) : null,
+            thumbs, icons, itemRadius: item ? item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) : null,
             monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
         };
     },
@@ -771,6 +774,8 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
         ok = st['open'] and 'vitrin-menu' in classes and ('vitrin-menu-glass' in classes) == glass \
             and st['effects'] == (3 if glass else 0) and st['radius'] == radius * scale \
             and (opened or st)['translation'] == [0, 0] and not (opened or st)['clipped'] and (inside or not st['sourceVisible'])
+        big = [i for i in st['icons'] if i['mapped'] and i['width'] > 24 * scale]
+        ok = ok and not big
         if glass and name == 'calendar@cinnamon.org':
             ok = ok and st['calendar'] is not None and st['calendar'][3] == 0
         if glass and st['slider']:
@@ -1168,7 +1173,8 @@ def run_scenario(name, tmp):
                      f'{menu_before} -> {menu_after}')
         if sc.get('popups'):
             left = {n: cin.eval(f'global.__vt.popupState({json.dumps(n)})') for n in POPUPS}
-            dirty = {n: st for n, st in left.items() if st and (st['own'] or 'vitrin' in st['classes'] or st['thumbs'] and any(t['round'] is not None for t in st['thumbs']))}
+            dirty = {n: st for n, st in left.items() if st and (st['own'] or 'vitrin' in st['classes'] or any(t['round'] is not None for t in st['thumbs'])
+                                                                or any(i['glyph'] or i['pinned'] != -1 for i in st['icons']))}
             checks.check('popups-disable-restores', not dirty, json.dumps(dirty)[:600])
         for b, r in zip(before, restored):
             same = {k: (b[k], r[k]) for k in ('thickness', 'content', 'style', 'classes', 'children', 'x', 'y', 'width', 'height') if b[k] != r[k]}

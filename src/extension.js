@@ -280,7 +280,7 @@ function glyphs(actor, out = []) {
     } else if (actor instanceof St.Icon) {
         const glyph = Lib.isGlyphIcon(actor.get_style_class_name(), iconName(actor));
         if (glyph !== actor.has_style_class_name('vitrin-glyph'))
-            glyph ? actor.add_style_class_name('vitrin-glyph') : actor.remove_style_class_name('vitrin-glyph');
+            glyph ? tagIcon(actor) : untagIcon(actor);
         if (glyph)
             out.push(actor);
     }
@@ -289,11 +289,33 @@ function glyphs(actor, out = []) {
     return out;
 }
 
+function iconSize(icon) {
+    return icon.get_theme_node().get_length('icon-size');
+}
+
+function tagIcon(icon) {
+    const size = icon.icon_size < 0 && icon.get_stage() ? iconSize(icon) : 0;
+    icon.add_style_class_name('vitrin-glyph');
+    if (size && iconSize(icon) !== size) {
+        icon.icon_size = Math.round(size / St.ThemeContext.get_for_stage(global.stage).scale_factor);
+        icon._vitrinPinned = true;
+    }
+}
+
+function untagIcon(icon) {
+    icon.remove_style_class_name('vitrin-glyph');
+    if (icon._vitrinPinned) {
+        icon.icon_size = -1;
+        delete icon._vitrinPinned;
+    }
+}
+
 function untag(actor) {
     glyphs(actor).forEach(item => {
         item.remove_transition('opacity');
         item.opacity = 255;
-        item.remove_style_class_name('vitrin-glyph');
+        if (item instanceof St.Icon)
+            untagIcon(item);
     });
 }
 
