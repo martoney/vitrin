@@ -108,25 +108,56 @@ const MENU_STATES_INNER = [
     '.appmenu-category-button:hover', '.appmenu-category-button-selected', '.appmenu-application-button-selected',
     '.appmenu-sidebar-button:hover', '.menu-favorites-button:hover', '.menu-category-button:hover',
     '.menu-category-button-selected', '.menu-application-button-selected', '.popup-menu-item:active',
+    '.item-box:outlined', '.item-box:selected',
+    '.calendar-day-base:hover', '.calendar-not-today:selected', '.calendar-event-button:hover',
+    '.calendar-events-no-events-button:hover', '.calendar-today-home-button-enabled:hover',
+    '.sound-button', '.sound-button:hover', '.sound-button:focus', '.sound-button:active',
+    '.sound-player > StBoxLayout:first-child StButton:small:hover', '.sound-player > StBoxLayout:first-child StButton:small:active',
 ];
+const MENU_SHAPES = ['.calendar-today', '.calendar-not-today', '.calendar-day-base', '.sound-player-overlay StButton'];
+const MENU_PANES = ['.appmenu-sidebar', '.menu-favorites-box', '.popup-sub-menu', '.calendar', '.calendar-events-main-box',
+    '.grouped-window-list-thumbnail-menu'];
+const ARROWS = [['.calendar-change-month-back', 'left'], ['.calendar-change-month-forward', 'right']];
 
 function menuPadding(radius) {
     return Math.ceil(radius * 0.3);
 }
 
-function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor, glyphShadow: glyph }) {
-    const menu = `.menu.${scope}`;
+function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor, glyphShadow: glyph, assets }) {
+    const menu = `.vitrin-menu.${scope}`;
     const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
     const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
     let css = rule(menu, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
     css += rule(`${menu} .popup-menu-content`, [`padding: ${menuPadding(radius)}px`]);
-    css += rule(select(menu, MENU_STATES_INNER.concat(['#appmenu-search-entry', '.appmenu-sidebar'])), [`border-radius: ${highlightRadius}px`]);
+    css += rule(select(menu, MENU_STATES_INNER.concat(MENU_SHAPES, ['#appmenu-search-entry', '.appmenu-sidebar', '.calendar'])),
+        [`border-radius: ${highlightRadius}px`]);
+    css += rule(`${menu} .grouped-window-list-thumbnail-menu`, [`border-radius: ${radius}px`, `padding: ${menuPadding(radius)}px`]);
+    css += rule(`${menu} .grouped-window-list-thumbnail-menu .item-box`, [`border-radius: ${Math.max(radius - menuPadding(radius), 0)}px`]);
     if (!glass)
         return css;
     const glassMenu = `${menu}.vitrin-menu-glass`;
+    const light = `${glassMenu}.vitrin-light`;
     css += rule(glassMenu, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
                             'border-image: none']);
-    css += rule(select(glassMenu, ['.appmenu-sidebar', '.menu-favorites-box']), ['background-color: transparent', 'border-color: transparent']);
+    css += rule(select(glassMenu, MENU_PANES), ['background-color: transparent', 'border-color: transparent', 'box-shadow: none']);
+    css += rule(select(glassMenu, ['.sound-player-overlay']), ['border-color: transparent']);
+    css += rule(`${glassMenu} #notification`, [`background-color: ${highlightColor}`, 'border-image: none', 'box-shadow: none',
+                                               `border-radius: ${highlightRadius}px`]);
+    for (const [tone, track, fill] of [[glassMenu, 'rgba(255, 255, 255, 0.25)', 'rgba(255, 255, 255, 0.9)'],
+                                       [light, 'rgba(0, 0, 0, 0.15)', 'rgba(20, 20, 22, 0.75)']]) {
+        css += rule(select(tone, ['.popup-slider-menu-item', '.slider']), [
+            `-slider-background-color: ${track}`, `-slider-active-background-color: ${fill}`, '-slider-border-color: transparent',
+            '-slider-active-border-color: transparent', `color: ${tone === light ? DARK_GLYPH : 'white'}`]);
+    }
+    if (assets) {
+        for (const [selector, side] of ARROWS) {
+            const mirrored = side === 'left' ? 'right' : 'left';
+            css += rule(select(light, ['', ':hover', ':focus', ':active'].map(state => selector + state)),
+                [`background-image: url("${assets}/arrow-${side}-dark.svg")`]);
+            css += rule(select(light, ['', ':hover', ':focus', ':active'].map(state => `${selector}:rtl${state}`)),
+                [`background-image: url("${assets}/arrow-${mirrored}-dark.svg")`]);
+        }
+    }
     css += rule(select(glassMenu, MENU_STATES_INNER), [`background-color: ${highlightColor}`, 'background-image: none',
                                                          'border-color: transparent', 'box-shadow: none']);
     css += rule(`${glassMenu} #appmenu-search-entry`, [`background-color: ${highlightColor}`, 'border-color: transparent', 'box-shadow: none']);
@@ -141,9 +172,10 @@ function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor
     css += rule(`${glassMenu}.vitrin-light .popup-separator-menu-item`, ['-gradient-start: rgba(0, 0, 0, 0)', '-gradient-end: rgba(0, 0, 0, 0.18)']);
     css += rule(select(glassMenu, ['.appmenu-system-button-lock', '.appmenu-system-button-logout']),
         [`background-color: ${highlightColor}`, 'border-color: transparent']);
-    css += rule(select(glassMenu, GLYPHS), glyphShadow(0, glyph));
-    css += rule(select(`${glassMenu}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
-    css += rule(`${glassMenu}.vitrin-light .appmenu-system-button-shutdown .vitrin-glyph`, ['color: white', 'icon-shadow: none']);
+    css += rule(select(glassMenu, [...GLYPHS, 'StButton']), glyphShadow(0, glyph));
+    css += rule(select(light, [...GLYPHS, 'StButton']), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    css += rule(select(light, ['.calendar-other-month-day', '.calendar-week-number']), ['color: rgba(20, 20, 22, 0.4)']);
+    css += rule(`${light} .appmenu-system-button-shutdown .vitrin-glyph`, ['color: white', 'icon-shadow: none']);
     return css;
 }
 

@@ -9,7 +9,7 @@
         },
         "page-menu": {
             "type": "page",
-            "title": "Home menu",
+            "title": "Pop-up menus",
             "sections": ["section-menu-follow", "section-menu-look", "section-menu-quartz", "section-menu-highlight"]
         },
         "page-behaviour": {
@@ -231,7 +231,7 @@
         "type": "switch",
         "default": true,
         "description": "Follow the panel's style",
-        "tooltip": "Use the panel's background, glass and highlight settings for the home menu. Turn off to style the menu separately, starting from the panel's current values"
+        "tooltip": "Use the panel's background, glass and highlight settings for pop-up menus. Turn off to style them separately, starting from the panel's current values"
     },
     "menu-background": {
         "type": "combobox",
@@ -240,7 +240,7 @@
             "Molten Quartz": "glass",
             "Theme colour": "theme"
         },
-        "description": "Menu background"
+        "description": "Pop-up menu background"
     },
     "menu-radius": {
         "type": "spinbutton",

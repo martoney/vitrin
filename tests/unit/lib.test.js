@@ -198,10 +198,10 @@ test('menuCss scopes every rule to the menu and only styles the glass in glass m
     const options = { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
     const css = Lib.menuCss('vitrin-abc', options);
     for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
-        assert.match(selector.trim(), /^\.menu\.vitrin-abc[ .]|^\.menu\.vitrin-abc$/);
-    assert.match(css, /^\.menu\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/m);
+        assert.match(selector.trim(), /^\.vitrin-menu\.vitrin-abc[ .]|^\.vitrin-menu\.vitrin-abc$/);
+    assert.match(css, /^\.vitrin-menu\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/m);
     assert.match(css, /\.popup-menu-content \{\n    padding: 8px;/);
-    assert.match(css, /\.menu\.vitrin-abc\.vitrin-menu-glass \{\n    background-color: transparent;/);
+    assert.match(css, /\.vitrin-menu\.vitrin-abc\.vitrin-menu-glass \{\n    background-color: transparent;/);
     assert.match(css, /\.vitrin-menu-glass\.vitrin-light StLabel/);
     assert.match(css, /\.vitrin-menu-glass StScrollBar StButton#vhandle,\n[^{]*#hhandle \{\n    background-color: rgba\(255, 255, 255, 0\.35\);\n    border-radius: 999px;/);
     assert.match(css, /\.vitrin-menu-glass StScrollBar StButton#vhandle:hover,/);
@@ -259,6 +259,21 @@ test('menuCss turns lock and log-out into glass but keeps the power button', () 
     assert.match(css, /\.appmenu-system-button-lock,\n[^{]*\.appmenu-system-button-logout \{\n    background-color: rgba\(255,255,255,0\.16\);/);
     assert.doesNotMatch(css, /\.appmenu-system-button-shutdown \{\n    background-color/);
     assert.match(css, /\.vitrin-light \.appmenu-system-button-shutdown \.vitrin-glyph \{\n    color: white;/);
+});
+
+test('menuCss skins sliders, calendar arrows and window previews for every pop-up', () => {
+    const options = { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4,
+                      assets: '/ext' };
+    const css = Lib.menuCss('s', options);
+    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+        assert.match(selector.trim(), /^\.vitrin-menu\.s[ .]|^\.vitrin-menu\.s$/);
+    assert.match(css, /\.vitrin-menu-glass \.popup-slider-menu-item,\n[^{]*\{\n    -slider-background-color: rgba\(255, 255, 255, 0\.25\);/);
+    assert.match(css, /\.vitrin-light \.popup-slider-menu-item,\n[^{]*\{\n    -slider-background-color: rgba\(0, 0, 0, 0\.15\);/);
+    assert.match(css, /\.vitrin-light \.calendar-change-month-back:hover,[^{]*\{\n    background-image: url\("\/ext\/arrow-left-dark\.svg"\);/);
+    assert.match(css, /\.vitrin-light \.calendar-change-month-forward:rtl,[^{]*\{\n    background-image: url\("\/ext\/arrow-left-dark\.svg"\);/);
+    assert.match(css, /\.vitrin-menu\.s \.grouped-window-list-thumbnail-menu \.item-box \{\n    border-radius: 17px;/);
+    assert.match(css, /\.vitrin-menu-glass \.calendar,\n/);
+    assert.doesNotMatch(Lib.menuCss('s', { ...options, assets: null }), /arrow-left-dark/);
 });
 
 test('clampRect keeps a rectangle inside an inset area', () => {

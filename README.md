@@ -34,9 +34,10 @@ make screenshot    # regenerate spice/screenshot.png and docs/screenshot-neon.pn
 - clicks in the screen corners reach the first and last applet (or don't, when disabled)
 - an auto-hiding panel hides instantly, or after the hide delay, when a window covers it, and returns when it closes
 - settings changes apply live, and *Restore defaults* resets them, through the same D-Bus calls the settings window uses
-- the stock home menu floats one gap above the panel and inside the side margins, gets the panel's rounded glass or theme style, adapts its text over light backgrounds, and can be uncoupled and styled on its own
+- the stock home menu floats one gap above the panel and inside the side margins, gets the panel's rounded glass or theme style, adapts its text over light backgrounds, slides out of the bar on all four panel positions, and can be uncoupled and styled on its own
+- every stock applet pop-up, an applet's right-click menu, the panel's right-click menu and the window list's preview get the same style and placement without sliding; the calendar's pane, sliders and the preview's rounded thumbnails are checked too
 - panels re-created after a monitor change are picked up, and styles survive Cinnamon reloading its theme after a GPU memory purge
-- disabling the extension restores the panel exactly
+- disabling the extension restores the panel and every pop-up exactly
 - Cinnamon's log holds no errors or warnings from the extension's files
 
 ```sh

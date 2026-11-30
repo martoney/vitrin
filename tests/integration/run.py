@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,12 +32,12 @@ DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, auto
                 show_desktop=True, wallpaper='colour', cinnamon_theme=None, settings={})
 
 SCENARIOS = {
-    '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True),
+    '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True, popups=True),
     '1080p-mint-x': dict(cinnamon_theme='Mint-X'),
-    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}),
+    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True),
     '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
     '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
-    '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True),
+    '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True, popups=True),
     '1080p-right-vertical': dict(panels={1: 'right'}, height=48, menu=True),
     '1080p-side-margins': dict(settings={'gap': 16, 'side-margin': 300, 'radius': 20}),
     '1080p-two-panels': dict(panels={1: 'bottom', 2: 'top'}),
@@ -44,15 +45,20 @@ SCENARIOS = {
     '1080p-dark-no-padding': dict(wallpaper='dark', settings={'inner-padding': 0}),
     'showcase': dict(res=(2560, 1440), scale=2, wallpaper='stripes', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
     'showcase-neon': dict(res=(2560, 1440), scale=2, wallpaper='synthwave', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
-    '1080p-white': dict(wallpaper='white', menu=True),
+    '1080p-white': dict(wallpaper='white', menu=True, popups=True),
     '1080p-dark-timing': dict(wallpaper='dark', autohide='intel', timing=True, settings={'instant-hide': False}),
-    '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split'),
+    '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split', popups=True),
     '1440p-hidpi-colour': dict(res=(2560, 1440), scale=2),
 }
+
+POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
+                 'printers@cinnamon.org', 'notifications@cinnamon.org', 'removable-drives@cinnamon.org', 'favorites@cinnamon.org']
+POPUPS = POPUP_APPLETS + ['calendar@cinnamon.org:context', 'panel', 'preview']
 
 EXPECTED_LIGHT = {'white': [True, True], 'dark': [False, False], 'split': [True, False]}
 
 JS_HELPERS = r'''
+global.__vtProto = [imports.ui.popupMenu.PopupMenu.prototype.open, imports.ui.popupMenu.PopupMenu.prototype.close];
 global.__vt = {
     mod() {
         const ext = imports.ui.extension.getExtension('%(uuid)s');
@@ -123,7 +129,7 @@ global.__vt = {
         const c = label && label.get_theme_node().get_foreground_color();
         const icons = [];
         const walk = a => {
-            if (a instanceof imports.gi.St.Icon) {
+            if (a instanceof imports.gi.St.Icon && a.mapped) {
                 const fg = a.get_theme_node().get_foreground_color();
                 let name = a.icon_name || '';
                 try { name = name || (a.gicon ? a.gicon.to_string() : ''); } catch (e) {}
@@ -189,7 +195,7 @@ global.__vt = {
         const St = imports.gi.St;
         const ap = this.menuApplet(), m = ap.menu, a = m.actor;
         const [x, y] = a.get_transformed_position();
-        const ms = this.mod() && this.mod().menus.get(ap);
+        const ms = this.mod() && this.mod().menus.get(m);
         const find = actor => actor instanceof St.Label && actor.mapped && actor.text.trim() ? actor
             : actor.get_children().map(find).find(Boolean);
         const label = find(m.box);
@@ -226,6 +232,84 @@ global.__vt = {
             icons,
             monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
         };
+    },
+    previewGroup() {
+        const ap = imports.ui.appletManager.getRunningInstancesForUuid('grouped-window-list@cinnamon.org')[0];
+        return (ap && ap.state.trigger('getCurrentWorkspace').appGroups.find(g => g.groupState.metaWindows.length)) || null;
+    },
+    previewButton() {
+        const group = this.previewGroup();
+        if (!group || !group.actor.mapped)
+            return null;
+        const [x, y] = group.actor.get_transformed_position();
+        return [Math.round(x + group.actor.width / 2), Math.round(y + group.actor.height / 2)];
+    },
+    popup(name) {
+        if (name === 'panel')
+            return this.list()[0]._context_menu;
+        if (name === 'preview') {
+            const group = this.previewGroup();
+            return (group && group.hoverMenu) || null;
+        }
+        const [uuid, kind] = name.split(':');
+        const ap = imports.ui.appletManager.getRunningInstancesForUuid(uuid)[0];
+        return ap ? (kind === 'context' ? ap._applet_context_menu : ap.menu) : null;
+    },
+    popupState(name) {
+        const St = imports.gi.St;
+        const m = this.popup(name);
+        if (!m)
+            return null;
+        const a = m.actor, ms = this.mod() && this.mod().menus.get(m);
+        const [x, y] = a.get_transformed_position();
+        const find = (actor, cls) => actor.has_style_class_name && actor.has_style_class_name(cls) ? actor
+            : actor.get_children().map(c => find(c, cls)).find(Boolean);
+        const rgba = c => c ? [c.red, c.green, c.blue, c.alpha] : null;
+        const pane = find(m.box, 'calendar');
+        const slider = find(m.box, 'popup-slider-menu-item');
+        const item = find(m.box, 'item-box');
+        const thumbs = [];
+        const walk = actor => {
+            if (actor.has_style_class_name && actor.has_style_class_name('thumbnail')) {
+                const e = actor.get_effect('vitrin-round');
+                thumbs.push({ round: e && e.uniforms ? e.uniforms.radius : null, clip: actor.clip_to_allocation, width: actor.width });
+            }
+            actor.get_children().forEach(walk);
+        };
+        walk(m.box);
+        const mon = imports.ui.main.layoutManager.findMonitorForActor(a);
+        return {
+            open: m.isOpen, x, y, width: a.width, height: a.height, visible: a.visible,
+            sourceVisible: !!m.sourceActor && m.sourceActor.mapped,
+            translation: [a.translation_x, a.translation_y], clipped: a.has_clip,
+            classes: a.get_style_class_name(), radius: a.get_theme_node().get_border_radius(St.Corner.TOPLEFT),
+            effects: ms && ms.effects ? ms.bg.get_effects().filter(e => e.enabled).length : 0,
+            own: ['_calculatePosition', '_updateStyleClassName', 'open', 'close'].filter(n => Object.prototype.hasOwnProperty.call(m, n)),
+            calendar: pane ? rgba(pane.get_theme_node().get_background_color()) : null,
+            slider: slider ? rgba(slider.get_theme_node().get_color('-slider-background-color')) : null,
+            light: a.has_style_class_name('vitrin-light'),
+            thumbs, itemRadius: item ? item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) : null,
+            monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
+        };
+    },
+    openPopup(name) {
+        const m = this.popup(name);
+        imports.gi.St.Settings.get().animations_enabled = true;
+        try {
+            name === 'preview' ? m.open(true) : m.open(false);
+        } finally {
+            imports.gi.St.Settings.get().animations_enabled = false;
+        }
+        return { translation: [m.actor.translation_x, m.actor.translation_y], clipped: m.actor.has_clip };
+    },
+    closePopup(name) {
+        const m = this.popup(name);
+        name === 'preview' ? m.close(true) : m.close(false);
+        return true;
+    },
+    protoRestored() {
+        const P = imports.ui.popupMenu.PopupMenu.prototype;
+        return P.open === global.__vtProto[0] && P.close === global.__vtProto[1];
     },
     slideOpen() {
         imports.gi.St.Settings.get().animations_enabled = true;
@@ -407,13 +491,15 @@ def scenario(name):
     return sc
 
 
-def applets(panel_id, show_desktop):
-    base = panel_id * 10
+def applets(panel_id, show_desktop, popups):
+    base = panel_id * 100
+    right = POPUP_APPLETS[1:] if popups else []
     out = [f'panel{panel_id}:left:0:menu@cinnamon.org:{base}',
-           f'panel{panel_id}:left:1:grouped-window-list@cinnamon.org:{base + 1}',
-           f'panel{panel_id}:right:0:calendar@cinnamon.org:{base + 2}']
+           f'panel{panel_id}:left:1:grouped-window-list@cinnamon.org:{base + 1}']
+    out += [f'panel{panel_id}:right:{i}:{uuid}:{base + 10 + i}' for i, uuid in enumerate(right)]
+    out.append(f'panel{panel_id}:right:{len(right)}:calendar@cinnamon.org:{base + 2}')
     if show_desktop:
-        out.append(f'panel{panel_id}:right:1:cornerbar@cinnamon.org:{base + 3}')
+        out.append(f'panel{panel_id}:right:{len(right) + 1}:cornerbar@cinnamon.org:{base + 3}')
     return out
 
 
@@ -645,6 +731,57 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
         cin.eval('global.__vt.slideDone()')
 
 
+def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs, log):
+    scale = sc['scale']
+    gap = settings_value('gap', {}) * scale
+    side = settings_value('side-margin', {}) * scale
+    radius = settings_value('radius', {})
+    for name in POPUPS:
+        short = name.replace('@cinnamon.org', '')
+        if name == 'preview':
+            procs.append(subprocess.Popen([sys.executable, '-c', WINDOW_PY], env=env, stdout=log, stderr=log))
+            button = cin.wait('global.__vt.previewButton()', 10)
+            time.sleep(1)
+            cin.eval('global.__vt.move(%d, %d)' % tuple(button))
+            try:
+                cin.wait('global.__vt.popup("preview") !== null && global.__vt.popup("preview").isOpen', 5)
+            except TimeoutError:
+                checks.check(f'popup-{short}', False, 'did not open on hover')
+                continue
+            time.sleep(0.8)
+            opened = None
+        elif cin.eval(f'global.__vt.popup({json.dumps(name)}) !== null') is not True:
+            checks.check(f'popup-{short}', False, 'not found')
+            continue
+        else:
+            opened = cin.eval(f'global.__vt.openPopup({json.dumps(name)})')
+            time.sleep(0.8)
+        st = cin.eval(f'global.__vt.popupState({json.dumps(name)})')
+        if name in ('calendar@cinnamon.org', 'sound@cinnamon.org', 'preview'):
+            subprocess.run(['import', '-display', display, '-window', 'root', str(tmp / 'popup.png')], check=True)
+            shutil.copy(tmp / 'popup.png', OUT / f'{shot_name}-{short}.png')
+        cin.eval(f'global.__vt.closePopup({json.dumps(name)})')
+        time.sleep(0.3)
+        classes = st['classes'].split()
+        m = st['monitor']
+        x, y, w, h = round(st['x']), round(st['y']), round(st['width']), round(st['height'])
+        inset = (gap, side) if p['vertical'] else (side, gap)
+        inside = x >= m['x'] + inset[0] - 1 and x + w <= m['x'] + m['width'] - inset[0] + 1 \
+            and y >= m['y'] + inset[1] - 1 and y + h <= m['y'] + m['height'] - inset[1] + 1
+        ok = st['open'] and 'vitrin-menu' in classes and ('vitrin-menu-glass' in classes) == glass \
+            and st['effects'] == (3 if glass else 0) and st['radius'] == radius * scale \
+            and (opened or st)['translation'] == [0, 0] and not (opened or st)['clipped'] and (inside or not st['sourceVisible'])
+        if glass and name == 'calendar@cinnamon.org':
+            ok = ok and st['calendar'] is not None and st['calendar'][3] == 0
+        if glass and st['slider']:
+            ok = ok and st['slider'] in ([0, 0, 0, 38], [255, 255, 255, 63], [255, 255, 255, 64])
+        if name == 'preview':
+            concentric = (radius - math.ceil(radius * 0.3)) * scale
+            ok = ok and st['thumbs'] and all(t['clip'] and t['round'] and 0 < t['round'] < radius * scale for t in st['thumbs']) \
+                and st['itemRadius'] == concentric
+        checks.check(f'popup-{short}', ok, f'opened {opened}, {json.dumps(st)}')
+
+
 def settings_value(key, values):
     schema = json.loads((FILES / 'settings-schema.json').read_text())
     return values.get(key, schema[key]['default'])
@@ -703,7 +840,8 @@ def run_scenario(name, tmp):
         gset('org.cinnamon', 'panels-autohide', strv(f'{i}:{sc["autohide"]}' for i in ids))
         gset('org.cinnamon', 'panels-hide-delay', strv(f'{i}:{HIDE_DELAY}' for i in ids))
         gset('org.cinnamon', 'panels-show-delay', strv(f'{i}:0' for i in ids))
-        gset('org.cinnamon', 'enabled-applets', strv(a for i in ids for a in applets(i, sc['show_desktop'] and i == ids[0])))
+        gset('org.cinnamon', 'enabled-applets', strv(a for i in ids for a in applets(i, sc['show_desktop'] and i == ids[0],
+                                                                                    sc.get('popups') and i == ids[0])))
         gset('org.cinnamon', 'enabled-extensions', '[]')
         gset('org.cinnamon', 'hotcorner-layout', strv(['expo:false:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']))
         gset('org.cinnamon', 'startup-animation', 'false')
@@ -863,7 +1001,7 @@ def run_scenario(name, tmp):
                 time.sleep(1.5)
                 icons = cin.eval('global.__vt.glyphs(global.__vt.list()[0])')['icons']
                 tray = [i for i in icons if i['name'] == 'dialog-information-symbolic']
-                colour = [i for i in icons if i['name'] and '-symbolic' not in i['name']]
+                colour = [i for i in icons if i['name'] and not re.search(r'(^|\s)xsi-|-symbolic', i['name'])]
                 checks.check('untagged-symbolic-icon-adapts', tray and tray[0]['glyph'] and max(tray[0]['fg']) < 60, json.dumps(tray))
                 checks.check('colour-icons-untouched', colour and not any(i['glyph'] for i in colour), json.dumps(colour))
                 checks.check('no-glyph-left-faded', all(i['opacity'] == 255 for i in icons), json.dumps(icons))
@@ -971,6 +1109,10 @@ def run_scenario(name, tmp):
         if sc.get('menu'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
             check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
+        if sc.get('popups'):
+            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
+                         name, env, procs, log)
         if sc.get('menu_independent'):
             write_settings(cin, home, {'menu-follow': False})
             cin.wait('global.__vt.mod().config.menuFollow === false', 10)
@@ -1022,7 +1164,12 @@ def run_scenario(name, tmp):
         time.sleep(1)
         restored = cin.eval('global.__vt.panels()')
         menu_after = cin.eval('global.__vt.menuSnapshot()')
-        checks.check('menu-disable-restores', menu_after == menu_before, f'{menu_before} -> {menu_after}')
+        checks.check('menu-disable-restores', menu_after == menu_before and cin.eval('global.__vt.protoRestored()'),
+                     f'{menu_before} -> {menu_after}')
+        if sc.get('popups'):
+            left = {n: cin.eval(f'global.__vt.popupState({json.dumps(n)})') for n in POPUPS}
+            dirty = {n: st for n, st in left.items() if st and (st['own'] or 'vitrin' in st['classes'] or st['thumbs'] and any(t['round'] is not None for t in st['thumbs']))}
+            checks.check('popups-disable-restores', not dirty, json.dumps(dirty)[:600])
         for b, r in zip(before, restored):
             same = {k: (b[k], r[k]) for k in ('thickness', 'content', 'style', 'classes', 'children', 'x', 'y', 'width', 'height') if b[k] != r[k]}
             checks.check(f'panel{r["id"]}-disable-restores', not same, json.dumps(same))
