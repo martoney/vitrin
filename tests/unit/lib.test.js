@@ -213,6 +213,54 @@ test('menuCss scopes every rule to the menu and only styles the glass in glass m
     assert.equal(css.split('{').length, css.split('}').length);
 });
 
+test('isGlyphIcon treats XApp symbolic icons as glyphs', () => {
+    assert.equal(Lib.isGlyphIcon(null, 'xsi-applications-accessories'), true);
+    assert.equal(Lib.isGlyphIcon(null, '. GThemedIcon xsi-battery-level-70-charging xsi-battery'), true);
+    assert.equal(Lib.isGlyphIcon(null, 'taxsi-app'), false);
+});
+
+const MONITOR = { x: 0, y: 0, width: 1920, height: 1080 };
+const PANEL = { width: 1920, height: 66 };
+
+test('slideEdge finds the bar edge facing the menu for every panel position', () => {
+    assert.equal(Lib.slideEdge(1, MONITOR, PANEL, 10), 1024);
+    assert.equal(Lib.slideEdge(0, MONITOR, PANEL, 10), 56);
+    assert.equal(Lib.slideEdge(2, MONITOR, { width: 68, height: 1080 }, 10), 58);
+    assert.equal(Lib.slideEdge(3, MONITOR, { width: 68, height: 1080 }, 10), 1862);
+});
+
+test('slideStart hides the whole menu behind the bar edge, from the panel side', () => {
+    const rect = { x: 10, y: 400, width: 600, height: 614 };
+    assert.equal(Lib.slideStart(1, rect, 1024), 624);
+    assert.equal(Lib.slideStart(0, { ...rect, y: 66 }, 56), -624);
+    assert.equal(Lib.slideStart(2, { ...rect, x: 68 }, 58), -610);
+    assert.equal(Lib.slideStart(3, { ...rect, x: 1242 }, 1862), 620);
+});
+
+test('slideClip shows only the part of the menu that has left the bar', () => {
+    const rect = { x: 10, y: 400, width: 600, height: 614 };
+    assert.deepEqual(Lib.slideClip(1, rect, 1024, 624), [0, 0, 600, 0]);
+    assert.deepEqual(Lib.slideClip(1, rect, 1024, 324), [0, 0, 600, 300]);
+    assert.deepEqual(Lib.slideClip(1, rect, 1024, 0), [0, 0, 600, 614]);
+    const top = { ...rect, y: 66 };
+    assert.deepEqual(Lib.slideClip(0, top, 56, -624), [0, 614, 600, 0]);
+    assert.deepEqual(Lib.slideClip(0, top, 56, -324), [0, 314, 600, 300]);
+    assert.deepEqual(Lib.slideClip(0, top, 56, 0), [0, 0, 600, 614]);
+    const left = { ...rect, x: 68 };
+    assert.deepEqual(Lib.slideClip(2, left, 58, -610), [600, 0, 0, 614]);
+    assert.deepEqual(Lib.slideClip(2, left, 58, 0), [0, 0, 600, 614]);
+    const right = { ...rect, x: 1242 };
+    assert.deepEqual(Lib.slideClip(3, right, 1862, 620), [0, 0, 0, 614]);
+    assert.deepEqual(Lib.slideClip(3, right, 1862, 0), [0, 0, 600, 614]);
+});
+
+test('menuCss turns lock and log-out into glass but keeps the power button', () => {
+    const css = Lib.menuCss('s', { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 });
+    assert.match(css, /\.appmenu-system-button-lock,\n[^{]*\.appmenu-system-button-logout \{\n    background-color: rgba\(255,255,255,0\.16\);/);
+    assert.doesNotMatch(css, /\.appmenu-system-button-shutdown \{\n    background-color/);
+    assert.match(css, /\.vitrin-light \.appmenu-system-button-shutdown \.vitrin-glyph \{\n    color: white;/);
+});
+
 test('clampRect keeps a rectangle inside an inset area', () => {
     const area = { x: 0, y: 0, width: 1920, height: 1020 };
     assert.deepEqual(Lib.clampRect(0, 400, 600, 600, area, { x: 10, y: 10 }), [10, 400]);

@@ -75,7 +75,8 @@ const MENU_STATES = ['.applet-box.menu-cinnamon-org-applet:hover', '.applet-box.
 const GLYPHS = ['StLabel', '.vitrin-glyph'];
 
 function isGlyphIcon(styleClass, iconName) {
-    return (styleClass ?? '').split(' ').includes('system-status-icon') || String(iconName ?? '').includes('-symbolic');
+    const name = String(iconName ?? '');
+    return (styleClass ?? '').split(' ').includes('system-status-icon') || name.includes('-symbolic') || /(^|\s)xsi-/.test(name);
 }
 const DARK_GLYPH = 'rgba(20, 20, 22, 0.9)';
 
@@ -138,8 +139,11 @@ function menuCss(scope, { glass, radius, shadow, highlightRadius, highlightColor
     css += rule(`${glassMenu} StScrollBar StBin#trough`, ['background-color: transparent']);
     css += rule(`${glassMenu} .popup-separator-menu-item`, ['-gradient-start: rgba(255, 255, 255, 0)', '-gradient-end: rgba(255, 255, 255, 0.2)']);
     css += rule(`${glassMenu}.vitrin-light .popup-separator-menu-item`, ['-gradient-start: rgba(0, 0, 0, 0)', '-gradient-end: rgba(0, 0, 0, 0.18)']);
+    css += rule(select(glassMenu, ['.appmenu-system-button-lock', '.appmenu-system-button-logout']),
+        [`background-color: ${highlightColor}`, 'border-color: transparent']);
     css += rule(select(glassMenu, GLYPHS), glyphShadow(0, glyph));
     css += rule(select(`${glassMenu}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    css += rule(`${glassMenu}.vitrin-light .appmenu-system-button-shutdown .vitrin-glyph`, ['color: white', 'icon-shadow: none']);
     return css;
 }
 
@@ -148,6 +152,38 @@ function clampRect(x, y, width, height, area, inset) {
         Math.round(clamp(x, area.x + inset.x, Math.max(area.x + inset.x, area.x + area.width - inset.x - width))),
         Math.round(clamp(y, area.y + inset.y, Math.max(area.y + inset.y, area.y + area.height - inset.y - height))),
     ];
+}
+
+function slideEdge(position, monitor, panel, gap) {
+    return [
+        monitor.y + panel.height - gap,
+        monitor.y + monitor.height - panel.height + gap,
+        monitor.x + panel.width - gap,
+        monitor.x + monitor.width - panel.width + gap,
+    ][position];
+}
+
+function slideStart(position, rect, edge) {
+    return [edge - (rect.y + rect.height), edge - rect.y, edge - (rect.x + rect.width), edge - rect.x][position];
+}
+
+function slideClip(position, rect, edge, offset) {
+    const { width, height } = rect;
+    const along = (start, size) => Math.min(Math.max(edge - start - offset, 0), size);
+    switch (position) {
+    case 0: {
+        const top = along(rect.y, height);
+        return [0, top, width, height - top];
+    }
+    case 1:
+        return [0, 0, width, along(rect.y, height)];
+    case 2: {
+        const left = along(rect.x, width);
+        return [left, 0, width - left, height];
+    }
+    default:
+        return [0, 0, along(rect.x, width), height];
+    }
 }
 
 const STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
@@ -181,5 +217,5 @@ function glassUniforms(width, height, inset, style, scale) {
 module.exports = {
     barPadding, extraThickness, barBox, clampToContent, dodge, glassUniforms,
     highlightCss, luminance, isLight, sampleBands, samplePoints, isGlyphIcon, outside,
-    STYLE_KEYS, camel, styleFor, menuPadding, menuCss, clampRect,
+    STYLE_KEYS, camel, styleFor, menuPadding, menuCss, clampRect, slideEdge, slideStart, slideClip,
 };

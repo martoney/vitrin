@@ -20,6 +20,7 @@ const IDLE_INTERVAL = 1000;
 const DRAG_INTERVAL = 150;
 const FADE = 70;
 const FADE_FROM = 150;
+const SLIDE_TIME = 200;
 const MEASURE_TIMEOUT = 500000;
 
 let meta, settings, signals, pending, highlights, BlurEffect, GlassEffect;
@@ -536,12 +537,14 @@ function attachMenu(applet) {
         createGlass(ms);
         menu._boxWrapper.insert_child_at_index(ms.bg, 0);
         on(menu._boxWrapper, 'allocate', (actor, box, flags) => allocateMenu(ms, box, flags));
-        const follow = () => ms.scene.set_position(-menu.actor.x, -menu.actor.y);
-        on(menu.actor, 'notify::x', follow);
-        on(menu.actor, 'notify::y', follow);
-        follow();
+        ms.follow = () => ms.scene.set_position(-menu.actor.x - menu.actor.translation_x, -menu.actor.y - menu.actor.translation_y);
+        on(menu.actor, 'notify::x', ms.follow);
+        on(menu.actor, 'notify::y', ms.follow);
+        ms.follow();
     }
     on(menu, 'open-state-changed', (m, open) => open && openedMenu(ms));
+    for (const axis of ['translation-x', 'translation-y'])
+        on(menu.actor, `notify::${axis}`, () => ms.slideUpdate?.());
     const classes = menu._updateStyleClassName;
     menu._updateStyleClassName = (...args) => {
         classes.apply(menu, args);
@@ -549,7 +552,74 @@ function attachMenu(applet) {
     };
     const position = menu._calculatePosition;
     menu._calculatePosition = (...args) => placeMenu(ms, position.apply(menu, args));
+    const open = menu.open;
+    menu.open = (...args) => {
+        const wasOpen = menu.isOpen;
+        open.call(menu, false);
+        if (!wasOpen && menu.isOpen)
+            slide(ms, true);
+    };
+    const close = menu.close;
+    menu.close = (...args) => {
+        if (!menu.isOpen || !slideAxis(ms) || !menu.actor.mapped)
+            return close.apply(menu, args);
+        const emit = menu.emit;
+        let closed = false;
+        menu.emit = (name, ...rest) => name === 'menu-animated-closed' ? closed = true : emit.call(menu, name, ...rest);
+        menu.actor.hide = () => {};
+        try {
+            close.call(menu, false);
+        } finally {
+            delete menu.emit;
+            delete menu.actor.hide;
+        }
+        slide(ms, false, () => {
+            menu.actor.hide();
+            if (closed)
+                menu.emit('menu-animated-closed');
+        });
+    };
     return ms;
+}
+
+function slideAxis(ms) {
+    const panel = ms.applet.panel;
+    return panel && panels.has(panel) ? (panel.is_vertical ? 'translation_x' : 'translation_y') : null;
+}
+
+function slide(ms, opening, done) {
+    const axis = slideAxis(ms);
+    const actor = ms.menu.actor;
+    if (!axis)
+        return done?.();
+    const panel = ms.applet.panel;
+    const monitor = Main.layoutManager.findMonitorForActor(ms.menu.sourceActor);
+    const rect = { x: actor.x, y: actor.y, width: actor.width, height: actor.height };
+    const edge = Lib.slideEdge(panel.panelPosition, monitor, { width: panel.actor.width, height: panel.actor.height },
+        config.gap * global.ui_scale);
+    const hidden = Lib.slideStart(panel.panelPosition, rect, edge);
+    actor.remove_transition(axis.replace('_', '-'));
+    ms.slideUpdate = () => {
+        actor.set_clip(...Lib.slideClip(panel.panelPosition, rect, edge, actor[axis]));
+        ms.follow?.();
+    };
+    if (opening && !actor[axis])
+        actor[axis] = hidden;
+    ms.slideUpdate();
+    actor.ease({
+        [axis]: opening ? 0 : hidden,
+        duration: SLIDE_TIME,
+        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+        onStopped: finished => {
+            if (!finished)
+                return;
+            ms.slideUpdate = null;
+            actor[axis] = 0;
+            actor.remove_clip();
+            ms.follow?.();
+            done?.();
+        },
+    });
 }
 
 function detachMenu(ms) {
@@ -559,8 +629,16 @@ function detachMenu(ms) {
     const menu = ms.menu;
     ms.ids.forEach(([obj, id]) => obj.disconnect(id));
     ms.bg?.destroy();
+    for (const axis of ['translation-x', 'translation-y'])
+        menu.actor.remove_transition(axis);
+    menu.actor.translation_x = menu.actor.translation_y = 0;
+    menu.actor.remove_clip();
+    if (!menu.isOpen)
+        menu.actor.hide();
     delete menu._updateStyleClassName;
     delete menu._calculatePosition;
+    delete menu.open;
+    delete menu.close;
     MENU_CLASSES.forEach(name => menu.actor.remove_style_class_name(name));
     if (highlights)
         menu.actor.remove_style_class_name(highlights.scope);

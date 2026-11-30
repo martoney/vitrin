@@ -37,6 +37,7 @@ SCENARIOS = {
     '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
     '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
     '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True),
+    '1080p-right-vertical': dict(panels={1: 'right'}, height=48, menu=True),
     '1080p-side-margins': dict(settings={'gap': 16, 'side-margin': 300, 'radius': 20}),
     '1080p-two-panels': dict(panels={1: 'bottom', 2: 'top'}),
     '1080p-features-off': dict(autohide='intel', settings={'edge-buttons': False, 'instant-hide': False, 'round-menu': False}),
@@ -196,6 +197,22 @@ global.__vt = {
         const findHandle = actor => actor.get_name && actor.get_name() === 'vhandle' && actor.mapped ? actor
             : actor.get_children().map(findHandle).find(Boolean);
         const handle = findHandle(m.box);
+        const icons = [];
+        const walkIcons = actor => {
+            if (actor instanceof St.Icon && actor.mapped) {
+                let name = '';
+                try { name = actor.icon_name || (actor.gicon ? actor.gicon.to_string() : ''); } catch (e) {}
+                if (/(^|\s)xsi-|-symbolic/.test(name)) {
+                    const c = actor.get_theme_node().get_foreground_color();
+                    let power = false;
+                    for (let p = actor.get_parent(); p; p = p.get_parent())
+                        power = power || !!(p.has_style_class_name && p.has_style_class_name('appmenu-system-button-shutdown'));
+                    icons.push({ name: name.split(' ').pop(), tagged: actor.has_style_class_name('vitrin-glyph'), fg: [c.red, c.green, c.blue], power });
+                }
+            }
+            actor.get_children().forEach(walkIcons);
+        };
+        walkIcons(m.box);
         const hc = handle && handle.get_theme_node().get_background_color();
         const mon = imports.ui.main.layoutManager.findMonitorForActor(a);
         return {
@@ -206,8 +223,42 @@ global.__vt = {
             light: a.has_style_class_name('vitrin-light'),
             label: label ? label.text : null, labelFg: fg ? [fg.red, fg.green, fg.blue] : null,
             handle: hc ? [hc.red, hc.green, hc.blue, hc.alpha] : null,
+            icons,
             monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
         };
+    },
+    slideOpen() {
+        imports.gi.St.Settings.get().animations_enabled = true;
+        const m = this.menuApplet().menu, a = m.actor;
+        const t0 = Date.now();
+        m.open(false);
+        const clip = a.has_clip ? a.get_clip() : null;
+        global.__slide = { start: [a.translation_x, a.translation_y], clip };
+        imports.mainloop.timeout_add(120, () => {
+            global.__slide.mid = [a.translation_x, a.translation_y];
+            global.__slide.midClip = a.has_clip ? a.get_clip() : null;
+            return false;
+        });
+        return global.__slide;
+    },
+    slideState() {
+        const m = this.menuApplet().menu, a = m.actor;
+        return { translation: [a.translation_x, a.translation_y], clipped: a.has_clip, visible: a.visible, open: m.isOpen,
+                 closedAfter: global.__slide && global.__slide.closedAt ? global.__slide.closedAt - global.__slide.closeStart : null };
+    },
+    slideClose() {
+        const m = this.menuApplet().menu;
+        global.__slide.closeStart = Date.now();
+        const id = m.connect('menu-animated-closed', () => {
+            m.disconnect(id);
+            global.__slide.closedAt = Date.now();
+        });
+        m.close(false);
+        return { visible: m.actor.visible, open: m.isOpen };
+    },
+    slideDone() {
+        imports.gi.St.Settings.get().animations_enabled = false;
+        return true;
     },
     panelGlassRadius() {
         const p = this.list()[0];
@@ -553,10 +604,45 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
             pass
         st = cin.eval('global.__vt.menuState()')
         checks.check('menu-adapts-to-light', st['light'] and st['labelFg'] and max(st['labelFg']) < 60, json.dumps(st))
+        wrong = [i for i in st['icons'] if not i['tagged'] or (max(i['fg']) >= 60) != i['power']]
+        checks.check('menu-symbolic-icons-adapt', st['icons'] and not wrong, f'{len(st["icons"])} symbolic icons, wrong: {wrong[:6]}')
         checks.check('menu-scrollbar-follows-light', st['handle'] and st['handle'][:3] == [0, 0, 0] and 55 <= st['handle'][3] <= 75,
                      f'handle {st["handle"]}')
     cin.eval('global.__vt.closeMenu()')
     time.sleep(0.4)
+
+    axis = 0 if p['vertical'] else 1
+    sign = {0: -1, 1: 1, 2: -1, 3: 1}[p['position']]
+    try:
+        start = cin.eval('global.__vt.slideOpen()')
+        time.sleep(0.5)
+        rest = cin.eval('global.__vt.slideState()')
+        mid = cin.eval('global.__slide.mid')
+        mid_clip = cin.eval('global.__slide.midClip')
+        begin = start['start'][axis]
+        clip = start['clip']
+        hidden = clip is not None and (clip[2] == 0 or clip[3] == 0)
+        checks.check('menu-slides-in', begin * sign > 0 and start['start'][1 - axis] == 0 and hidden
+                     and mid is not None and 0 < mid[axis] * sign < begin * sign
+                     and rest['translation'] == [0, 0] and not rest['clipped'] and rest['visible'],
+                     f'start {start}, mid {mid}, rest {rest}')
+        if mid is not None and mid_clip is not None:
+            edge = {0: p['y'] + p['height'] - gap, 1: p['y'] + gap, 2: p['x'] + p['width'] - gap, 3: p['x'] + gap}[p['position']]
+            offset = mid[axis]
+            within = lambda v, size: min(max(v, 0), size)
+            expected = {0: h - within(edge - y - offset, h), 1: within(edge - y - offset, h),
+                        2: w - within(edge - x - offset, w), 3: within(edge - x - offset, w)}[p['position']]
+            visible = mid_clip[3] if axis else mid_clip[2]
+            checks.check('menu-slide-clip-matches-bar-edge', abs(visible - expected) <= 1,
+                         f'visible {visible}, expected {expected} at offset {offset} (clip {mid_clip})')
+        closing = cin.eval('global.__vt.slideClose()')
+        time.sleep(0.5)
+        after = cin.eval('global.__vt.slideState()')
+        checks.check('menu-slides-out', closing['visible'] and not closing['open'] and not after['visible']
+                     and after['translation'] == [0, 0] and after['closedAfter'] is not None and after['closedAfter'] >= 150,
+                     f'closing {closing}, after {after}')
+    finally:
+        cin.eval('global.__vt.slideDone()')
 
 
 def settings_value(key, values):
