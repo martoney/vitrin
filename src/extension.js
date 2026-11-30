@@ -177,7 +177,7 @@ function loadHighlights() {
         return;
     unloadHighlights();
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
-    const path = `${GLib.get_user_runtime_dir()}/${meta.uuid}-${scope}.css`;
+    const path = `${GLib.get_user_runtime_dir()}/${meta.uuid}.css`;
     GLib.file_set_contents(path, Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions));
     theme.load_stylesheet(path);
     highlights = { theme, path, key, scope };

@@ -245,7 +245,7 @@ global.__vt = {
         const d = imports.gi.Gio.File.new_for_path(dir).enumerate_children('standard::name', 0, null);
         let info;
         while ((info = d.next_file(null)))
-            if (info.get_name().startsWith('%(uuid)s-'))
+            if (info.get_name().startsWith('%(uuid)s'))
                 out.push(info.get_name());
         return out;
     },
