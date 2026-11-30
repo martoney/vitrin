@@ -168,10 +168,11 @@
     "frost": {
         "type": "scale",
         "default": 0.15,
-        "min": 0.0,
+        "min": -0.5,
         "max": 0.5,
         "step": 0.01,
-        "description": "Frost"
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it"
     },
     "vibrancy": {
         "type": "scale",
@@ -304,10 +305,11 @@
     "menu-frost": {
         "type": "scale",
         "default": 0.15,
-        "min": 0.0,
+        "min": -0.5,
         "max": 0.5,
         "step": 0.01,
         "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it",
         "dependency": "menu-background=glass"
     },
     "menu-vibrancy": {

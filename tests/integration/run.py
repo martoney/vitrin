@@ -1104,6 +1104,20 @@ def run_scenario(name, tmp):
         checks.check('live-highlight-radius-change', style and style['radius'] == 13 * scale, json.dumps(style))
         cin.eval('global.__vt.move(%d, %d)' % (w // 2, h // 2))
 
+        if glass and sc['wallpaper'] == 'colour':
+            lum = lambda px: 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]
+            p = cin.eval('global.__vt.panels()')[0]
+            levels = {}
+            for frost in (0.5, -0.5):
+                write_settings(cin, home, {'frost': frost})
+                time.sleep(0.8)
+                subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+                image = Image.open(shot).convert('RGB')
+                levels[frost] = [round(lum(image.getpixel(pt)) - lum(wall.getpixel(pt))) for pt in bar_samples(p)]
+            checks.check('frost-whitens-and-darkens', all(d > 20 for d in levels[0.5]) and all(d < -20 for d in levels[-0.5]),
+                         f'bar minus wallpaper luminance: {levels}')
+            write_settings(cin, home, {'frost': settings_value('frost', sc['settings'])})
+
         other = 'theme' if glass else 'glass'
         write_settings(cin, home, {'background': other})
         cin.wait(f'global.__vt.panels().every(p => p.bg && (p.bg.effects > 0) === {json.dumps(other == "glass")})', 10)

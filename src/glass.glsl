@@ -73,7 +73,7 @@ void effect_main() {
 
     float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col = mix(vec3(lum), col, saturation);
-    col = mix(col, vec3(1.0), frost);
+    col = mix(col, vec3(step(0.0, frost)), abs(frost));
 
     vec2 light = normalize(LIGHT);
     float specular = pow(max(dot(n, light), 0.0), 3.0) + 0.6 * pow(max(dot(n, -light), 0.0), 3.0);
