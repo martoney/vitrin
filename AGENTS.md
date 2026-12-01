@@ -1,0 +1,61 @@
+# Vitrin agent guide
+
+Vitrin is a Cinnamon 6.6 extension that restyles panels, pop-up menus and window previews as floating, rounded glass ("Molten Quartz"). It ships through Cinnamon Spices. This file holds the rules every change follows; [CONTRIBUTING.md](CONTRIBUTING.md) covers issues and pull requests, and [tests/README.md](tests/README.md) the test suites.
+
+## Layout
+
+- `src/` is the extension exactly as it ships: `extension.js` (Cinnamon integration), `lib.js` (pure helpers, unit-tested), `shaders.js` (GLSL), `settings-schema.json`, `po/vitrin.pot`.
+- `spice/` holds the Spices page files. `make spice SPICES=<checkout>` assembles the spice into a cinnamon-spices-extensions checkout.
+- `docs/` is the user guide, published with GitHub Pages; `docs/settings.md` documents every setting.
+- `tests/unit/`, `tests/integration/` (virtual desktops and preview rendering).
+
+## Working a change
+
+1. **Reproduce** the problem the way a user hits it, on Cinnamon. For a feature, see what Cinnamon does today where it goes.
+2. **Fix the cause** with the smallest change that removes it, in the shared function all callers go through.
+3. **Prove it** with a check that fails without the fix: a unit test for `lib.js` logic, an integration check for anything Cinnamon draws or does. Run the new check once against the old code to see it fail.
+4. **Protect the look.** A refactor or performance change must not change a pixel: run the integration suite on the previous commit and on yours, and compare the screenshots in `tests/integration/out/`. Only the clock may differ.
+5. **Hand off** with `make test` passing, and what you ran and saw.
+
+## Product decisions
+
+A new setting, a changed default, a different look, wording in the settings window, or anything that changes behavior for everyone is a product decision. The maintainer makes it before the code is written. Ask the person you work with, or for outside contributors, use an `accepted` feature request. When unsure, ask before building.
+
+## Always-on rules
+
+**Cinnamon and Spices**
+- Target Cinnamon 6.6 and the GJS (SpiderMonkey) it ships.
+- No synchronous I/O: no file, network, subprocess or D-Bus calls that block. Use async Gio calls.
+- Never write to the extension's install directory. Runtime files go to `GLib.get_user_runtime_dir()`.
+- Never download or execute code at runtime.
+- Every signal, timer and patch made in `enable()` is undone in `disable()`. Disabling restores panels and pop-ups exactly.
+- Wrap prototypes without breaking other extensions: on disable, only remove a patch that is still on top, and leave a pass-through otherwise.
+- Use named return values: `GLib.SOURCE_REMOVE`, `GLib.SOURCE_CONTINUE`, `Clutter.EVENT_STOP`, `Clutter.EVENT_PROPAGATE`.
+
+**Code**
+- Follow the patterns of the surrounding code. Keep it simple; no abstractions for a single use.
+- No code comments.
+- No new dependencies.
+- Logic that doesn't need Cinnamon goes in `lib.js`, with unit tests.
+- Keep per-frame and per-event work small. Cache what doesn't change, and skip work while nothing is visible.
+
+**Text**
+- US English everywhere.
+- The glass is called Molten Quartz. Never use "Liquid Glass" or other Apple naming.
+- A changed setting updates `src/settings-schema.json`, `src/po/vitrin.pot` (regenerate it with the Spices repository's `cinnamon-spices-makepot`), `docs/settings.md` and `spice/README.md`.
+
+**Tests and environment**
+- Integration tests run on private X servers. Don't leave test Xorg processes running.
+- Don't touch the user's running desktop (`make install`, D-Bus calls to Cinnamon) unless the person you work with asks for it.
+- Temporary files go under `/tmp`.
+- Preview images never show personal data. `tests/integration/preview.py` replaces the account name and fails on any other name.
+- Don't commit, push or change GitHub settings unless asked.
+
+## Validation
+
+```sh
+make unit          # lib.js
+make validate      # Spices structure
+make integration   # every scenario, about seven minutes
+make test          # all three
+```

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or help
+    url: https://github.com/martoney/vitrin/discussions/categories/q-a
+    about: Setup problems, "how do I", and "is this expected" go to Q&A.
+  - name: User guide
+    url: https://martoney.github.io/vitrin/
+    about: Every setting explained, with readability and performance tips.

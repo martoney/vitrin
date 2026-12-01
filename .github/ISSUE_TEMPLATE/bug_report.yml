@@ -1,0 +1,84 @@
+name: Bug report
+description: Something is broken, logs an error, or looks wrong on your theme or layout.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is for bugs. Something new, or a change to how Vitrin looks or behaves, goes to a [feature request](https://github.com/martoney/vitrin/issues/new?template=feature_request.yml); questions go to [Q&A discussions](https://github.com/martoney/vitrin/discussions/categories/q-a).
+
+        Please write in English. Machine translation is fine.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and didn't find this bug
+          required: true
+        - label: This is one bug. Other problems get their own issue.
+          required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, step by step. If it only happens sometimes, say how often.
+      placeholder: |
+        1. Open the calendar from the panel
+        2. Move a white window behind it
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      placeholder: The calendar's text stays readable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      placeholder: The day numbers turn white on white.
+    validations:
+      required: true
+
+  - type: input
+    id: cinnamon
+    attributes:
+      label: Cinnamon version and distribution
+      description: "`cinnamon --version` prints the version."
+      placeholder: "e.g. Cinnamon 6.6.9, Linux Mint 22.3"
+    validations:
+      required: true
+
+  - type: input
+    id: theme
+    attributes:
+      label: Theme, panel layout and scaling
+      placeholder: "e.g. Mint-Y-Dark-Aqua, one bottom panel with intelligent hide, 2x scaling"
+    validations:
+      required: true
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Vitrin settings you changed (optional)
+      description: Leave empty if you use the defaults.
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: For anything visual, a screenshot is the fastest way to show it.
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines (optional)
+      description: "Lines that mention `vitrin` in `~/.xsession-errors`."
+      render: shell
