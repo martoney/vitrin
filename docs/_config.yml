@@ -1,0 +1,11 @@
+title: Vitrin
+description: Floating panels and glass pop-up menus for the Cinnamon desktop
+remote_theme: just-the-docs/just-the-docs@v0.12.0
+plugins:
+  - jekyll-remote-theme
+color_scheme: dark
+search_enabled: true
+aux_links:
+  Vitrin on GitHub: https://github.com/martoney/vitrin
+aux_links_new_tab: true
+footer_content: Vitrin is free software under the GPL-3.0-or-later license.

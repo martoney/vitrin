@@ -127,7 +127,7 @@
         "max": 16.0,
         "step": 0.5,
         "description": "Blur",
-        "tooltip": "How much the content behind the panel is blurred"
+        "tooltip": "How much the content behind the glass is blurred"
     },
     "refraction": {
         "type": "scale",
@@ -181,7 +181,7 @@
         "max": 2.0,
         "step": 0.05,
         "description": "Vibrancy",
-        "tooltip": "Color saturation of the content behind the panel"
+        "tooltip": "Color saturation of the content behind the glass"
     },
     "adapt-glyphs": {
         "type": "switch",
@@ -196,7 +196,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Icon and text shadows",
-        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the panel"
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the glass"
     },
     "shadow": {
         "type": "scale",
@@ -259,7 +259,7 @@
         "max": 16.0,
         "step": 0.5,
         "description": "Blur",
-        "tooltip": "How much the content behind the panel is blurred",
+        "tooltip": "How much the content behind pop-up menus is blurred",
         "dependency": "menu-background=glass"
     },
     "menu-refraction": {
@@ -319,7 +319,7 @@
         "max": 2.0,
         "step": 0.05,
         "description": "Vibrancy",
-        "tooltip": "Color saturation of the content behind the panel",
+        "tooltip": "Color saturation of the content behind pop-up menus",
         "dependency": "menu-background=glass"
     },
     "menu-shadow": {
@@ -335,7 +335,7 @@
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
-        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, center and right of the panel",
+        "tooltip": "Turns text and symbolic icons dark when a pop-up menu opens over bright content",
         "dependency": "menu-background=glass"
     },
     "menu-glyph-shadow": {
@@ -345,14 +345,14 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Icon and text shadows",
-        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the panel",
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind pop-up menus",
         "dependency": "menu-background=glass"
     },
     "menu-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
         "description": "Color",
-        "tooltip": "Color of the highlight. With the theme color background, the theme's own highlight colors are used",
+        "tooltip": "Color of the highlight behind hovered and selected items. With the theme color background, the theme's own highlight colors are used",
         "dependency": "menu-background=glass"
     },
     "restore-defaults": {

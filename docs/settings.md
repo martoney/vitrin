@@ -1,0 +1,123 @@
+---
+title: Settings
+nav_order: 2
+---
+
+# Settings
+{: .no_toc }
+
+Open **System Settings → Extensions**, select Vitrin and click the settings button. Every change applies immediately, so you can watch the panel while you adjust it.
+
+1. TOC
+{:toc}
+
+## Panel tab
+
+### Shape
+
+| Setting | Default | Range |
+|---|---|---|
+| Gap to the screen edge | 10 px | 0–64 px |
+| Side margins | 10 px | 0–2000 px |
+| Inner padding | 3 px | 0–16 px |
+| Corner radius | 25 px | 0–64 px |
+
+**Gap to the screen edge** is the space between the panel and the screen edge it is attached to. Pop-up menus that open from the panel keep the same distance from it. A gap of 0 makes the panel touch the edge, like a classic panel.
+
+**Side margins** is the space between the ends of the panel and the sides of the screen. Large values turn a full-width panel into a shorter, centered bar; pop-up menus also stay inside these margins.
+
+**Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
+
+**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. When pop-up menus follow the panel's style, they use the same radius.
+
+### Background
+
+**Panel background** chooses between:
+
+- **Molten Quartz** (default): see-through glass, tuned in the next section.
+- **Theme color**: your theme's own panel color, in the floating, rounded shape. This is the most readable and the lightest on the graphics card, and it suits themes with solid or gradient panels.
+
+### Molten Quartz
+
+These settings appear when the background is Molten Quartz.
+
+| Setting | Default | Range |
+|---|---|---|
+| Lens width | 40 px | 1–64 px |
+| Adapt icons and text to the background | Off | |
+| Blur | 0.5 | 0–16 |
+| Edge refraction | 1.5 | 0–3 |
+| Color fringing | 0.3 | 0–1 |
+| Rim highlight | 0.4 | 0–1 |
+| Frost | −0.5 | −0.8–0.8 |
+| Vibrancy | 1.15 | 0–2 |
+| Shadow strength | 0.2 | 0–1 |
+| Icon and text shadows | 0.4 | 0–1 |
+
+**Lens width** is how far the bending glass edge reaches into the bar. Small values give a thin, sharp rim; large values bend the backdrop across most of a thin panel.
+
+**Adapt icons and text to the background** turns text and symbolic icons dark while the backdrop behind them is bright, and back to light when it darkens. The left, center and right of the panel switch independently, so a bright window behind one end does not affect the other. Colored app icons are never changed. When it is off, text and icons keep your theme's colors.
+
+**Blur** softens what is behind the glass. Low values keep the backdrop recognizable; higher values turn busy wallpapers and windows into calm color fields, which makes text easier to read. At 0 the blur is switched off entirely.
+
+**Edge refraction** is how strongly the edges bend the backdrop, like the edge of a lens. At 0 the glass is flat.
+
+**Color fringing** splits red and blue slightly apart where the edges bend, like real glass. It only shows where there is refraction. At 0 the edges stay color-true.
+
+**Rim highlight** is the light catching the glass edge: a thin bright line along the edges, strongest where light falls from above, and a soft glow inside the rim. Higher values make the bar stand out from dark backdrops.
+
+**Frost** tints the glass. Positive values mix in white, like frosted glass; negative values mix in black, like smoked glass. The default of −0.5 darkens the backdrop by half, which keeps the theme's light text readable over almost any wallpaper. Values near 0 show the backdrop's true colors.
+
+**Vibrancy** is the color saturation of what is behind the glass. Above 1 colors get richer; below 1 they fade toward gray, which calms colorful wallpapers. At 0 the glass is grayscale.
+
+**Shadow strength** is the soft shadow under the bar that lifts it off the desktop.
+
+**Icon and text shadows** adds soft shadows around text and symbolic icons: dark ones behind light text, light ones behind dark text. They help most over detailed backdrops.
+
+### Highlight
+
+| Setting | Default | Range |
+|---|---|---|
+| Corner radius | 10 px | 0–64 px |
+| Color | white at 16 % | |
+| Round highlight for the menu button | On | |
+
+**Corner radius** shapes the highlight behind hovered, active and attention-seeking buttons in the panel.
+
+**Color** is the highlight's color, including its transparency. It applies with the Molten Quartz background; with the theme color background, your theme's own highlight colors are used.
+
+**Round highlight for the menu button** makes the home menu button's highlight a circle or capsule, whatever the corner radius above.
+
+### Defaults
+
+**Restore defaults** resets every setting on every tab.
+
+## Pop-up menus tab
+
+### Style
+
+**Follow the panel's style** (on by default) gives pop-up menus the panel's background, corner radius, glass and highlight color. While it is on, the other sections of this tab are hidden.
+
+Turn it off to style pop-ups separately. Their settings start as a copy of the panel's current ones, so nothing changes until you adjust them.
+
+### Background, Molten Quartz and Highlight
+
+These have the same meaning as on the Panel tab, applied to pop-up menus only:
+
+- **Pop-up menu background**: Molten Quartz or the theme color.
+- **Corner radius** of the pop-ups.
+- **Molten Quartz**: the same glass settings as the panel's. **Adapt icons and text** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up.
+- **Color** of the highlight behind hovered and selected items.
+
+Pop-ups have no highlight radius setting. Their content sits half the corner radius away from the edge, and every highlight inside uses the radius that follows the pop-up's corner, so the shapes nest neatly.
+
+## Behavior tab
+
+| Setting | Default |
+|---|---|
+| Extend edge buttons to the screen edges | On |
+| Hide instantly when a window touches the panel | On |
+
+**Extend edge buttons to the screen edges** sends clicks and scrolls in the empty space around the panel to the nearest button. Throwing the pointer into a screen corner and clicking still opens the menu or shows the desktop, even though the panel floats away from the edge.
+
+**Hide instantly when a window touches the panel** applies to panels set to auto-hide or intelligently hide in Cinnamon's panel settings. The panel hides as soon as a window covers it, instead of waiting for the hide delay. The delay still applies when the pointer leaves the panel.

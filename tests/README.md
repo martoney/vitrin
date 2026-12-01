@@ -1,0 +1,158 @@
+# Tests
+
+Vitrin has two test suites and one rendering script:
+
+| What | Where | Run |
+|---|---|---|
+| Unit tests for the pure helpers in `src/lib.js` | `tests/unit/lib.test.js` | `make unit` |
+| Integration tests on isolated virtual desktops | `tests/integration/run.py` | `make integration` |
+| README and Spices previews | `tests/integration/preview.py` | `make screenshot` |
+
+`make test` runs the unit tests, the official `validate-spice` script and the integration tests.
+
+## Requirements
+
+- Node 18 or newer, for the unit tests.
+- Cinnamon 6.6, `xserver-xorg-video-dummy`, `dbus-run-session`, `python3-gi`, `python3-pil` and ImageMagick's `import`, for the integration tests and previews.
+
+## Unit tests
+
+`tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the panel/pop-up style resolution.
+
+## Integration tests
+
+### Running
+
+```sh
+tests/integration/run.py                    # every scenario
+tests/integration/run.py 1080p-glass        # one or more scenarios
+tests/integration/run.py --list             # scenario names
+tests/integration/run.py --keep NAME        # keep the session directory in /tmp for debugging
+```
+
+Each scenario prints `PASS` or `FAIL` with its check count; failing checks are listed with their details. Screenshots land in `tests/integration/out/`, and a failing scenario's Cinnamon log is copied there as `NAME.log`. A full run takes about seven minutes.
+
+### How a scenario runs
+
+The desktop running the tests is never touched.
+
+1. **Isolated session** (`session()`): the scenario runs in a new process with a throwaway home directory, its own XDG directories and a private D-Bus session.
+2. **Boot** (`boot()`):
+   - draws the scenario's wallpaper;
+   - links `src/` into the throwaway extensions directory;
+   - writes Cinnamon's settings with `gsettings`: panels, their heights and auto-hide, the applets, the theme and the scaling factor;
+   - starts a private Xorg server with the dummy video driver at the scenario's resolution, then Cinnamon on it;
+   - shows the wallpaper as a desktop window;
+   - injects a set of JavaScript helpers (`global.__vt`) through Cinnamon's `Eval` D-Bus method;
+   - records the panels before Vitrin, enables it and applies the scenario's settings.
+3. **Checks**: the harness drives the desktop through the helpers and a virtual pointer, reads state back over D-Bus and compares screenshots against the wallpaper.
+
+Settings are changed the way the settings window changes them: by rewriting the settings file and notifying Cinnamon over D-Bus.
+
+### Baseline settings
+
+Every scenario starts from frost 0.15 with adaptive icons on, on top of its own settings. Those values give the optical and light/dark checks a known starting point. The *Restore defaults* check still verifies the real defaults, after which the baseline is applied again.
+
+### Scenarios
+
+| Scenario | Desktop | Focus |
+|---|---|---|
+| `1080p-glass` | 1920×1080, bottom panel | Home menu, every pop-up, pop-up style uncoupling, monitor hotplug, theme reload, windows stacked and moved behind the glass, coexistence with another extension's menu patch |
+| `1080p-mint-x` | Mint-X theme | A theme with a gradient panel |
+| `768p-theme-small` | 1366×768, 24 px panel, theme color background | Theme background on a small screen, home menu and pop-ups |
+| `1440p-top-tall` | 2560×1440, 56 px top panel | Top panel and its menu |
+| `4k-hidpi-autohide` | 3840×2160 at 2×, intelligent hide | HiDPI, instant hide, the glass pausing while the panel is hidden |
+| `1080p-left-vertical` | Left panel | Vertical panel, home menu and pop-ups |
+| `1080p-right-vertical` | Right panel | Vertical panel and home menu |
+| `1080p-side-margins` | Gap 16, side margins 300, radius 20 | Custom shape |
+| `1080p-two-panels` | Bottom and top panels | Several panels at once |
+| `1080p-features-off` | Intelligent hide, edge buttons, instant hide and the round menu button off | Every behavior switched off |
+| `1080p-dark-no-padding` | Near-black wallpaper, inner padding 0 | Exact glass edge positions, no bright outline |
+| `1080p-white` | White wallpaper | Light text and icon adaptation in the panel and pop-ups |
+| `1080p-dark-timing` | Near-black wallpaper, intelligent hide | How fast icons adapt after a window first draws and when the panel slides in |
+| `1440p-split-hidpi` | Half white, half black, 2× | Per-region adaptation, HiDPI pop-ups |
+| `1440p-hidpi-color` | Colored wallpaper, 2× | HiDPI glass |
+
+Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
+
+- `res`, `scale`, `height`, `panels` (`{id: 'bottom'|'top'|'left'|'right'}`), `autohide` (`'false'`, `'true'` or `'intel'`), `show_desktop`, `cinnamon_theme` and `settings`;
+- `wallpaper`: `color`, `dark`, `white`, `split`, `stripes` or `synthwave`;
+- flags that enable groups of checks: `menu`, `popups`, `menu_independent`, `lifecycle`, `timing` and `stacking`.
+
+### What is checked
+
+**Panels**
+- The panel grows by the gap and inner padding without changing its icon size, carries Vitrin's style classes, and stays attached to its edge.
+- Screen corners show the wallpaper.
+- The bar tints the backdrop (or shows the theme color), with no colored lines on the rim and no bright outline. On a dark wallpaper the glass edges sit exactly where configured.
+- Changing the corner radius doesn't move any button.
+
+**Highlights**
+- Hover capsules get the configured radius and color, and the menu button's is round.
+- Attention highlights get the panel's shape and a translucent theme color.
+
+**Edge buttons and auto-hide**
+- Clicks in the screen corners reach the first and last applet, or nothing when the option is off.
+- An intelligently hidden panel hides at once, or after the hide delay, when a window covers it, and comes back.
+- While hidden, its glass pauses without changing a pixel of the strip left on screen.
+
+**Adaptive icons and text**
+- Icons and text switch per region over light backdrops.
+- Symbolic tray icons adapt and colored icons are left alone.
+- No icon is left half-faded.
+- The switch happens soon after a window first draws and as the panel slides in. Both timing checks take the best of three attempts, as a CPU-rendered desktop under load can miss once.
+
+**Glass**
+- Frost whitens and darkens the bar.
+- Overlapping windows behind the panel show in the right stacking order, and the glass follows a window that moves away.
+
+**Settings**
+- Changes apply live (gap, highlight radius, background switch).
+- *Restore defaults* resets every value.
+
+**Home menu**
+- Placement one gap from the panel, inside the margins, on all four panel positions.
+- Shape, rounded corners, glass and scrollbar handle.
+- Text and every symbolic icon adapting over light backdrops.
+- It slides in from behind the bar, with the clip meeting the bar edge mid-slide.
+- It closes at once, even mid-slide.
+- Its glass is freed while closed and complete as soon as it opens.
+- It can be uncoupled from the panel's style and coupled again.
+
+**Pop-ups**
+- Every stock applet pop-up, an applet's right-click menu, the panel menu and a hovered window preview each get glass, shape and placement, and don't slide.
+- The calendar pane is transparent and sliders are restyled.
+- No menu icon grows past text size.
+- Highlights follow the pop-up's corner, and the preview thumbnails are rounded.
+
+**Lifecycle**
+- Panels re-created after a monitor change are picked up.
+- Styles survive Cinnamon reloading its theme after a GPU memory purge, with exactly one runtime stylesheet.
+
+**Disable**
+- The panel and every pop-up are restored exactly, and the `PopupMenu.open` prototype is put back.
+- Another extension's later wrapper on `PopupMenu.open` keeps working.
+
+**Logs**
+- No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.
+
+### Adding a check
+
+Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it with `cin.eval(...)`, and record the result with `checks.check(name, ok, detail)`. Put the detail you'd need to debug a failure into the detail string. A check should fail on the old behavior. Confirm that by running it once against a copy of `src/` without the fix: point `FILES` at the copy in a scratch copy of `run.py`.
+
+## Previews
+
+`tests/integration/preview.py` boots the same isolated session with Vitrin's default settings and saves three images, without running any checks:
+
+| Name | Image | Content |
+|---|---|---|
+| `bar` | `spice/screenshot.png` | The panel over the striped wallpaper, for the Spices page |
+| `neon` | `docs/screenshot-neon.png` | The panel over the synthwave wallpaper |
+| `menu` | `docs/screenshot-menu.png` | The panel with the home menu open over the striped wallpaper, at 2× |
+
+```sh
+tests/integration/preview.py          # all three, about 25 seconds
+tests/integration/preview.py menu     # one
+```
+
+The menu preview shows the name "John Doe" instead of the account's real name, and the script fails rather than save an image with any other name. The wallpapers are drawn by `tests/integration/showcase.py`.

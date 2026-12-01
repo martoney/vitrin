@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-01 10:46+0200\n"
+"POT-Creation-Date: 2026-12-01 13:57+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -127,8 +127,7 @@ msgid "Blur"
 msgstr ""
 
 #. settings-schema.json->blur->tooltip
-#. settings-schema.json->menu-blur->tooltip
-msgid "How much the content behind the panel is blurred"
+msgid "How much the content behind the glass is blurred"
 msgstr ""
 
 #. settings-schema.json->refraction->description
@@ -184,8 +183,7 @@ msgid "Vibrancy"
 msgstr ""
 
 #. settings-schema.json->vibrancy->tooltip
-#. settings-schema.json->menu-vibrancy->tooltip
-msgid "Color saturation of the content behind the panel"
+msgid "Color saturation of the content behind the glass"
 msgstr ""
 
 #. settings-schema.json->adapt-glyphs->description
@@ -194,7 +192,6 @@ msgid "Adapt icons and text to the background"
 msgstr ""
 
 #. settings-schema.json->adapt-glyphs->tooltip
-#. settings-schema.json->menu-adapt-glyphs->tooltip
 msgid ""
 "Turns text and symbolic icons dark over bright content, separately for the "
 "left, center and right of the panel"
@@ -206,10 +203,9 @@ msgid "Icon and text shadows"
 msgstr ""
 
 #. settings-schema.json->glyph-shadow->tooltip
-#. settings-schema.json->menu-glyph-shadow->tooltip
 msgid ""
 "Soft shadows that separate text and symbolic icons from the content behind "
-"the panel"
+"the glass"
 msgstr ""
 
 #. settings-schema.json->shadow->description
@@ -229,7 +225,6 @@ msgid "Color"
 msgstr ""
 
 #. settings-schema.json->highlight-color->tooltip
-#. settings-schema.json->menu-highlight-color->tooltip
 msgid ""
 "Color of the highlight. With the theme color background, the theme's own "
 "highlight colors are used"
@@ -251,6 +246,32 @@ msgstr ""
 
 #. settings-schema.json->menu-background->description
 msgid "Pop-up menu background"
+msgstr ""
+
+#. settings-schema.json->menu-blur->tooltip
+msgid "How much the content behind pop-up menus is blurred"
+msgstr ""
+
+#. settings-schema.json->menu-vibrancy->tooltip
+msgid "Color saturation of the content behind pop-up menus"
+msgstr ""
+
+#. settings-schema.json->menu-adapt-glyphs->tooltip
+msgid ""
+"Turns text and symbolic icons dark when a pop-up menu opens over bright "
+"content"
+msgstr ""
+
+#. settings-schema.json->menu-glyph-shadow->tooltip
+msgid ""
+"Soft shadows that separate text and symbolic icons from the content behind "
+"pop-up menus"
+msgstr ""
+
+#. settings-schema.json->menu-highlight-color->tooltip
+msgid ""
+"Color of the highlight behind hovered and selected items. With the theme "
+"color background, the theme's own highlight colors are used"
 msgstr ""
 
 #. settings-schema.json->restore-defaults->description
