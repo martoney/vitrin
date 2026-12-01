@@ -4,7 +4,7 @@ Vitrin has two test suites and one rendering script:
 
 | What | Where | Run |
 |---|---|---|
-| Unit tests for the pure helpers in `src/lib.js` | `tests/unit/lib.test.js` | `make unit` |
+| Unit tests for the pure helpers in `src/lib.js` and the release script's changelog handling | `tests/unit/lib.test.js`, `tests/unit/test_release.py` | `make unit` |
 | Integration tests on isolated virtual desktops | `tests/integration/run.py` | `make integration` |
 | README and Spices previews | `tests/integration/preview.py` | `make screenshot` |
 
@@ -18,6 +18,8 @@ Vitrin has two test suites and one rendering script:
 ## Unit tests
 
 `tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the panel/pop-up style resolution.
+
+`tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release and compares versions.
 
 ## Integration tests
 

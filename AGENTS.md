@@ -8,6 +8,7 @@ Vitrin is a Cinnamon 6.6 extension that restyles panels, pop-up menus and window
 - `spice/` holds the Spices page files. `make spice SPICES=<checkout>` assembles the spice into a cinnamon-spices-extensions checkout.
 - `docs/` is the user guide, published with GitHub Pages; `docs/settings.md` documents every setting.
 - `tests/unit/`, `tests/integration/` (virtual desktops and preview rendering).
+- `scripts/release.py` releases a version; `CHANGELOG.md` holds the notes.
 
 ## Working a change
 
@@ -43,6 +44,8 @@ A new setting, a changed default, a different look, wording in the settings wind
 - US English everywhere.
 - The glass is called Molten Quartz. Never use "Liquid Glass" or other Apple naming.
 - A changed setting updates `src/settings-schema.json`, `src/po/vitrin.pot` (regenerate it with the Spices repository's `cinnamon-spices-makepot`), `docs/settings.md` and `spice/README.md`.
+- A user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`, written for users.
+- Never edit the version in `src/metadata.json` or a version heading in `CHANGELOG.md` by hand. `make release` changes both, tags and publishes; `make validate` fails when they disagree.
 
 **Tests and environment**
 - Integration tests run on private X servers. Don't leave test Xorg processes running.

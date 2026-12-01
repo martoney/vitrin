@@ -1,0 +1,16 @@
+# Changelog
+
+User-visible changes to Vitrin. Each version below is a git tag and a GitHub release, and the version in `src/metadata.json` always matches the newest one. New changes collect under Unreleased until `make release` moves them under a version.
+
+## Unreleased
+
+First release.
+
+- Panels float as rounded bars, with a configurable gap to the screen edge, side margins, inner padding and corner radius. Icons keep their size.
+- Molten Quartz background: the content behind the glass shows through blurred, with edge refraction, color fringing, a rim highlight, frost that whitens or darkens, vibrancy and a soft shadow. Each part can be tuned or turned off, or the glass replaced by the theme's own colors.
+- Rounded highlights for hovered, active and attention-seeking buttons, and an optional round highlight for the menu button.
+- Pop-up menus match the panel: the home menu, which slides out of the panel, applet pop-ups such as the calendar, sound and network, right-click menus, the panel menu and the window menu. Pop-ups follow the panel's style or get their own.
+- Window previews of the grouped window list get the glass frame and rounded thumbnails.
+- Text and symbolic icons can turn dark over bright backdrops, with soft shadows to separate them from busy ones.
+- Clicks around a floating panel still reach the nearest button, so screen corners keep working.
+- An auto-hiding panel can hide as soon as a window covers it.
