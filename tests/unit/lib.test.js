@@ -1,6 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const Lib = require('../../src/lib.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const file = path.join(__dirname, '../../src/6.6/lib.js');
+vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+const Lib = globalThis;
 
 test('barPadding puts the gap across the panel and the side margin along it', () => {
     assert.deepEqual(Lib.barPadding(false, 10, 20, 0), { top: 10, right: 20, bottom: 10, left: 20 });

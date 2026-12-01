@@ -946,7 +946,7 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
 
 
 def settings_value(key, values):
-    schema = json.loads((FILES / 'settings-schema.json').read_text())
+    schema = json.loads((FILES / '6.6' / 'settings-schema.json').read_text())
     return values.get(key, schema[key]['default'])
 
 

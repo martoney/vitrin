@@ -35,7 +35,8 @@ make install
 | `make integration` | Integration tests on isolated virtual desktops |
 | `make test` | All three of the above |
 | `make screenshot` | Re-render the README and Spices previews |
-| `make release` | Publish a new version (maintainer only, see *Releases*) |
+| `make submit` | Send a version to Cinnamon Spices (maintainer only, see *Releases*) |
+| `make release` | Tag and publish a version Spices has merged (maintainer only) |
 
 The integration tests need `xserver-xorg-video-dummy`, `python3-gi`, `python3-pil` and ImageMagick. They never touch your own desktop. [tests/README.md](tests/README.md) explains how they work and what each scenario checks.
 
@@ -43,10 +44,12 @@ The integration tests need `xserver-xorg-video-dummy`, `python3-gi`, `python3-pi
 
 ```
 src/                 The extension, exactly as it ships
-  extension.js       Panels, pop-up menus, glass, adaptive glyphs
-  lib.js             Pure helpers (geometry, generated stylesheets), unit-tested
-  shaders.js         GLSL for the glass, the blur and rounded thumbnails
-  settings-schema.json, po/vitrin.pot
+  metadata.json, icon.png, po/vitrin.pot
+  6.6/               Code for Cinnamon 6.6 and newer
+    extension.js     Panels, pop-up menus, glass, adaptive glyphs
+    lib.js           Pure helpers (geometry, generated stylesheets), unit-tested
+    shaders.js       GLSL for the glass, the blur and rounded thumbnails
+    settings-schema.json
 spice/               Spices page files: info.json, README.md, screenshot.png
 docs/                User guide, published at https://martoney.github.io/vitrin/
 tests/               Unit tests, integration tests, preview rendering
@@ -58,7 +61,7 @@ tests/               Unit tests, integration tests, preview rendering
 
 - `make test` passes: unit tests, validation and every integration scenario.
 - A fix comes with a check that fails without it. A new integration check is confirmed to fail on the old code.
-- A changed setting updates `src/settings-schema.json`, the translation template `src/po/vitrin.pot`, the [Settings page](docs/settings.md) and `spice/README.md`.
+- A changed setting updates `src/6.6/settings-schema.json`, the translation template `src/po/vitrin.pot`, the [Settings page](docs/settings.md) and `spice/README.md`.
 - A user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`.
 
 ## Pull requests
@@ -80,21 +83,25 @@ Every user-visible change adds a line under `## Unreleased` in [CHANGELOG.md](CH
 
 Vitrin is published through [Cinnamon Spices](https://cinnamon-spices.linuxmint.com). Code changes go to this repository, not to the Spices repository. Translations are welcome in either place; ones made in the Spices repository are brought back here on every release.
 
-The maintainer releases with one command, from a clean `main`, with a clean, up-to-date checkout of the maintainer's fork of `cinnamon-spices-extensions` and a GitHub token that can create releases:
+A version exists once Spices has merged it, so a release has two steps. Both run from a clean `main`, with a clean checkout of the maintainer's fork of `cinnamon-spices-extensions`.
+
+**1. Submit.**
+
+```sh
+make submit VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
+```
+
+This copies new translations from the Spices checkout into `src/po/` and runs `make test`. It then commits the spice, with version 1.2.0 in its `metadata.json` and the `Unreleased` notes, on the branch `vitrin-1.2.0` in the Spices checkout. Nothing else changes in this repository. Push the branch to the fork and open the pull request to `linuxmint/cinnamon-spices-extensions`. For review changes, run `make submit` again: it adds a commit to the same branch, and the pull request updates. `BRANCH=name` picks a different branch.
+
+**2. Release, after Spices has merged the pull request.**
 
 ```sh
 GITHUB_TOKEN=... make release VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
 ```
 
-It keeps the version, the changelog, the git tag and the GitHub release in sync:
+This fetches the Spices repository and refuses unless its `vitrin` folder is exactly the spice built from this checkout as 1.2.0, apart from translations. It then copies those translations, runs `make test`, moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json`, commits `Release 1.2.0`, tags `v1.2.0`, pushes, and publishes the GitHub release with the same notes. `scripts/release.py release 1.2.0 --spices DIR --dry-run` does everything except pushing and publishing.
 
-1. Copies new translations from the Spices checkout into `src/po/`.
-2. Runs `make test`.
-3. Moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json` and commits `Release 1.2.0`.
-4. Tags `v1.2.0`, pushes, and publishes the GitHub release with the same notes.
-5. Commits `vitrin: Version 1.2.0` with the same notes on a new branch in the Spices checkout. Push that branch and open the pull request to `linuxmint/cinnamon-spices-extensions` by hand.
-
-`scripts/release.py 1.2.0 --spices DIR --dry-run` does everything except pushing and publishing. Never edit the version by hand: `make validate` fails when `src/metadata.json` and `CHANGELOG.md` disagree.
+Never edit the version by hand: `make validate` fails when `src/metadata.json` and `CHANGELOG.md` disagree.
 
 ## Not a developer?
 

@@ -1,4 +1,5 @@
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,20 @@ class Release(unittest.TestCase):
         self.assertEqual(release.semver('1.10.2'), (1, 10, 2))
         self.assertGreater(release.semver('1.10.0'), release.semver('1.9.9'))
         self.assertIsNone(release.semver('v1.0'))
+
+    def test_differences_ignore_translations_but_report_everything_else(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            merged, built = Path(tmp) / 'merged', Path(tmp) / 'built'
+            for root in (merged, built):
+                (root / 'files' / 'vitrin' / 'po').mkdir(parents=True)
+                (root / 'files' / 'vitrin' / 'po' / 'vitrin.pot').write_text('template')
+                (root / 'files' / 'vitrin' / 'metadata.json').write_text('{"version": "1.0.1"}')
+            (merged / 'files' / 'vitrin' / 'po' / 'de.po').write_text('Unschärfe')
+            self.assertEqual(release.differences(merged, built), [])
+            (built / 'files' / 'vitrin' / 'metadata.json').write_text('{"version": "1.0.2"}')
+            (merged / 'files' / 'vitrin' / 'extra.js').write_text('')
+            self.assertEqual(sorted(release.differences(merged, built)),
+                             ['differs: files/vitrin/metadata.json', 'only in Spices: files/vitrin/extra.js'])
 
 
 if __name__ == '__main__':

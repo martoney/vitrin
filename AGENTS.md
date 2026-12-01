@@ -4,11 +4,11 @@ Vitrin is a Cinnamon 6.6 extension that restyles panels, pop-up menus and window
 
 ## Layout
 
-- `src/` is the extension exactly as it ships: `extension.js` (Cinnamon integration), `lib.js` (pure helpers, unit-tested), `shaders.js` (GLSL), `settings-schema.json`, `po/vitrin.pot`.
+- `src/` is the extension exactly as it ships: `metadata.json`, `icon.png` and `po/vitrin.pot` at the top, and the code in `src/6.6/`: `extension.js` (Cinnamon integration), `lib.js` (pure helpers, unit-tested), `shaders.js` (GLSL), `settings-schema.json`. Cinnamon loads the highest version folder that isn't newer than itself.
 - `spice/` holds the Spices page files. `make spice SPICES=<checkout>` assembles the spice into a cinnamon-spices-extensions checkout.
 - `docs/` is the user guide, published with GitHub Pages; `docs/settings.md` documents every setting.
 - `tests/unit/`, `tests/integration/` (virtual desktops and preview rendering).
-- `scripts/release.py` releases a version; `CHANGELOG.md` holds the notes.
+- `scripts/release.py` submits a version to Spices and releases it once merged; `CHANGELOG.md` holds the notes.
 
 ## Working a change
 
@@ -25,7 +25,8 @@ A new setting, a changed default, a different look, wording in the settings wind
 ## Always-on rules
 
 **Cinnamon and Spices**
-- Target Cinnamon 6.6 and the GJS (SpiderMonkey) it ships.
+- Target Cinnamon 6.6 and the GJS (SpiderMonkey) it ships. Where newer Cinnamon changed an API, detect what exists at runtime.
+- Modules share code through top-level `var` and `function` declarations, never `module.exports`. `extension.js` loads them with `getCurrentExtension().imports` where Cinnamon has it, and `require()` otherwise.
 - No synchronous I/O: no file, network, subprocess or D-Bus calls that block. Use async Gio calls.
 - Never write to the extension's install directory. Runtime files go to `GLib.get_user_runtime_dir()`.
 - Never download or execute code at runtime.
@@ -43,9 +44,9 @@ A new setting, a changed default, a different look, wording in the settings wind
 **Text**
 - US English everywhere.
 - The glass is called Molten Quartz. Never use "Liquid Glass" or other Apple naming.
-- A changed setting updates `src/settings-schema.json`, `src/po/vitrin.pot` (regenerate it with the Spices repository's `cinnamon-spices-makepot`), `docs/settings.md` and `spice/README.md`.
+- A changed setting updates `src/6.6/settings-schema.json`, `src/po/vitrin.pot` (regenerate it with the Spices repository's `cinnamon-spices-makepot`), `docs/settings.md` and `spice/README.md`.
 - A user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`, written for users.
-- Never edit the version in `src/metadata.json` or a version heading in `CHANGELOG.md` by hand. `make release` changes both, tags and publishes; `make validate` fails when they disagree.
+- Never edit the version in `src/metadata.json` or a version heading in `CHANGELOG.md` by hand. `make submit` sends a version to Spices; after Spices merges it, `make release` changes both, tags and publishes. `make validate` fails when they disagree.
 
 **Tests and environment**
 - Integration tests run on private X servers. Don't leave test Xorg processes running.

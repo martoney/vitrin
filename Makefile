@@ -2,7 +2,7 @@ UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
 VALIDATOR := https://raw.githubusercontent.com/linuxmint/cinnamon-spices-extensions/master/validate-spice
 
-.PHONY: test unit integration validate install screenshot spice release
+.PHONY: test unit integration validate install screenshot spice submit release
 
 test: unit validate integration
 
@@ -25,20 +25,25 @@ spice:
 		cmp -s "$$po" "src/po/$${po##*/}" || { cp "$$po" src/po/ && echo "translation from Spices: src/po/$${po##*/}"; }; \
 	done
 	rm -rf "$(SPICES)/$(UUID)"
-	mkdir -p "$(SPICES)/$(UUID)/files"
-	cp -r src "$(SPICES)/$(UUID)/files/$(UUID)"
+	mkdir -p "$(SPICES)/$(UUID)/files/$(UUID)"
+	tar -C src --exclude=__pycache__ -c . | tar -C "$(SPICES)/$(UUID)/files/$(UUID)" -x
 	cp spice/* "$(SPICES)/$(UUID)/"
 
 install:
 	rm -rf "$(EXT_DIR)/$(UUID)"
 	mkdir -p "$(EXT_DIR)"
-	cp -r src "$(EXT_DIR)/$(UUID)"
+	mkdir "$(EXT_DIR)/$(UUID)"
+	tar -C src --exclude=__pycache__ -c . | tar -C "$(EXT_DIR)/$(UUID)" -x
 	gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
 		--method org.Cinnamon.ReloadXlet $(UUID) EXTENSION >/dev/null
 
 screenshot:
 	tests/integration/preview.py
 
+submit:
+	test -n "$(VERSION)" -a -n "$(SPICES)" || { echo "usage: make submit VERSION=x.y.z SPICES=path/to/cinnamon-spices-extensions [BRANCH=name]"; exit 1; }
+	scripts/release.py submit "$(VERSION)" --spices "$(SPICES)" $(if $(BRANCH),--branch "$(BRANCH)")
+
 release:
 	test -n "$(VERSION)" -a -n "$(SPICES)" || { echo "usage: make release VERSION=x.y.z SPICES=path/to/cinnamon-spices-extensions"; exit 1; }
-	scripts/release.py "$(VERSION)" --spices "$(SPICES)"
+	scripts/release.py release "$(VERSION)" --spices "$(SPICES)"

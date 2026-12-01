@@ -4,8 +4,10 @@ const Settings = imports.ui.settings;
 const PanelModule = imports.ui.panel;
 const PopupMenu = imports.ui.popupMenu;
 const AppletManager = imports.ui.appletManager;
-const Lib = require('./lib.js');
-const Shaders = require('./shaders.js');
+const Me = imports.ui.extension.getCurrentExtension?.();
+const load = name => Me ? Me.imports[name] : require(`./${name}.js`);
+const Lib = load('lib');
+const Shaders = load('shaders');
 
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
@@ -99,7 +101,8 @@ function enable() {
     on(global.settings, 'changed::panels-enabled', refresh);
     on(Main.layoutManager, 'monitors-changed', refresh);
     on(Main.themeManager, 'theme-set', loadHighlights);
-    for (const group of [global.window_group, global.bottom_window_group]) {
+    const groups = new Set([global.window_group, global.bottom_window_group, ...backgroundActors().map(actor => actor?.get_parent())]);
+    for (const group of [...groups].filter(Boolean)) {
         on(group, 'actor-added', repopulate);
         on(group, 'actor-removed', () => repopulate());
     }
@@ -593,8 +596,8 @@ function allocate(panel, s, flags) {
 }
 
 function panelOf(menu) {
-    const actor = menu.getPanel();
-    return [...panels.keys()].find(panel => panel.actor === actor && !panel._destroyed && !panels.get(panel).detached);
+    const found = menu.getPanel();
+    return [...panels.keys()].find(panel => (panel === found || panel.actor === found) && !panel._destroyed && !panels.get(panel).detached);
 }
 
 function isHome(menu) {
@@ -817,10 +820,15 @@ function openedMenu(ms) {
     });
 }
 
+function backgroundActors() {
+    return global.get_background_actors?.() ?? [global.background_actor];
+}
+
 function backdropActors() {
-    return (global.window_group?.get_children() ?? []).flatMap(actor =>
-        actor === global.bottom_window_group ? actor.get_children() : [actor])
-        .filter(actor => actor === global.background_actor || actor instanceof Meta.WindowActor);
+    const backgrounds = backgroundActors();
+    const backdrop = actor => backgrounds.includes(actor) || actor instanceof Meta.WindowActor;
+    return (global.window_group?.get_children() ?? []).flatMap(actor => backdrop(actor) ? [actor] : actor.get_children())
+        .filter(backdrop);
 }
 
 function populate(scene) {
