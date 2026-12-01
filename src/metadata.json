@@ -1,7 +1,7 @@
 {
     "uuid": "vitrin",
     "name": "Vitrin",
-    "description": "Floating, rounded panels with an optional Molten Quartz background.",
+    "description": "Floating, rounded panels and pop-up menus, with an optional Molten Quartz glass background.",
     "version": "0.1.0",
     "url": "https://github.com/martoney/vitrin",
     "cinnamon-version": ["6.6"]

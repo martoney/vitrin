@@ -2,7 +2,7 @@ UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
 VALIDATOR := https://raw.githubusercontent.com/linuxmint/cinnamon-spices-extensions/master/validate-spice
 
-.PHONY: test unit integration validate install screenshot
+.PHONY: test unit integration validate install screenshot spice
 
 test: unit validate integration
 
@@ -13,9 +13,15 @@ integration:
 	tests/integration/run.py
 
 validate:
-	tmp="$$(mktemp -d)" && mkdir -p "$$tmp/$(UUID)/files" && cp -r src "$$tmp/$(UUID)/files/$(UUID)" \
-		&& cp spice/* "$$tmp/$(UUID)/" && curl -fsSL -o "$$tmp/validate-spice" $(VALIDATOR) \
+	tmp="$$(mktemp -d)" && $(MAKE) -s spice SPICES="$$tmp" && curl -fsSL -o "$$tmp/validate-spice" $(VALIDATOR) \
 		&& (cd "$$tmp" && python3 validate-spice $(UUID)); status=$$?; rm -rf "$$tmp"; exit $$status
+
+spice:
+	test -n "$(SPICES)" || { echo "usage: make spice SPICES=path/to/cinnamon-spices-extensions"; exit 1; }
+	rm -rf "$(SPICES)/$(UUID)"
+	mkdir -p "$(SPICES)/$(UUID)/files"
+	cp -r src "$(SPICES)/$(UUID)/files/$(UUID)"
+	cp spice/* "$(SPICES)/$(UUID)/"
 
 install:
 	rm -rf "$(EXT_DIR)/$(UUID)"

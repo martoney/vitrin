@@ -34,8 +34,7 @@ DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, auto
 SCENARIOS = {
     '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True, popups=True),
     '1080p-mint-x': dict(cinnamon_theme='Mint-X'),
-    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True,
-                             settings_window=True),
+    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True),
     '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
     '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
     '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True, popups=True),
@@ -338,18 +337,32 @@ global.__vt = {
     },
     slideState() {
         const m = this.menuApplet().menu, a = m.actor;
-        return { translation: [a.translation_x, a.translation_y], clipped: a.has_clip, visible: a.visible, open: m.isOpen,
-                 closedAfter: global.__slide && global.__slide.closedAt ? global.__slide.closedAt - global.__slide.closeStart : null };
+        return { translation: [a.translation_x, a.translation_y], clipped: a.has_clip, visible: a.visible, open: m.isOpen };
     },
     slideClose() {
-        const m = this.menuApplet().menu;
-        global.__slide.closeStart = Date.now();
-        const id = m.connect('menu-animated-closed', () => {
-            m.disconnect(id);
-            global.__slide.closedAt = Date.now();
-        });
+        this.menuApplet().menu.close(false);
+        return this.slideState();
+    },
+    wrapOpen() {
+        const P = imports.ui.popupMenu.PopupMenu.prototype;
+        const base = P.open;
+        global.__foreign = { calls: 0 };
+        global.__foreign.open = function (animate) {
+            global.__foreign.calls++;
+            return base.call(this, animate);
+        };
+        P.open = global.__foreign.open;
+        return true;
+    },
+    wrappedOpenAfterDisable() {
+        const P = imports.ui.popupMenu.PopupMenu.prototype;
+        const kept = P.open === global.__foreign.open;
+        const m = this.popup('calendar@cinnamon.org');
+        m.open(false);
+        const out = { kept, calls: global.__foreign.calls, open: m.isOpen, classes: m.actor.get_style_class_name() };
         m.close(false);
-        return { visible: m.actor.visible, open: m.isOpen };
+        P.open = global.__vtProto[0];
+        return out;
     },
     slideDone() {
         imports.gi.St.Settings.get().animations_enabled = false;
@@ -482,51 +495,6 @@ w.add(Gtk.Image.new_from_file(sys.argv[1]))
 w.move(0, 0)
 w.show_all()
 Gtk.main()
-'''
-
-SETTINGS_PY = r'''
-import json, os, runpy, sys
-import gi
-gi.require_version('Gtk', '3.0')
-from gi.repository import GLib, Gtk
-sys.argv = ['xlet-settings', 'extension', sys.argv[1]]
-sys.path[:0] = ['/usr/share/cinnamon/cinnamon-settings', '/usr/share/cinnamon/cinnamon-settings/bin']
-out = {}
-
-def walk(widget, kind):
-    found = [widget] if isinstance(widget, kind) else []
-    if isinstance(widget, Gtk.Container):
-        for child in widget.get_children():
-            found += walk(child, kind)
-    return found
-
-def stack_and_scroll():
-    window = next(w for w in Gtk.Window.list_toplevels() if w.get_visible() and w.get_title())
-    stack = next(s for s in walk(window, Gtk.Stack) if s.get_child_by_name('page-menu'))
-    return stack, stack.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
-
-def bottom():
-    stack, adj = stack_and_scroll()
-    out['homogeneous'] = stack.get_vhomogeneous()
-    helpers = [w for w in walk(stack, Gtk.Widget) if type(w).__name__ == 'TabReset']
-    out['helper-hidden'] = bool(helpers) and all(not w.get_ancestor(Gtk.ListBox).get_parent().get_visible() for w in helpers)
-    adj.set_value(adj.get_upper())
-    out['panel'] = [adj.get_value(), adj.get_upper(), adj.get_page_size()]
-    GLib.timeout_add(500, switch)
-
-def switch():
-    stack, adj = stack_and_scroll()
-    stack.set_visible_child_name('page-menu')
-    GLib.timeout_add(1000, report)
-
-def report():
-    stack, adj = stack_and_scroll()
-    out['menu'] = [adj.get_value(), adj.get_upper(), adj.get_page_size()]
-    print(json.dumps(out), flush=True)
-    os._exit(0)
-
-GLib.timeout_add(4000, bottom)
-runpy.run_path('/usr/share/cinnamon/cinnamon-settings/xlet-settings.py', run_name='__main__')
 '''
 
 WINDOW_PY = '''
@@ -783,12 +751,17 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
             visible = mid_clip[3] if axis else mid_clip[2]
             checks.check('menu-slide-clip-matches-bar-edge', abs(visible - expected) <= 1,
                          f'visible {visible}, expected {expected} at offset {offset} (clip {mid_clip})')
-        closing = cin.eval('global.__vt.slideClose()')
+        closed = cin.eval('global.__vt.slideClose()')
+        cin.eval('global.__vt.slideOpen()')
+        interrupted = cin.eval('global.__vt.slideClose()')
+        reopened = cin.eval('global.__vt.slideOpen()')
         time.sleep(0.5)
-        after = cin.eval('global.__vt.slideState()')
-        checks.check('menu-slides-out', closing['visible'] and not closing['open'] and not after['visible']
-                     and after['translation'] == [0, 0] and after['closedAfter'] is not None and after['closedAfter'] >= 150,
-                     f'closing {closing}, after {after}')
+        rest = cin.eval('global.__vt.slideState()')
+        cin.eval('global.__vt.closeMenu()')
+        clean = lambda st: not st['visible'] and not st['open'] and st['translation'] == [0, 0] and not st['clipped']
+        checks.check('menu-closes-at-once', clean(closed) and clean(interrupted) and reopened['start'][axis] * sign > 0
+                     and rest['translation'] == [0, 0] and rest['visible'],
+                     f'closed {closed}, closed mid-slide {interrupted}, reopened {reopened}, settled {rest}')
     finally:
         cin.eval('global.__vt.slideDone()')
 
@@ -844,18 +817,6 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
             ok = ok and st['thumbs'] and all(t['clip'] and t['round'] and 0 < t['round'] < radius * scale for t in st['thumbs']) \
                 and st['itemRadius'] == concentric
         checks.check(f'popup-{short}', ok, f'opened {opened}, {json.dumps(st)}')
-
-
-def check_settings_window(checks, env):
-    try:
-        result = subprocess.run([sys.executable, '-c', SETTINGS_PY, UUID], env=env, capture_output=True, text=True, timeout=30)
-        st = json.loads(result.stdout.strip().splitlines()[-1])
-    except (subprocess.TimeoutExpired, IndexError, ValueError) as e:
-        checks.check('settings-window-tabs', False, f'{type(e).__name__}: {e}')
-        return
-    panel, menu = st['panel'], st['menu']
-    checks.check('settings-window-tabs', not st['homogeneous'] and st['helper-hidden'] and panel[0] > 0
-                 and menu[0] == 0 and menu[1] < panel[1], json.dumps(st))
 
 
 def settings_value(key, values):
@@ -1206,8 +1167,6 @@ def run_scenario(name, tmp):
         if sc.get('menu'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
             check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
-        if sc.get('settings_window'):
-            check_settings_window(checks, env)
         if sc.get('popups'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
             check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
@@ -1258,9 +1217,15 @@ def run_scenario(name, tmp):
                          f'{json.dumps(style)}, runtime stylesheets {sheets}')
             cin.eval('global.__vt.move(%d, %d)' % (w // 2, h // 2))
 
+        if sc.get('lifecycle'):
+            cin.eval('global.__vt.wrapOpen()')
         gset('org.cinnamon', 'enabled-extensions', '[]')
         cin.wait('global.__vt.mod() === null || global.__vt.mod().panels.size === 0', 10)
         time.sleep(1)
+        if sc.get('lifecycle'):
+            wrapped = cin.eval('global.__vt.wrappedOpenAfterDisable()')
+            checks.check('disable-keeps-later-menu-patch', wrapped['kept'] and wrapped['calls'] == 1 and wrapped['open']
+                         and 'vitrin' not in wrapped['classes'], json.dumps(wrapped))
         restored = cin.eval('global.__vt.panels()')
         menu_after = cin.eval('global.__vt.menuSnapshot()')
         checks.check('menu-disable-restores', menu_after == menu_before and cin.eval('global.__vt.protoRestored()'),

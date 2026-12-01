@@ -41,7 +41,7 @@
         "section-defaults": {
             "type": "section",
             "title": "Defaults",
-            "keys": ["restore-defaults", "settings-window"]
+            "keys": ["restore-defaults"]
         },
         "section-behavior": {
             "type": "section",
@@ -354,11 +354,6 @@
         "description": "Color",
         "tooltip": "Color of the highlight. With the theme color background, the theme's own highlight colors are used",
         "dependency": "menu-background=glass"
-    },
-    "settings-window": {
-        "type": "custom",
-        "file": "settings.py",
-        "widget": "TabReset"
     },
     "restore-defaults": {
         "type": "button",

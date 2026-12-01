@@ -1,10 +1,11 @@
-const { Cinnamon, Clutter, GLib, GObject, Meta, St } = imports.gi;
+const { Cinnamon, Clutter, Gio, GLib, GObject, Meta, St } = imports.gi;
 const Main = imports.ui.main;
 const Settings = imports.ui.settings;
 const PanelModule = imports.ui.panel;
 const PopupMenu = imports.ui.popupMenu;
 const AppletManager = imports.ui.appletManager;
 const Lib = require('./lib.js');
+const Shaders = require('./shaders.js');
 
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
@@ -24,8 +25,8 @@ const FADE_FROM = 150;
 const SLIDE_TIME = 200;
 const MEASURE_TIMEOUT = 500000;
 
-let meta, settings, signals, pending, highlights, original, BlurEffect, GlassEffect, RoundEffect;
-let tickTimer = 0, soonTimer = 0, dragging = false;
+let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect;
+let tickTimer = 0, soonTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 const config = {};
 const panels = new Map();
 const menus = new Map();
@@ -38,7 +39,7 @@ function init(metadata) {
 }
 
 function shaderEffect(name) {
-    const source = new TextDecoder().decode(GLib.file_get_contents(`${meta.path}/${name}.glsl`)[1]);
+    const source = Shaders[name];
     return GObject.registerClass({
         GTypeName: `Vitrin_${name}_${GLib.uuid_string_random().replace(/-/g, '')}`,
     }, class extends Cinnamon.GLSLEffect {
@@ -88,7 +89,6 @@ function enable() {
     on(global.display, 'gl-video-memory-purged', loadHighlights);
     on(global.workspace_manager, 'active-workspace-changed', soon);
     on(global.settings, 'changed::panels-enabled', refresh);
-    on(global.stage, 'captured-event', (stage, event) => release(event));
     on(Main.layoutManager, 'monitors-changed', refresh);
     on(Main.themeManager, 'theme-set', loadHighlights);
     for (const group of [global.window_group, global.bottom_window_group]) {
@@ -113,13 +113,16 @@ function restoreDefaults() {
 }
 
 function disable() {
+    epoch++;
+    rewrite = false;
     signals.forEach(([obj, id]) => obj.disconnect(id));
     stopTicks();
     unpatchMenus();
     menus.forEach(detachMenu);
     menus.clear();
     unloadHighlights();
-    pending = null;
+    deleteStylesheet();
+    endRelease();
     panels.forEach(detach);
     panels.clear();
     settings.finalize();
@@ -178,14 +181,44 @@ function loadHighlights() {
     const key = JSON.stringify([panelOptions, menuOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
-    unloadHighlights();
+    if (writing) {
+        rewrite = true;
+        return;
+    }
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
-    const path = `${GLib.get_user_runtime_dir()}/${meta.uuid}.css`;
-    GLib.file_set_contents(path, Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions));
-    theme.load_stylesheet(path);
-    highlights = { theme, path, key, scope };
-    panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
-    menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
+    const path = stylesheetPath();
+    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions);
+    const started = epoch;
+    writing = true;
+    Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
+        Gio.FileCreateFlags.NONE, null, (file, result) => {
+            writing = false;
+            try {
+                file.replace_contents_finish(result);
+            } catch (e) {
+                global.logError(`${meta.uuid}: could not write ${path}: ${e.message}`);
+                return;
+            }
+            if (started !== epoch) {
+                if (!rewrite)
+                    return deleteStylesheet();
+                rewrite = false;
+                return loadHighlights();
+            }
+            unloadHighlights();
+            theme.load_stylesheet(path);
+            highlights = { theme, path, key, scope };
+            panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
+            menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
+            if (rewrite) {
+                rewrite = false;
+                loadHighlights();
+            }
+        });
+}
+
+function stylesheetPath() {
+    return `${GLib.get_user_runtime_dir()}/${meta.uuid}.css`;
 }
 
 function unloadHighlights() {
@@ -194,8 +227,17 @@ function unloadHighlights() {
     panels.forEach((s, panel) => panel._destroyed || panel.actor.remove_style_class_name(highlights.scope));
     menus.forEach(ms => ms.dead || ms.menu.actor.remove_style_class_name(highlights.scope));
     highlights.theme.unload_stylesheet(highlights.path);
-    GLib.unlink(highlights.path);
     highlights = null;
+}
+
+function deleteStylesheet() {
+    if (writing)
+        return;
+    Gio.File.new_for_path(stylesheetPath()).delete_async(GLib.PRIORITY_DEFAULT, null, (file, result) => {
+        try {
+            file.delete_finish(result);
+        } catch (e) {}
+    });
 }
 
 function refresh() {
@@ -242,7 +284,11 @@ function regions(panel) {
 
 function restartTicks() {
     stopTicks();
-    tickTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, dragging ? DRAG_INTERVAL : IDLE_INTERVAL, () => {
+    const glass = [...panels.values()].filter(s => s.effects);
+    if (!glass.length)
+        return;
+    const fast = dragging && glass.some(adapting);
+    tickTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, fast ? DRAG_INTERVAL : IDLE_INTERVAL, () => {
         measureAll();
         return GLib.SOURCE_CONTINUE;
     });
@@ -442,7 +488,8 @@ function attach(panel) {
     }
     panel.actor.insert_child_at_index(s.bg, 0);
     panel.actor.add_style_class_name('vitrin');
-    panel.actor.add_style_class_name(highlights.scope);
+    if (highlights)
+        panel.actor.add_style_class_name(highlights.scope);
     if (glass)
         panel.actor.add_style_class_name('vitrin-glass');
     s.ids.push(panel.actor.connect('allocate', (actor, box, flags) => allocate(panel, s, flags)));
@@ -536,56 +583,37 @@ function isHome(menu) {
 
 function patchMenus() {
     const proto = PopupMenu.PopupMenu.prototype;
-    original = { open: proto.open, close: proto.close };
-    proto.open = function (animate) {
-        return openMenu(this, animate);
+    const patch = { live: true, base: proto.open };
+    patch.open = function (animate) {
+        return patch.live ? openMenu(this, animate, patch.base) : patch.base.call(this, animate);
     };
-    proto.close = function (animate) {
-        return closeMenu(this, animate);
-    };
+    proto.open = patch.open;
+    menuPatch = patch;
 }
 
 function unpatchMenus() {
-    if (!original)
+    if (!menuPatch)
         return;
-    Object.assign(PopupMenu.PopupMenu.prototype, original);
-    original = null;
+    menuPatch.live = false;
+    const proto = PopupMenu.PopupMenu.prototype;
+    if (proto.open === menuPatch.open)
+        proto.open = menuPatch.base;
+    menuPatch = null;
 }
 
-function openMenu(menu, animate) {
+function openMenu(menu, animate, open) {
     if (menu.isOpen || menu.actor.is_finalized())
-        return original.open.call(menu, animate);
+        return open.call(menu, animate);
     let ms = menus.get(menu);
     if (ms)
         ms.scene && populate(ms.scene);
     else
         ms = attachMenu(menu);
     if (!slideAxis(ms))
-        return original.open.call(menu, animate);
-    original.open.call(menu, false);
+        return open.call(menu, animate);
+    open.call(menu, false);
     if (menu.isOpen)
-        slide(ms, true);
-}
-
-function closeMenu(menu, animate) {
-    const ms = menus.get(menu);
-    if (!ms || !menu.isOpen || !slideAxis(ms) || !menu.actor.mapped)
-        return original.close.call(menu, animate);
-    const emit = menu.emit;
-    let closed = false;
-    menu.emit = (name, ...rest) => name === 'menu-animated-closed' ? closed = true : emit.call(menu, name, ...rest);
-    menu.actor.hide = () => {};
-    try {
-        original.close.call(menu, false);
-    } finally {
-        delete menu.emit;
-        delete menu.actor.hide;
-    }
-    slide(ms, false, () => {
-        menu.actor.hide();
-        if (closed)
-            menu.emit('menu-animated-closed');
-    });
+        slideIn(ms);
 }
 
 function attachMenu(menu) {
@@ -606,7 +634,7 @@ function attachMenu(menu) {
         ms.follow();
     }
     on(menu._boxWrapper, 'allocate', (actor, box, flags) => allocateMenu(ms, box, flags));
-    on(menu, 'open-state-changed', (m, open) => open && openedMenu(ms));
+    on(menu, 'open-state-changed', (m, open) => open ? openedMenu(ms) : stopSlide(ms));
     for (const axis of ['translation-x', 'translation-y'])
         on(menu.actor, `notify::${axis}`, () => ms.slideUpdate?.());
     const classes = menu._updateStyleClassName;
@@ -625,39 +653,36 @@ function slideAxis(ms) {
     return panel ? (panel.is_vertical ? 'translation_x' : 'translation_y') : null;
 }
 
-function slide(ms, opening, done) {
+function slideIn(ms) {
     const axis = slideAxis(ms);
     const actor = ms.menu.actor;
-    if (!axis)
-        return done?.();
     const panel = panelOf(ms.menu);
     const monitor = Main.layoutManager.findMonitorForActor(ms.menu.sourceActor);
     const rect = { x: actor.x, y: actor.y, width: actor.width, height: actor.height };
     const edge = Lib.slideEdge(panel.panelPosition, monitor, { width: panel.actor.width, height: panel.actor.height },
         config.gap * global.ui_scale);
-    const hidden = Lib.slideStart(panel.panelPosition, rect, edge);
     actor.remove_transition(axis.replace('_', '-'));
     ms.slideUpdate = () => {
         actor.set_clip(...Lib.slideClip(panel.panelPosition, rect, edge, actor[axis]));
         ms.follow?.();
     };
-    if (opening && !actor[axis])
-        actor[axis] = hidden;
-    ms.slideUpdate();
+    actor[axis] = Lib.slideStart(panel.panelPosition, rect, edge);
     actor.ease({
-        [axis]: opening ? 0 : hidden,
+        [axis]: 0,
         duration: SLIDE_TIME,
         mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        onStopped: finished => {
-            if (!finished)
-                return;
-            ms.slideUpdate = null;
-            actor[axis] = 0;
-            actor.remove_clip();
-            ms.follow?.();
-            done?.();
-        },
+        onStopped: finished => finished && stopSlide(ms),
     });
+}
+
+function stopSlide(ms) {
+    const actor = ms.menu.actor;
+    ms.slideUpdate = null;
+    for (const axis of ['translation-x', 'translation-y'])
+        actor.remove_transition(axis);
+    actor.translation_x = actor.translation_y = 0;
+    actor.remove_clip();
+    ms.follow?.();
 }
 
 function detachMenu(ms) {
@@ -667,12 +692,8 @@ function detachMenu(ms) {
     const menu = ms.menu;
     ms.ids.forEach(([obj, id]) => obj.disconnect(id));
     ms.bg?.destroy();
-    for (const axis of ['translation-x', 'translation-y'])
-        menu.actor.remove_transition(axis);
-    menu.actor.translation_x = menu.actor.translation_y = 0;
-    menu.actor.remove_clip();
-    if (!menu.isOpen)
-        menu.actor.hide();
+    ms.follow = null;
+    stopSlide(ms);
     delete menu._updateStyleClassName;
     delete menu._calculatePosition;
     MENU_CLASSES.forEach(name => menu.actor.remove_style_class_name(name));
@@ -800,8 +821,10 @@ function forward(actor, event) {
     const target = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, cx, cy);
     if (!target || target === actor || !actor.contains(target))
         return Clutter.EVENT_PROPAGATE;
-    if (type === Clutter.EventType.BUTTON_PRESS)
+    if (type === Clutter.EventType.BUTTON_PRESS) {
         pending = { actor, target, button: event.get_button() };
+        releaseId ||= global.stage.connect('captured-event', (stage, e) => release(e));
+    }
     dispatch(actor, target, event);
     return Clutter.EVENT_STOP;
 }
@@ -810,9 +833,16 @@ function release(event) {
     if (!pending || event.type() !== Clutter.EventType.BUTTON_RELEASE || event.get_button() !== pending.button)
         return Clutter.EVENT_PROPAGATE;
     const { actor, target } = pending;
-    pending = null;
+    endRelease();
     dispatch(actor, target, event);
     return Clutter.EVENT_STOP;
+}
+
+function endRelease() {
+    pending = null;
+    if (releaseId)
+        global.stage.disconnect(releaseId);
+    releaseId = 0;
 }
 
 function dispatch(actor, target, event) {
