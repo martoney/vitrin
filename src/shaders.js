@@ -61,27 +61,37 @@ void effect_main() {
         return;
     }
 
-    vec2 n = normalize(vec2(box(p + vec2(1.0, 0.0), halfSize, r) - box(p - vec2(1.0, 0.0), halfSize, r),
-                            box(p + vec2(0.0, 1.0), halfSize, r) - box(p - vec2(0.0, 1.0), halfSize, r)) + 1e-6);
     float depth = -d;
     float band = max(bezel * scale, 1.0);
     float x = clamp(depth / band, 0.0, 1.0);
-    float bend = min(1.0, 0.4 * bezelSlope(x)) * (1.0 - x);
-    vec2 offset = -n * bend * band * lens;
-    vec2 split = offset * fringe;
-    vec3 col = vec3(backdrop(px + offset - split).r,
-                    backdrop(px + offset).g,
-                    backdrop(px + offset + split).b);
+    bool flat = depth >= max(band, 2.0 * scale);
+    vec2 n = vec2(0.0);
+    vec3 col;
+    if (flat) {
+        col = backdrop(px);
+    } else {
+        n = normalize(vec2(box(p + vec2(1.0, 0.0), halfSize, r) - box(p - vec2(1.0, 0.0), halfSize, r),
+                           box(p + vec2(0.0, 1.0), halfSize, r) - box(p - vec2(0.0, 1.0), halfSize, r)) + 1e-6);
+        float bend = min(1.0, 0.4 * bezelSlope(x)) * (1.0 - x);
+        vec2 offset = -n * bend * band * lens;
+        vec2 split = offset * fringe;
+        col = vec3(backdrop(px + offset - split).r,
+                   backdrop(px + offset).g,
+                   backdrop(px + offset + split).b);
+    }
 
     float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
     col = mix(vec3(lum), col, saturation);
     col = mix(col, vec3(step(0.0, frost)), abs(frost));
 
-    vec2 light = normalize(LIGHT);
-    float specular = pow(max(dot(n, light), 0.0), 3.0) + 0.6 * pow(max(dot(n, -light), 0.0), 3.0);
-    float edge = 1.0 - smoothstep(0.0, 2.0 * scale, depth);
-    float glow = pow(1.0 - x, 3.0);
-    float glare = rim * (edge * specular * (0.25 + 0.75 * lum) + EDGE_GLOW * glow * lum);
+    float glare = 0.0;
+    if (!flat) {
+        vec2 light = normalize(LIGHT);
+        float specular = pow(max(dot(n, light), 0.0), 3.0) + 0.6 * pow(max(dot(n, -light), 0.0), 3.0);
+        float edge = 1.0 - smoothstep(0.0, 2.0 * scale, depth);
+        float glow = pow(1.0 - x, 3.0);
+        glare = rim * (edge * specular * (0.25 + 0.75 * lum) + EDGE_GLOW * glow * lum);
+    }
     col = clamp(1.0 - (1.0 - col) * (1.0 - clamp(glare, 0.0, 1.0)), 0.0, 1.0);
 
     float alpha = cover + (1.0 - cover) * shade;

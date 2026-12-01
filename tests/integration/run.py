@@ -32,7 +32,7 @@ DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, auto
                 show_desktop=True, wallpaper='color', cinnamon_theme=None, settings={})
 
 SCENARIOS = {
-    '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True, popups=True),
+    '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True, popups=True, stacking=True),
     '1080p-mint-x': dict(cinnamon_theme='Mint-X'),
     '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True),
     '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
@@ -317,6 +317,41 @@ global.__vt = {
         name === 'preview' ? m.close(true) : m.close(false);
         return true;
     },
+    colorWindow(title) {
+        const actor = global.get_window_actors().find(a => a.meta_window.get_title() === title);
+        return actor ? actor.meta_window : null;
+    },
+    placeWindow(title, x, y, width, height) {
+        const win = this.colorWindow(title);
+        win.move_resize_frame(true, x, y, width, height);
+        const r = win.get_frame_rect();
+        return [r.x, r.y, r.width, r.height];
+    },
+    raiseWindow(title) {
+        Main.activateWindow(this.colorWindow(title), global.get_current_time());
+        return true;
+    },
+    sceneState() {
+        const p = this.list()[0], s = this.mod().panels.get(p);
+        return { hidden: p._hidden, scene: s && s.scene ? s.scene.visible : null,
+                 moving: !!(p.actor.get_transition('x') || p.actor.get_transition('y')) };
+    },
+    forceScene(visible) {
+        this.mod().panels.get(this.list()[0]).scene.visible = visible;
+        return true;
+    },
+    menuGlass() {
+        const ms = this.mod().menus.get(this.menuApplet().menu);
+        return { built: !!(ms && ms.bg), effects: ms && ms.bg ? ms.bg.get_effects().length : 0,
+                 clones: ms && ms.scene ? ms.scene.get_n_children() : 0 };
+    },
+    reopenGlass() {
+        const m = this.menuApplet().menu;
+        m.open(false);
+        const out = this.menuGlass();
+        m.close(false);
+        return out;
+    },
     protoRestored() {
         const P = imports.ui.popupMenu.PopupMenu.prototype;
         return P.open === global.__vtProto[0] && P.close === global.__vtProto[1];
@@ -503,6 +538,22 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 w = Gtk.Window(title="vitrin-test")
 w.maximize()
+w.connect("destroy", Gtk.main_quit)
+w.show_all()
+Gtk.main()
+'''
+
+
+COLOR_WINDOW_PY = '''
+import sys
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+w = Gtk.Window(title=sys.argv[1])
+css = Gtk.CssProvider()
+css.load_from_data(("window { background: %s; }" % sys.argv[2]).encode())
+Gtk.StyleContext.add_provider_for_screen(w.get_screen(), css, 800)
+w.set_default_size(400, 300)
 w.connect("destroy", Gtk.main_quit)
 w.show_all()
 Gtk.main()
@@ -721,6 +772,10 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
                      f'handle {st["handle"]}')
     cin.eval('global.__vt.closeMenu()')
     time.sleep(0.4)
+    closed = cin.eval('global.__vt.menuGlass()')
+    reopened = cin.eval('global.__vt.reopenGlass()')
+    checks.check('menu-glass-freed-when-closed', not closed['built'] and (reopened['effects'] == 3 and reopened['clones'] > 0
+                 if glass else not reopened['built']), f'closed {closed}, right after reopening {reopened}')
 
     axis = 0 if p['vertical'] else 1
     sign = {0: -1, 1: 1, 2: -1, 3: 1}[p['position']]
@@ -764,6 +819,77 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
                      f'closed {closed}, closed mid-slide {interrupted}, reopened {reopened}, settled {rest}')
     finally:
         cin.eval('global.__vt.slideDone()')
+
+
+def check_stacking(cin, checks, display, tmp, p, env, procs, log):
+    from PIL import Image
+    point = bar_samples(p)[1]
+    shot = tmp / 'stacking.png'
+
+    def sample():
+        time.sleep(0.8)
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        return Image.open(shot).convert('RGB').getpixel(point)
+
+    before = sample()
+    windows = []
+    for title, color in (('vitrin-red', '#d02020'), ('vitrin-blue', '#2020d0')):
+        windows.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color], env=env, stdout=log, stderr=log))
+        procs.append(windows[-1])
+        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+    time.sleep(1)
+    under = (point[0] - 200, point[1] - 250, 400, 270)
+    rects = [cin.eval('global.__vt.placeWindow(%s, %d, %d, %d, %d)' % (json.dumps(t), *under)) for t in ('vitrin-red', 'vitrin-blue')]
+    cin.eval('global.__vt.raiseWindow("vitrin-red")')
+    red = sample()
+    cin.eval('global.__vt.raiseWindow("vitrin-blue")')
+    blue = sample()
+    cin.eval('global.__vt.placeWindow("vitrin-blue", 40, 40, 400, 270)')
+    moved = sample()
+    cin.eval('global.__vt.placeWindow("vitrin-red", 500, 40, 400, 270)')
+    clear = sample()
+    for window in windows:
+        window.terminate()
+        window.wait()
+    reddish = lambda px: px[0] > px[2] + 60
+    bluish = lambda px: px[2] > px[0] + 60
+    covered = all(r[0] <= point[0] < r[0] + r[2] and r[1] <= point[1] < r[1] + r[3] for r in rects)
+    checks.check('glass-follows-window-stacking-and-moves', covered and reddish(red) and bluish(blue) and reddish(moved)
+                 and dist(clear, before) <= 12,
+                 f'at {point}: before {before}, red on top {red}, blue on top {blue}, blue moved away {moved}, '
+                 f'both moved away {clear}; window frames {rects}')
+
+
+def check_hidden_strip(cin, checks, display, tmp, home, gap):
+    from PIL import Image
+    try:
+        cin.wait('(s => s.hidden && !s.moving)(global.__vt.sceneState())', 5)
+    except TimeoutError:
+        checks.check('hidden-panel-pauses-glass', False, json.dumps(cin.eval('global.__vt.sceneState()')))
+        return
+    time.sleep(0.5)
+    p = cin.eval('global.__vt.panels()')[0]
+    m = p['monitor']
+    box = (max(p['x'], m['x']), max(p['y'], m['y']), min(p['x'] + p['width'], m['x'] + m['width']),
+           min(p['y'] + p['height'], m['y'] + m['height']))
+    paused = cin.eval('global.__vt.sceneState()')
+    shots = []
+    for visible in ('false', 'true'):
+        cin.eval(f'global.__vt.forceScene({visible})')
+        time.sleep(0.5)
+        subprocess.run(['import', '-display', display, '-window', 'root', str(tmp / 'strip.png')], check=True)
+        shots.append(Image.open(tmp / 'strip.png').convert('RGB').crop(box).tobytes())
+    cin.eval('global.__vt.forceScene(false)')
+    write_settings(cin, home, {'gap': 0})
+    cin.wait('global.__vt.mod().config.gap === 0', 5)
+    time.sleep(0.5)
+    flush = cin.eval('global.__vt.sceneState()')
+    write_settings(cin, home, {'gap': gap})
+    cin.wait(f'global.__vt.mod().config.gap === {gap}', 5)
+    time.sleep(0.5)
+    checks.check('hidden-panel-pauses-glass', box[2] > box[0] and box[3] > box[1] and paused['scene'] is False
+                 and shots[0] == shots[1] and flush['scene'] is True,
+                 f'strip {box}, paused {paused}, strip identical with clones shown: {shots[0] == shots[1]}, gap 0 while hidden {flush}')
 
 
 def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs, log):
@@ -1096,6 +1222,8 @@ def run_scenario(name, tmp):
                 checks.check('dodge-instant', took < HIDE_DELAY - 100, f'hid {took} ms after the window appeared')
             else:
                 checks.check('dodge-uses-delay', took >= HIDE_DELAY, f'hid {took} ms after the window appeared')
+            if glass:
+                check_hidden_strip(cin, checks, display, tmp, home, gap)
             window.terminate()
             window.wait()
             cin.wait('global.__vt.list().every(p => !p._hidden)', 5)
@@ -1163,6 +1291,8 @@ def run_scenario(name, tmp):
                      f'thickness {[p["thickness"] for p in restored_panels]}, expected {expected}, not default: {wrong}')
         write_settings(cin, home, BASELINE)
         cin.wait(f'global.__vt.mod().config.frost === {BASELINE["frost"]}', 10)
+        if sc.get('stacking'):
+            check_stacking(cin, checks, display, tmp, cin.eval('global.__vt.panels()')[0], env, procs, log)
 
         if sc.get('menu'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())

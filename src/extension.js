@@ -40,6 +40,7 @@ function init(metadata) {
 
 function shaderEffect(name) {
     const source = Shaders[name];
+    const locations = {};
     return GObject.registerClass({
         GTypeName: `Vitrin_${name}_${GLib.uuid_string_random().replace(/-/g, '')}`,
     }, class extends Cinnamon.GLSLEffect {
@@ -49,9 +50,16 @@ function shaderEffect(name) {
 
         vfunc_paint_target(...args) {
             const [, texWidth, texHeight] = this.get_target_size();
-            this.uniforms = Object.assign(this.uniforms ?? {}, { tex_width: texWidth, tex_height: texHeight });
-            for (const key in this.uniforms)
-                this.set_uniform_float(this.get_uniform_location(key), 1, [this.uniforms[key]]);
+            const uniforms = this.uniforms ??= {};
+            const sent = this.sent ??= {};
+            uniforms.tex_width = texWidth;
+            uniforms.tex_height = texHeight;
+            for (const key in uniforms) {
+                if (sent[key] === uniforms[key])
+                    continue;
+                sent[key] = uniforms[key];
+                this.set_uniform_float(locations[key] ??= this.get_uniform_location(key), 1, [uniforms[key]]);
+            }
             super.vfunc_paint_target(...args);
         }
     });
@@ -135,7 +143,7 @@ function rebuild() {
     panels.forEach(detach);
     panels.clear();
     refresh();
-    open.forEach(attachMenu);
+    open.forEach(menu => buildMenuGlass(attachMenu(menu)));
 }
 
 function panelStyle() {
@@ -262,6 +270,8 @@ function refresh() {
                               'background-image: none; background-gradient-direction: none; border-image: none; ' +
                               'box-shadow: none; border: none;');
         panel._moveResizePanel();
+        if (s.scene && !panel.actor.get_transition('x') && !panel.actor.get_transition('y'))
+            syncScene(panel, s);
         s.bg.queue_relayout();
         if (!adapting(s))
             regions(panel).forEach(box => setLight(panel, box, false, false));
@@ -455,10 +465,15 @@ function setLight(panel, box, light, fade) {
 function createGlass(s) {
     s.bg = new St.Widget({ clip_to_allocation: true });
     s.scene = new Clutter.Actor();
+    s.scene.set_flags(Clutter.ActorFlags.NO_LAYOUT);
     s.bg.add_child(s.scene);
     populate(s.scene);
     s.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
     s.effects.forEach(effect => s.bg.add_effect(effect));
+}
+
+function syncScene(panel, s) {
+    s.scene.visible = !(panel._hidden && config.gap > 0);
 }
 
 function setGlass(s, width, height, inset, style) {
@@ -478,10 +493,14 @@ function attach(panel) {
         createGlass(s);
         const follow = () => {
             s.scene.set_position(-panel.actor.x, -panel.actor.y);
-            soon();
+            if (adapting(s))
+                soon();
         };
         s.ids.push(panel.actor.connect('notify::x', follow), panel.actor.connect('notify::y', follow),
-                   panel.actor.connect('transitions-completed', soon));
+                   panel.actor.connect('transitions-completed', () => {
+                       syncScene(panel, s);
+                       soon();
+                   }));
         follow();
     } else {
         s.bg = new St.Widget();
@@ -527,6 +546,7 @@ function attach(panel) {
     }
 
     panel._showPanel = () => {
+        s.scene?.show();
         if (panel._hidden && adapting(s))
             measure(panel, s, shownOffset(panel), false);
         return PanelModule.Panel.prototype._showPanel.call(panel);
@@ -604,11 +624,8 @@ function unpatchMenus() {
 function openMenu(menu, animate, open) {
     if (menu.isOpen || menu.actor.is_finalized())
         return open.call(menu, animate);
-    let ms = menus.get(menu);
-    if (ms)
-        ms.scene && populate(ms.scene);
-    else
-        ms = attachMenu(menu);
+    const ms = menus.get(menu) ?? attachMenu(menu);
+    buildMenuGlass(ms);
     if (!slideAxis(ms))
         return open.call(menu, animate);
     open.call(menu, false);
@@ -617,7 +634,7 @@ function openMenu(menu, animate, open) {
 }
 
 function attachMenu(menu) {
-    const ms = { menu, ids: [], light: false, home: isHome(menu),
+    const ms = { menu, ids: [], light: false, home: isHome(menu), glass: menuStyle().background === 'glass',
                  previews: menu.customStyleClass === 'grouped-window-list-thumbnail-menu' };
     menus.set(menu, ms);
     const on = (obj, name, fn) => ms.ids.push([obj, obj.connect(name, fn)]);
@@ -625,13 +642,11 @@ function attachMenu(menu) {
         ms.dead = true;
         menus.delete(menu);
     });
-    if (menuStyle().background === 'glass') {
-        createGlass(ms);
-        menu._boxWrapper.insert_child_at_index(ms.bg, 0);
-        ms.follow = () => ms.scene.set_position(-menu.actor.x - menu.actor.translation_x, -menu.actor.y - menu.actor.translation_y);
+    if (ms.glass) {
+        ms.follow = () => ms.scene?.set_position(-menu.actor.x - menu.actor.translation_x, -menu.actor.y - menu.actor.translation_y);
         on(menu.actor, 'notify::x', ms.follow);
         on(menu.actor, 'notify::y', ms.follow);
-        ms.follow();
+        on(menu.actor, 'hide', () => dropMenuGlass(ms));
     }
     on(menu._boxWrapper, 'allocate', (actor, box, flags) => allocateMenu(ms, box, flags));
     on(menu, 'open-state-changed', (m, open) => open ? openedMenu(ms) : stopSlide(ms));
@@ -646,6 +661,19 @@ function attachMenu(menu) {
     menu._calculatePosition = (...args) => placeMenu(ms, position.apply(menu, args));
     styleMenu(ms);
     return ms;
+}
+
+function buildMenuGlass(ms) {
+    if (!ms.glass || ms.bg)
+        return;
+    createGlass(ms);
+    ms.menu._boxWrapper.insert_child_at_index(ms.bg, 0);
+    ms.follow();
+}
+
+function dropMenuGlass(ms) {
+    ms.bg?.destroy();
+    ms.bg = ms.scene = ms.effects = null;
 }
 
 function slideAxis(ms) {
@@ -691,7 +719,7 @@ function detachMenu(ms) {
         return;
     const menu = ms.menu;
     ms.ids.forEach(([obj, id]) => obj.disconnect(id));
-    ms.bg?.destroy();
+    dropMenuGlass(ms);
     ms.follow = null;
     stopSlide(ms);
     delete menu._updateStyleClassName;
@@ -710,7 +738,7 @@ function styleMenu(ms) {
     if (ms.dead)
         return;
     const actor = ms.menu.actor;
-    const glass = !!ms.effects;
+    const glass = ms.glass;
     actor.add_style_class_name('vitrin-menu');
     if (highlights)
         actor.add_style_class_name(highlights.scope);
@@ -773,7 +801,7 @@ function placeMenu(ms, [x, y]) {
 
 function openedMenu(ms) {
     glyphs(ms.menu.actor);
-    if (!ms.effects || !menuStyle().adaptGlyphs)
+    if (!ms.glass || !menuStyle().adaptGlyphs)
         return styleMenu(ms);
     const actor = ms.menu.actor;
     const [, , width, height] = actor.get_preferred_size();
@@ -796,13 +824,25 @@ function backdropActors() {
 }
 
 function populate(scene) {
-    scene.destroy_all_children();
-    for (const actor of backdropActors()) {
-        const clone = new Clutter.Clone({ source: actor });
-        clone.add_constraint(new Clutter.BindConstraint({ source: actor, coordinate: Clutter.BindCoordinate.POSITION }));
-        actor.bind_property('visible', clone, 'visible', GObject.BindingFlags.SYNC_CREATE);
-        scene.add_child(clone);
+    const actors = backdropActors();
+    const clones = new Map();
+    for (const clone of scene.get_children()) {
+        if (actors.includes(clone.source) && !clones.has(clone.source))
+            clones.set(clone.source, clone);
+        else
+            clone.destroy();
     }
+    actors.forEach((actor, i) => {
+        let clone = clones.get(actor);
+        if (!clone) {
+            clone = new Clutter.Clone({ source: actor });
+            clone.add_constraint(new Clutter.BindConstraint({ source: actor, coordinate: Clutter.BindCoordinate.POSITION }));
+            actor.bind_property('visible', clone, 'visible', GObject.BindingFlags.SYNC_CREATE);
+            scene.insert_child_at_index(clone, i);
+        } else if (scene.get_child_at_index(i) !== clone) {
+            scene.set_child_at_index(clone, i);
+        }
+    });
 }
 
 function forward(actor, event) {
