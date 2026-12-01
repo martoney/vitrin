@@ -2,6 +2,8 @@
 
 ![Vitrin](spice/screenshot.png)
 
+![Vitrin with the home menu open](docs/screenshot-menu.png)
+
 A Cinnamon extension that makes panels float as rounded bars, with an optional Molten Quartz background. User documentation is in [spice/README.md](spice/README.md).
 
 ## Functionality
@@ -21,7 +23,7 @@ make unit          # unit tests (Node 18+)
 make validate      # the official validate-spice script
 make integration   # virtual desktop tests
 make test          # all of the above except install
-make screenshot    # regenerate spice/screenshot.png and docs/screenshot-neon.png from a virtual desktop
+make screenshot    # render spice/screenshot.png and docs/screenshot-{menu,neon}.png on a virtual desktop, with default settings
 ```
 
 ## Integration tests

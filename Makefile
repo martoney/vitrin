@@ -25,7 +25,4 @@ install:
 		--method org.Cinnamon.ReloadXlet $(UUID) EXTENSION >/dev/null
 
 screenshot:
-	tests/integration/run.py showcase showcase-neon
-	cp tests/integration/out/showcase-crop.png spice/screenshot.png
-	mkdir -p docs
-	cp tests/integration/out/showcase-neon-crop.png docs/screenshot-neon.png
+	tests/integration/preview.py

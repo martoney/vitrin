@@ -44,8 +44,6 @@ SCENARIOS = {
     '1080p-two-panels': dict(panels={1: 'bottom', 2: 'top'}),
     '1080p-features-off': dict(autohide='intel', settings={'edge-buttons': False, 'instant-hide': False, 'round-menu': False}),
     '1080p-dark-no-padding': dict(wallpaper='dark', settings={'inner-padding': 0}),
-    'showcase': dict(res=(2560, 1440), scale=2, wallpaper='stripes', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
-    'showcase-neon': dict(res=(2560, 1440), scale=2, wallpaper='synthwave', manual=True, crop=((0, 880, 2560, 1440), (1280, 280))),
     '1080p-white': dict(wallpaper='white', menu=True, popups=True),
     '1080p-dark-timing': dict(wallpaper='dark', autohide='intel', timing=True, settings={'instant-hide': False}),
     '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split', popups=True),
@@ -546,8 +544,7 @@ Gtk.main()
 def scenario(name):
     sc = dict(DEFAULTS)
     sc.update(SCENARIOS[name])
-    if not sc.get('manual'):
-        sc['settings'] = {**BASELINE, **sc['settings']}
+    sc['settings'] = {**BASELINE, **sc['settings']}
     return sc
 
 
@@ -900,6 +897,61 @@ def bar_samples(p):
     return [(int(lo + (hi - lo) * f), mid) for f in (0.3, 0.5, 0.7)]
 
 
+def boot(sc, tmp, procs):
+    """Start Xorg, Cinnamon and the wallpaper, then enable Vitrin with the scenario's settings."""
+    w, h = sc['res']
+    home = Path(os.environ['HOME'])
+    make_wallpaper(tmp / 'wall.png', w, h, sc['wallpaper'])
+    ext_dir = home / '.local' / 'share' / 'cinnamon' / 'extensions'
+    ext_dir.mkdir(parents=True)
+    (ext_dir / UUID).symlink_to(FILES)
+
+    ids = sorted(sc['panels'])
+    gset('org.cinnamon', 'panels-enabled', strv(f'{i}:0:{sc["panels"][i]}' for i in ids))
+    gset('org.cinnamon', 'panels-height', strv(f'{i}:{sc["height"]}' for i in ids))
+    gset('org.cinnamon', 'panels-autohide', strv(f'{i}:{sc["autohide"]}' for i in ids))
+    gset('org.cinnamon', 'panels-hide-delay', strv(f'{i}:{HIDE_DELAY}' for i in ids))
+    gset('org.cinnamon', 'panels-show-delay', strv(f'{i}:0' for i in ids))
+    gset('org.cinnamon', 'enabled-applets', strv(a for i in ids for a in applets(i, sc['show_desktop'] and i == ids[0],
+                                                                                sc.get('popups') and i == ids[0])))
+    gset('org.cinnamon', 'enabled-extensions', '[]')
+    gset('org.cinnamon', 'hotcorner-layout', strv(['expo:false:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']))
+    gset('org.cinnamon', 'startup-animation', 'false')
+    if sc['cinnamon_theme']:
+        gset('org.cinnamon.theme', 'name', f"'{sc['cinnamon_theme']}'")
+    gset('org.cinnamon.desktop.interface', 'scaling-factor', f'uint32 {sc["scale"]}')
+
+    xorg, display = start_xorg(tmp, w, h)
+    procs.append(xorg)
+    env = dict(os.environ, DISPLAY=display, GDK_SCALE='1')
+    log = open(tmp / 'cinnamon.log', 'w')
+    procs.append(subprocess.Popen(['cinnamon'], env=env, stdout=log, stderr=log))
+
+    cin = Cinnamon()
+    cin.wait('imports.ui.appletManager.appletsLoaded === true', 60)
+    procs.append(subprocess.Popen([sys.executable, '-c', WALLPAPER_PY, str(tmp / 'wall.png')], env=env, stdout=log, stderr=log))
+    cin.wait('global.bottom_window_group.get_n_children() > 0', 20)
+    time.sleep(2)
+    cin.eval(JS_HELPERS)
+    before = cin.eval('global.__vt.panels()')
+    menu_before = cin.eval('global.__vt.menuSnapshot()')
+
+    gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
+    cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0')
+    settings_file = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
+    for _ in range(50):
+        if settings_file.exists():
+            break
+        time.sleep(0.1)
+    if sc['settings']:
+        write_settings(cin, home, sc['settings'])
+        key, value = next(iter(sc['settings'].items()))
+        prop = key.split('-')[0] + ''.join(part.title() for part in key.split('-')[1:])
+        cin.wait(f'JSON.stringify(global.__vt.mod().config["{prop}"]) === {json.dumps(json.dumps(value))}')
+    time.sleep(1.5)
+    return cin, display, env, log, before, menu_before
+
+
 def run_scenario(name, tmp):
     from PIL import Image
     sc = scenario(name)
@@ -908,54 +960,7 @@ def run_scenario(name, tmp):
     checks = Checks()
     procs = []
     try:
-        make_wallpaper(tmp / 'wall.png', w, h, sc['wallpaper'])
-        ext_dir = home / '.local' / 'share' / 'cinnamon' / 'extensions'
-        ext_dir.mkdir(parents=True)
-        (ext_dir / UUID).symlink_to(FILES)
-
-        ids = sorted(sc['panels'])
-        gset('org.cinnamon', 'panels-enabled', strv(f'{i}:0:{sc["panels"][i]}' for i in ids))
-        gset('org.cinnamon', 'panels-height', strv(f'{i}:{sc["height"]}' for i in ids))
-        gset('org.cinnamon', 'panels-autohide', strv(f'{i}:{sc["autohide"]}' for i in ids))
-        gset('org.cinnamon', 'panels-hide-delay', strv(f'{i}:{HIDE_DELAY}' for i in ids))
-        gset('org.cinnamon', 'panels-show-delay', strv(f'{i}:0' for i in ids))
-        gset('org.cinnamon', 'enabled-applets', strv(a for i in ids for a in applets(i, sc['show_desktop'] and i == ids[0],
-                                                                                    sc.get('popups') and i == ids[0])))
-        gset('org.cinnamon', 'enabled-extensions', '[]')
-        gset('org.cinnamon', 'hotcorner-layout', strv(['expo:false:0', 'scale:false:0', 'scale:false:0', 'desktop:false:0']))
-        gset('org.cinnamon', 'startup-animation', 'false')
-        if sc['cinnamon_theme']:
-            gset('org.cinnamon.theme', 'name', f"'{sc['cinnamon_theme']}'")
-        gset('org.cinnamon.desktop.interface', 'scaling-factor', f'uint32 {sc["scale"]}')
-
-        xorg, display = start_xorg(tmp, w, h)
-        procs.append(xorg)
-        env = dict(os.environ, DISPLAY=display, GDK_SCALE='1')
-        log = open(tmp / 'cinnamon.log', 'w')
-        procs.append(subprocess.Popen(['cinnamon'], env=env, stdout=log, stderr=log))
-
-        cin = Cinnamon()
-        cin.wait('imports.ui.appletManager.appletsLoaded === true', 60)
-        procs.append(subprocess.Popen([sys.executable, '-c', WALLPAPER_PY, str(tmp / 'wall.png')], env=env, stdout=log, stderr=log))
-        cin.wait('global.bottom_window_group.get_n_children() > 0', 20)
-        time.sleep(2)
-        cin.eval(JS_HELPERS)
-        before = cin.eval('global.__vt.panels()')
-        menu_before = cin.eval('global.__vt.menuSnapshot()')
-
-        gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
-        cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0')
-        settings_file = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
-        for _ in range(50):
-            if settings_file.exists():
-                break
-            time.sleep(0.1)
-        if sc['settings']:
-            write_settings(cin, home, sc['settings'])
-            key, value = next(iter(sc['settings'].items()))
-            prop = key.split('-')[0] + ''.join(part.title() for part in key.split('-')[1:])
-            cin.wait(f'JSON.stringify(global.__vt.mod().config["{prop}"]) === {json.dumps(json.dumps(value))}')
-        time.sleep(1.5)
+        cin, display, env, log, before, menu_before = boot(sc, tmp, procs)
 
         gap = settings_value('gap', sc['settings'])
         pad = settings_value('inner-padding', sc['settings'])
@@ -985,9 +990,6 @@ def run_scenario(name, tmp):
         subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
         OUT.mkdir(exist_ok=True)
         shutil.copy(shot, OUT / f'{name}.png')
-        if sc.get('crop'):
-            box, size = sc['crop']
-            Image.open(shot).convert('RGB').crop(box).resize(size, Image.LANCZOS).save(OUT / f'{name}-crop.png')
         image = Image.open(shot).convert('RGB')
         wall = Image.open(tmp / 'wall.png').convert('RGB')
         for p in after:
@@ -1293,24 +1295,28 @@ def inner(name, tmp):
     (Path(tmp) / 'result.json').write_text(json.dumps(results))
 
 
+def session(tmp, argv):
+    """Run a Python script in a throwaway home directory and D-Bus session."""
+    (tmp / 'home').mkdir()
+    (tmp / 'run').mkdir(mode=0o700)
+    env = {
+        'PATH': os.environ['PATH'],
+        'LANG': os.environ.get('LANG', 'C.UTF-8'),
+        'HOME': str(tmp / 'home'),
+        'XDG_CONFIG_HOME': str(tmp / 'home' / '.config'),
+        'XDG_DATA_HOME': str(tmp / 'home' / '.local' / 'share'),
+        'XDG_CACHE_HOME': str(tmp / 'home' / '.cache'),
+        'XDG_RUNTIME_DIR': str(tmp / 'run'),
+    }
+    subprocess.run(['dbus-run-session', '--', sys.executable, *argv], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def outer(names, keep):
     failed = 0
     for name in names:
         tmp = Path(tempfile.mkdtemp(prefix=f'vitrin-{name}-'))
-        (tmp / 'home').mkdir()
-        (tmp / 'run').mkdir(mode=0o700)
-        env = {
-            'PATH': os.environ['PATH'],
-            'LANG': os.environ.get('LANG', 'C.UTF-8'),
-            'HOME': str(tmp / 'home'),
-            'XDG_CONFIG_HOME': str(tmp / 'home' / '.config'),
-            'XDG_DATA_HOME': str(tmp / 'home' / '.local' / 'share'),
-            'XDG_CACHE_HOME': str(tmp / 'home' / '.cache'),
-            'XDG_RUNTIME_DIR': str(tmp / 'run'),
-        }
         start = time.time()
-        subprocess.run(['dbus-run-session', '--', sys.executable, __file__, '--inner', name, str(tmp)],
-                       env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        session(tmp, [__file__, '--inner', name, str(tmp)])
         result_file = tmp / 'result.json'
         results = json.loads(result_file.read_text()) if result_file.exists() else [
             {'check': 'harness', 'ok': False, 'detail': 'scenario crashed'}]
@@ -1344,7 +1350,7 @@ def main():
     unknown = [n for n in args.names if n not in SCENARIOS]
     if unknown:
         parser.error(f'unknown scenarios: {", ".join(unknown)}')
-    return outer(args.names or [n for n in SCENARIOS if not SCENARIOS[n].get('manual')], args.keep)
+    return outer(args.names or list(SCENARIOS), args.keep)
 
 
 if __name__ == '__main__':
