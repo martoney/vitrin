@@ -1,7 +1,5 @@
 # Vitrin
 
-![Vitrin](spice/screenshot.png)
-
 ![Vitrin with the home menu open](docs/screenshot-menu.png)
 
 A Cinnamon extension that makes panels float as rounded bars, with an optional Molten Quartz background. User documentation is in [spice/README.md](spice/README.md).
