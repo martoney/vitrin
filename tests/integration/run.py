@@ -29,12 +29,13 @@ OUT = HERE / 'out'
 HIDE_DELAY = 1000
 
 DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, autohide='false',
-                show_desktop=True, wallpaper='colour', cinnamon_theme=None, settings={})
+                show_desktop=True, wallpaper='color', cinnamon_theme=None, settings={})
 
 SCENARIOS = {
     '1080p-glass': dict(lifecycle=True, menu=True, menu_independent=True, popups=True),
     '1080p-mint-x': dict(cinnamon_theme='Mint-X'),
-    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True),
+    '768p-theme-small': dict(res=(1366, 768), height=24, show_desktop=False, menu=True, settings={'background': 'theme'}, popups=True,
+                             settings_window=True),
     '1440p-top-tall': dict(res=(2560, 1440), height=56, panels={1: 'top'}, menu=True),
     '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
     '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True, popups=True),
@@ -48,12 +49,14 @@ SCENARIOS = {
     '1080p-white': dict(wallpaper='white', menu=True, popups=True),
     '1080p-dark-timing': dict(wallpaper='dark', autohide='intel', timing=True, settings={'instant-hide': False}),
     '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split', popups=True),
-    '1440p-hidpi-colour': dict(res=(2560, 1440), scale=2),
+    '1440p-hidpi-color': dict(res=(2560, 1440), scale=2),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
                  'printers@cinnamon.org', 'notifications@cinnamon.org', 'removable-drives@cinnamon.org', 'favorites@cinnamon.org']
 POPUPS = POPUP_APPLETS + ['calendar@cinnamon.org:context', 'panel', 'preview']
+
+BASELINE = {'frost': 0.15, 'adapt-glyphs': True}
 
 EXPECTED_LIGHT = {'white': [True, True], 'dark': [False, False], 'split': [True, False]}
 
@@ -409,7 +412,7 @@ global.__vt = {
         item.add_style_class_name('grouped-window-list-item-demands-attention');
         const node = item.get_theme_node();
         const c = node.get_background_color();
-        const out = { themeColour: this.mod().attentionColor() !== null,
+        const out = { themeColor: this.mod().attentionColor() !== null,
                       radius: node.get_border_radius(imports.gi.St.Corner.TOPLEFT), gradient: node.get_background_gradient()[0],
                       background: [c.red, c.green, c.blue, c.alpha] };
         item.remove_style_class_name('grouped-window-list-item-demands-attention');
@@ -483,6 +486,51 @@ w.show_all()
 Gtk.main()
 '''
 
+SETTINGS_PY = r'''
+import json, os, runpy, sys
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import GLib, Gtk
+sys.argv = ['xlet-settings', 'extension', sys.argv[1]]
+sys.path[:0] = ['/usr/share/cinnamon/cinnamon-settings', '/usr/share/cinnamon/cinnamon-settings/bin']
+out = {}
+
+def walk(widget, kind):
+    found = [widget] if isinstance(widget, kind) else []
+    if isinstance(widget, Gtk.Container):
+        for child in widget.get_children():
+            found += walk(child, kind)
+    return found
+
+def stack_and_scroll():
+    window = next(w for w in Gtk.Window.list_toplevels() if w.get_visible() and w.get_title())
+    stack = next(s for s in walk(window, Gtk.Stack) if s.get_child_by_name('page-menu'))
+    return stack, stack.get_ancestor(Gtk.ScrolledWindow).get_vadjustment()
+
+def bottom():
+    stack, adj = stack_and_scroll()
+    out['homogeneous'] = stack.get_vhomogeneous()
+    helpers = [w for w in walk(stack, Gtk.Widget) if type(w).__name__ == 'TabReset']
+    out['helper-hidden'] = bool(helpers) and all(not w.get_ancestor(Gtk.ListBox).get_parent().get_visible() for w in helpers)
+    adj.set_value(adj.get_upper())
+    out['panel'] = [adj.get_value(), adj.get_upper(), adj.get_page_size()]
+    GLib.timeout_add(500, switch)
+
+def switch():
+    stack, adj = stack_and_scroll()
+    stack.set_visible_child_name('page-menu')
+    GLib.timeout_add(1000, report)
+
+def report():
+    stack, adj = stack_and_scroll()
+    out['menu'] = [adj.get_value(), adj.get_upper(), adj.get_page_size()]
+    print(json.dumps(out), flush=True)
+    os._exit(0)
+
+GLib.timeout_add(4000, bottom)
+runpy.run_path('/usr/share/cinnamon/cinnamon-settings/xlet-settings.py', run_name='__main__')
+'''
+
 WINDOW_PY = '''
 import gi
 gi.require_version("Gtk", "3.0")
@@ -498,6 +546,8 @@ Gtk.main()
 def scenario(name):
     sc = dict(DEFAULTS)
     sc.update(SCENARIOS[name])
+    if not sc.get('manual'):
+        sc['settings'] = {**BASELINE, **sc['settings']}
     return sc
 
 
@@ -799,6 +849,18 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
         checks.check(f'popup-{short}', ok, f'opened {opened}, {json.dumps(st)}')
 
 
+def check_settings_window(checks, env):
+    try:
+        result = subprocess.run([sys.executable, '-c', SETTINGS_PY, UUID], env=env, capture_output=True, text=True, timeout=30)
+        st = json.loads(result.stdout.strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, IndexError, ValueError) as e:
+        checks.check('settings-window-tabs', False, f'{type(e).__name__}: {e}')
+        return
+    panel, menu = st['panel'], st['menu']
+    checks.check('settings-window-tabs', not st['homogeneous'] and st['helper-hidden'] and panel[0] > 0
+                 and menu[0] == 0 and menu[1] < panel[1], json.dumps(st))
+
+
 def settings_value(key, values):
     schema = json.loads((FILES / 'settings-schema.json').read_text())
     return values.get(key, schema[key]['default'])
@@ -938,14 +1000,14 @@ def run_scenario(name, tmp):
             samples = bar_samples(p)
             if glass:
                 diffs = [dist(image.getpixel(s), wall.getpixel(s)) for s in samples]
-                if sc['wallpaper'] == 'colour':
+                if sc['wallpaper'] == 'color':
                     checks.check(f'{tag}-glass-tints-backdrop', all(2 <= d <= 90 for d in diffs), f'diffs {diffs} at {samples}')
                     cross = int(gap * scale)
                     thickness = p['thickness']
                     offsets = [cross + i for i in range(4)] + [thickness - 1 - cross - i for i in range(4)]
                     rim = [(p['x'] + o, s[1]) if p['vertical'] else (s[0], p['y'] + o) for s in samples for o in offsets]
                     rim_diffs = [dist(image.getpixel(pt), wall.getpixel(pt)) for pt in rim]
-                    checks.check(f'{tag}-no-colour-lines-on-rim', all(d <= 100 for d in rim_diffs),
+                    checks.check(f'{tag}-no-color-lines-on-rim', all(d <= 100 for d in rim_diffs),
                                  f'worst {max(rim_diffs)} at {rim[rim_diffs.index(max(rim_diffs))]}')
                 else:
                     checks.check(f'{tag}-glass-follows-backdrop', all(d <= 60 for d in diffs), f'diffs {diffs} at {samples}')
@@ -963,7 +1025,7 @@ def run_scenario(name, tmp):
             else:
                 color = p['bg']['color']
                 diffs = [dist(image.getpixel(s), color) for s in samples]
-                checks.check(f'{tag}-theme-colour', all(d <= 12 for d in diffs), f'diffs {diffs} to {color}')
+                checks.check(f'{tag}-theme-color', all(d <= 12 for d in diffs), f'diffs {diffs} to {color}')
                 x1 = p['x'] + int(p['bg']['x1'])
                 y1 = p['y'] + int(p['bg']['y1'])
                 px = image.getpixel((x1, y1))
@@ -998,7 +1060,7 @@ def run_scenario(name, tmp):
         attention = cin.eval('global.__vt.attentionStyle()')
         filled = attention and attention['gradient'] == 0 and 180 <= attention['background'][3] <= 200
         checks.check('attention-highlight', attention and attention['radius'] == settings_value('highlight-radius', sc['settings']) * scale
-                     and (filled if attention['themeColour'] else attention['background'][3] == 0), json.dumps(attention))
+                     and (filled if attention['themeColor'] else attention['background'][3] == 0), json.dumps(attention))
 
         expected_light = EXPECTED_LIGHT.get(sc['wallpaper']) if glass else [False, False]
         if expected_light is not None and sc['panels'][min(sc['panels'])] in ('bottom', 'top'):
@@ -1018,9 +1080,9 @@ def run_scenario(name, tmp):
                 time.sleep(1.5)
                 icons = cin.eval('global.__vt.glyphs(global.__vt.list()[0])')['icons']
                 tray = [i for i in icons if i['name'] == 'dialog-information-symbolic']
-                colour = [i for i in icons if i['name'] and not re.search(r'(^|\s)xsi-|-symbolic', i['name'])]
+                color = [i for i in icons if i['name'] and not re.search(r'(^|\s)xsi-|-symbolic', i['name'])]
                 checks.check('untagged-symbolic-icon-adapts', tray and tray[0]['glyph'] and max(tray[0]['fg']) < 60, json.dumps(tray))
-                checks.check('colour-icons-untouched', colour and not any(i['glyph'] for i in colour), json.dumps(colour))
+                checks.check('color-icons-untouched', color and not any(i['glyph'] for i in color), json.dumps(color))
                 checks.check('no-glyph-left-faded', all(i['opacity'] == 255 for i in icons), json.dumps(icons))
                 cin.eval('global.__trayGlyph.destroy()')
 
@@ -1095,16 +1157,16 @@ def run_scenario(name, tmp):
 
         p = cin.eval('global.__vt.panels()')[0]
         applet = p['applets'][-1]
-        centre = (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2)
-        cin.eval('global.__vt.move(%d, %d)' % centre)
+        center = (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2)
+        cin.eval('global.__vt.move(%d, %d)' % center)
         time.sleep(0.4)
         write_settings(cin, home, {'highlight-radius': 13})
         time.sleep(0.6)
-        style = cin.eval('global.__vt.hoverStyle(%d, %d)' % centre)
+        style = cin.eval('global.__vt.hoverStyle(%d, %d)' % center)
         checks.check('live-highlight-radius-change', style and style['radius'] == 13 * scale, json.dumps(style))
         cin.eval('global.__vt.move(%d, %d)' % (w // 2, h // 2))
 
-        if glass and sc['wallpaper'] == 'colour':
+        if glass and sc['wallpaper'] == 'color':
             lum = lambda px: 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]
             p = cin.eval('global.__vt.panels()')[0]
             levels = {}
@@ -1136,10 +1198,14 @@ def run_scenario(name, tmp):
         checks.check('restore-defaults', [p['thickness'] for p in restored_panels] == expected and not wrong
                      and all(p['bg']['effects'] > 0 for p in restored_panels),
                      f'thickness {[p["thickness"] for p in restored_panels]}, expected {expected}, not default: {wrong}')
+        write_settings(cin, home, BASELINE)
+        cin.wait(f'global.__vt.mod().config.frost === {BASELINE["frost"]}', 10)
 
         if sc.get('menu'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
             check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
+        if sc.get('settings_window'):
+            check_settings_window(checks, env)
         if sc.get('popups'):
             saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
             check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
@@ -1179,12 +1245,12 @@ def run_scenario(name, tmp):
                          and hot['tracked'] == 1 and not hot['staleTracked'], json.dumps(hot))
             p = cin.eval('global.__vt.panels()')[0]
             applet = p['applets'][-1]
-            centre = (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2)
+            center = (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2)
             cin.eval('global.__vt.purge()')
             time.sleep(0.5)
-            cin.eval('global.__vt.move(%d, %d)' % centre)
+            cin.eval('global.__vt.move(%d, %d)' % center)
             time.sleep(0.5)
-            style = cin.eval('global.__vt.hoverStyle(%d, %d)' % centre)
+            style = cin.eval('global.__vt.hoverStyle(%d, %d)' % center)
             sheets = cin.eval('global.__vt.runtimeSheets()')
             checks.check('styles-survive-video-memory-purge', style and style['radius'] == radius and len(sheets) == 1,
                          f'{json.dumps(style)}, runtime stylesheets {sheets}')

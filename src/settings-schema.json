@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-panel", "page-menu", "page-behaviour"],
+        "pages": ["page-panel", "page-menu", "page-behavior"],
         "page-panel": {
             "type": "page",
             "title": "Panel",
@@ -12,10 +12,10 @@
             "title": "Pop-up menus",
             "sections": ["section-menu-follow", "section-menu-look", "section-menu-quartz", "section-menu-highlight"]
         },
-        "page-behaviour": {
+        "page-behavior": {
             "type": "page",
-            "title": "Behaviour",
-            "sections": ["section-behaviour"]
+            "title": "Behavior",
+            "sections": ["section-behavior"]
         },
         "section-shape": {
             "type": "section",
@@ -31,7 +31,7 @@
             "type": "section",
             "title": "Molten Quartz",
             "dependency": "background=glass",
-            "keys": ["blur", "refraction", "lens-width", "fringe", "highlight", "frost", "vibrancy", "shadow", "adapt-glyphs", "glyph-shadow"]
+            "keys": ["lens-width", "adapt-glyphs", "blur", "refraction", "fringe", "highlight", "frost", "vibrancy", "shadow", "glyph-shadow"]
         },
         "section-highlight": {
             "type": "section",
@@ -41,11 +41,11 @@
         "section-defaults": {
             "type": "section",
             "title": "Defaults",
-            "keys": ["restore-defaults"]
+            "keys": ["restore-defaults", "settings-window"]
         },
-        "section-behaviour": {
+        "section-behavior": {
             "type": "section",
-            "title": "Behaviour",
+            "title": "Behavior",
             "keys": ["edge-buttons", "instant-hide"]
         },
         "section-menu-follow": {
@@ -63,7 +63,7 @@
             "type": "section",
             "title": "Molten Quartz",
             "dependency": "!menu-follow",
-            "keys": ["menu-blur", "menu-refraction", "menu-lens-width", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-adapt-glyphs", "menu-glyph-shadow"]
+            "keys": ["menu-lens-width", "menu-adapt-glyphs", "menu-blur", "menu-refraction", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-glyph-shadow"]
         },
         "section-menu-highlight": {
             "type": "section",
@@ -116,7 +116,7 @@
         "default": "glass",
         "options": {
             "Molten Quartz": "glass",
-            "Theme colour": "theme"
+            "Theme color": "theme"
         },
         "description": "Panel background"
     },
@@ -154,7 +154,7 @@
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
-        "description": "Colour fringing",
+        "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction"
     },
     "highlight": {
@@ -167,9 +167,9 @@
     },
     "frost": {
         "type": "scale",
-        "default": 0.15,
-        "min": -0.5,
-        "max": 0.5,
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it"
@@ -181,13 +181,13 @@
         "max": 2.0,
         "step": 0.05,
         "description": "Vibrancy",
-        "tooltip": "Colour saturation of the content behind the panel"
+        "tooltip": "Color saturation of the content behind the panel"
     },
     "adapt-glyphs": {
         "type": "switch",
-        "default": true,
+        "default": false,
         "description": "Adapt icons and text to the background",
-        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, centre and right of the panel"
+        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, center and right of the panel"
     },
     "glyph-shadow": {
         "type": "scale",
@@ -219,9 +219,9 @@
     "highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
-        "description": "Colour",
+        "description": "Color",
         "dependency": "background=glass",
-        "tooltip": "Colour of the highlight. With the theme colour background, the theme's own highlight colours are used"
+        "tooltip": "Color of the highlight. With the theme color background, the theme's own highlight colors are used"
     },
     "round-menu": {
         "type": "switch",
@@ -239,7 +239,7 @@
         "default": "glass",
         "options": {
             "Molten Quartz": "glass",
-            "Theme colour": "theme"
+            "Theme color": "theme"
         },
         "description": "Pop-up menu background"
     },
@@ -289,7 +289,7 @@
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
-        "description": "Colour fringing",
+        "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
         "dependency": "menu-background=glass"
     },
@@ -304,9 +304,9 @@
     },
     "menu-frost": {
         "type": "scale",
-        "default": 0.15,
-        "min": -0.5,
-        "max": 0.5,
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
@@ -319,7 +319,7 @@
         "max": 2.0,
         "step": 0.05,
         "description": "Vibrancy",
-        "tooltip": "Colour saturation of the content behind the panel",
+        "tooltip": "Color saturation of the content behind the panel",
         "dependency": "menu-background=glass"
     },
     "menu-shadow": {
@@ -333,9 +333,9 @@
     },
     "menu-adapt-glyphs": {
         "type": "switch",
-        "default": true,
+        "default": false,
         "description": "Adapt icons and text to the background",
-        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, centre and right of the panel",
+        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, center and right of the panel",
         "dependency": "menu-background=glass"
     },
     "menu-glyph-shadow": {
@@ -351,9 +351,14 @@
     "menu-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
-        "description": "Colour",
-        "tooltip": "Colour of the highlight. With the theme colour background, the theme's own highlight colours are used",
+        "description": "Color",
+        "tooltip": "Color of the highlight. With the theme color background, the theme's own highlight colors are used",
         "dependency": "menu-background=glass"
+    },
+    "settings-window": {
+        "type": "custom",
+        "file": "settings.py",
+        "widget": "TabReset"
     },
     "restore-defaults": {
         "type": "button",

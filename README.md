@@ -26,17 +26,18 @@ make screenshot    # regenerate spice/screenshot.png and docs/screenshot-neon.pn
 
 ## Integration tests
 
-`tests/integration/run.py` starts, for every scenario, a private Xorg server using the dummy video driver, a private D-Bus session and a throwaway home directory, then runs Cinnamon in it. The desktop running the tests is never touched. Each scenario sets a resolution, scaling factor, panel layout, applets and Vitrin settings, and checks:
+`tests/integration/run.py` starts, for every scenario, a private Xorg server using the dummy video driver, a private D-Bus session and a throwaway home directory, then runs Cinnamon in it. The desktop running the tests is never touched. Each scenario sets a resolution, scaling factor, panel layout, applets and Vitrin settings, on top of a baseline of frost 0.15 with adaptive icons on, so the optical checks have a known starting point. It then checks:
 
 - the panel grows by the gap without changing its icon size, and stays attached to its edge
 - the Molten Quartz or theme background is drawn, also on themes with gradient panels: screen corners show the wallpaper, the bar tints it, its edges sit exactly where configured, corners are rounded
-- hover, menu and attention highlights get the configured shape and colour
+- hover, menu and attention highlights get the configured shape and color
 - clicks in the screen corners reach the first and last applet (or don't, when disabled)
 - an auto-hiding panel hides instantly, or after the hide delay, when a window covers it, and returns when it closes
 - settings changes apply live, and *Restore defaults* resets them, through the same D-Bus calls the settings window uses
 - the stock home menu floats one gap above the panel and inside the side margins, gets the panel's rounded glass or theme style, adapts its text over light backgrounds, slides out of the bar on all four panel positions, and can be uncoupled and styled on its own
 - every stock applet pop-up, an applet's right-click menu, the panel's right-click menu and the window list's preview get the same style and placement without sliding; the calendar's pane, sliders and the preview's rounded thumbnails are checked too
 - panels re-created after a monitor change are picked up, and styles survive Cinnamon reloading its theme after a GPU memory purge
+- the settings window sizes each tab to its own content and opens every tab at the top
 - disabling the extension restores the panel and every pop-up exactly
 - Cinnamon's log holds no errors or warnings from the extension's files
 

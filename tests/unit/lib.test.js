@@ -121,7 +121,7 @@ test('highlightCss turns glyphs dark in light regions of glass panels, with shad
     assert.match(Lib.highlightCss('s', { ...OPTIONS, shadow: 0 }), /text-shadow: none;/);
 });
 
-test('isGlyphIcon takes symbolic icons and leaves colour icons alone', () => {
+test('isGlyphIcon takes symbolic icons and leaves color icons alone', () => {
     assert.equal(Lib.isGlyphIcon('system-status-icon', 'xsi-printer'), true);
     assert.equal(Lib.isGlyphIcon(null, 'blueman-tray-symbolic'), true);
     assert.equal(Lib.isGlyphIcon(null, '. GThemedIcon xsi-battery-level-70-charging-symbolic xsi-battery'), true);

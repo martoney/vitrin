@@ -28,12 +28,12 @@ def stripes(path, w, h):
     i = 0
     while offset < length / 2:
         width = widths[i % len(widths)] * SS
-        colour = hexc(palette[i % len(palette)])
+        color = hexc(palette[i % len(palette)])
         a, b = offset, offset + width
         poly = []
         for o, sign in ((a, -1), (a, 1), (b, 1), (b, -1)):
             poly.append((cx + n[0] * o + d[0] * length * sign, cy + n[1] * o + d[1] * length * sign))
-        draw.polygon(poly, fill=colour)
+        draw.polygon(poly, fill=color)
         pin = 8 * SS
         poly = []
         for o, sign in ((b, -1), (b, 1), (b + pin, 1), (b + pin, -1)):
@@ -53,9 +53,9 @@ def synthwave(path, w, h):
     for y in range(horizon):
         t = y / horizon
         a, b, u = (top, mid, t / 0.6) if t < 0.6 else (mid, low, (t - 0.6) / 0.4)
-        colour = tuple(int(a[k] + (b[k] - a[k]) * u) for k in range(3))
+        color = tuple(int(a[k] + (b[k] - a[k]) * u) for k in range(3))
         for x in range(W):
-            px[x, y] = colour
+            px[x, y] = color
     sun = Image.new('RGB', (W, H), (0, 0, 0))
     sdraw = ImageDraw.Draw(sun)
     r = int(H * 0.27)
@@ -63,9 +63,9 @@ def synthwave(path, w, h):
     for y in range(scy - r, scy + r):
         t = (y - (scy - r)) / (2 * r)
         c1, c2 = hexc('#ffe66d'), hexc('#ff3d81')
-        colour = tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3))
+        color = tuple(int(c1[k] + (c2[k] - c1[k]) * t) for k in range(3))
         half = math.sqrt(max(r * r - (y - scy) ** 2, 0))
-        sdraw.line([(scx - half, y), (scx + half, y)], fill=colour)
+        sdraw.line([(scx - half, y), (scx + half, y)], fill=color)
     mask = Image.new('L', (W, H), 0)
     mdraw = ImageDraw.Draw(mask)
     mdraw.rectangle([0, scy - r, W, horizon], fill=255)
