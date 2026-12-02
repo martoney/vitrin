@@ -84,7 +84,7 @@ Every user-visible change adds a line under `## Unreleased` in [CHANGELOG.md](CH
 
 Vitrin is published through [Cinnamon Spices](https://cinnamon-spices.linuxmint.com). Code changes go to this repository, not to the Spices repository. Translations are welcome in either place; ones made in the Spices repository are brought back here on every release.
 
-A version exists once Spices has merged it, so a release has two steps. Both run from a clean `main`, with a clean checkout of the maintainer's fork of `cinnamon-spices-extensions`.
+A version exists once Spices has merged it, so a release has two steps. Until the merge, this repository has no tag, GitHub release or version bump for it, however long the review takes. Both run from a clean `main`, with a clean checkout of the maintainer's fork of `cinnamon-spices-extensions`.
 
 **1. Submit.**
 
@@ -92,7 +92,7 @@ A version exists once Spices has merged it, so a release has two steps. Both run
 make submit VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
 ```
 
-This copies new translations from the Spices checkout into `src/po/` and runs `make test`. It then commits the spice, with version 1.2.0 in its `metadata.json` and the `Unreleased` notes, on the branch `vitrin-1.2.0` in the Spices checkout. Nothing else changes in this repository. Push the branch to the fork and open the pull request to `linuxmint/cinnamon-spices-extensions`. For review changes, run `make submit` again: it adds a commit to the same branch, and the pull request updates. `BRANCH=name` picks a different branch.
+This copies new translations from the Spices checkout into `src/po/` and runs `make test`. It then commits the spice, with version 1.2.0 in its `metadata.json` and the `Unreleased` notes, on the branch `vitrin-1.2.0` in the Spices checkout. Nothing else changes in this repository: `src/metadata.json` keeps the last released version, and nothing is tagged or published. Push the branch to the fork and open the pull request to `linuxmint/cinnamon-spices-extensions`. For review changes, run `make submit` again: it adds a commit to the same branch, and the pull request updates. `BRANCH=name` picks a different branch.
 
 **2. Release, after Spices has merged the pull request.**
 
