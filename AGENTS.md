@@ -1,6 +1,6 @@
 # Vitrin agent guide
 
-Vitrin is a Cinnamon 6.6 extension that restyles panels, pop-up menus and window previews as floating, rounded glass ("Molten Quartz"). It ships through Cinnamon Spices. This file holds the rules every change follows; [CONTRIBUTING.md](CONTRIBUTING.md) covers issues and pull requests, and [tests/README.md](tests/README.md) the test suites.
+Vitrin is a Cinnamon 6.6 and 6.8 extension that restyles panels, pop-up menus and window previews as floating, rounded glass ("Molten Quartz"). It ships through Cinnamon Spices. This file holds the rules every change follows; [CONTRIBUTING.md](CONTRIBUTING.md) covers issues and pull requests, and [tests/README.md](tests/README.md) the test suites.
 
 ## Layout
 
@@ -25,7 +25,13 @@ A new setting, a changed default, a different look, wording in the settings wind
 ## Always-on rules
 
 **Cinnamon and Spices**
-- Target Cinnamon 6.6 and the GJS (SpiderMonkey) it ships. Where newer Cinnamon changed an API, detect what exists at runtime.
+- Support Cinnamon 6.6 and 6.8 from the one code folder, `src/6.6/`. Where 6.8 changed an API, detect what exists at runtime, never the version number. What 6.8 changed for Vitrin:
+  - A panel is an `St.Widget` (`panel.actor === panel`) that lays out its three boxes in its own `vfunc_allocate`: it has no `allocate` signal, ignores padding, and never sizes other children. Vitrin sizes its layer on `notify::allocation` and insets the boxes with inline CSS margins, since St reapplies theme margins on every restyle.
+  - `panel.height` is a deprecated getter that returns the zone size. Read panel sizes with `get_width()` and `get_height()`; the zone size is `heightForZones`.
+  - `Clutter.Actor.allocate()` takes no flags; pass them only where Cinnamon gave some.
+  - `PopupMenu.getPanel()` returns the panel instead of its actor.
+  - Wallpapers live in a background group inside the window group, from `global.get_background_actors()`.
+  - Settings reach disk after a short delay, and `updateSetting` payloads are parsed as JSON.
 - Modules share code through top-level `var` and `function` declarations, never `module.exports`. `extension.js` loads them with `getCurrentExtension().imports` where Cinnamon has it, and `require()` otherwise.
 - No synchronous I/O: no file, network, subprocess or D-Bus calls that block. Use async Gio calls.
 - Never write to the extension's install directory. Runtime files go to `GLib.get_user_runtime_dir()`.
@@ -60,6 +66,7 @@ A new setting, a changed default, a different look, wording in the settings wind
 ```sh
 make unit          # lib.js
 make validate      # Spices structure
-make integration   # every scenario, about seven minutes
-make test          # all three
+make integration   # every scenario on this machine's Cinnamon, about seven minutes
+make integration-6.8  # every scenario on Cinnamon 6.8, in Docker
+make test          # all of the above
 ```

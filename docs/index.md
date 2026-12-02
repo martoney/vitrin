@@ -27,7 +27,7 @@ Almost every part of the look can be tuned or turned off, and the glass can be s
 
 ## Requirements
 
-Cinnamon 6.6.
+Cinnamon 6.6 or 6.8.
 
 ## Install
 

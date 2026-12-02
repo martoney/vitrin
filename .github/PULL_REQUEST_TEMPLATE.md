@@ -12,7 +12,7 @@ Fixes #
 
 ## Live run
 
-<!-- After `make install` on a real Cinnamon 6.6 desktop: theme, panel layout, scaling, what you did and what you saw. -->
+<!-- After `make install` on a real Cinnamon 6.6 or 6.8 desktop: theme, panel layout, scaling, what you did and what you saw. -->
 
 ## Visual evidence
 

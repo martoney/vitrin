@@ -21,7 +21,8 @@ Molten Quartz bends whatever is behind it, so it looks different over every back
 make install       # install like a Spice (copy into ~/.local/share/cinnamon/extensions) and reload it
 make unit          # unit tests (Node 18+)
 make validate      # the official validate-spice script
-make integration   # virtual desktop tests
+make integration   # virtual desktop tests on this machine's Cinnamon
+make integration-6.8  # the same tests on Cinnamon 6.8, in a container (needs Docker)
 make test          # all of the above except install
 make screenshot    # render spice/screenshot.png and docs/screenshot-{menu,neon}.png on a virtual desktop, with default settings
 ```

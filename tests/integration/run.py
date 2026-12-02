@@ -19,13 +19,14 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 UUID = 'vitrin'
 FILES = ROOT / 'src'
-OUT = HERE / 'out'
+OUT = Path(os.environ.get('VITRIN_OUT') or HERE / 'out')
 HIDE_DELAY = 1000
 
 DEFAULTS = dict(res=(1920, 1080), scale=1, height=40, panels={1: 'bottom'}, autohide='false',
@@ -62,7 +63,7 @@ global.__vtProto = [imports.ui.popupMenu.PopupMenu.prototype.open, imports.ui.po
 global.__vt = {
     mod() {
         const ext = imports.ui.extension.getExtension('%(uuid)s');
-        return ext ? imports.misc.fileUtils.getModuleByIndex(ext.moduleIndex) : null;
+        return ext ? ext.module ?? imports.misc.fileUtils.getModuleByIndex(ext.moduleIndex) : null;
     },
     list() {
         return Main.panelManager.panels.filter(p => p && !p._destroyed);
@@ -85,9 +86,9 @@ global.__vt = {
             const s = m && m.panels.get(p);
             const out = {
                 id: p.panelId, position: p.panelPosition, vertical: p.is_vertical,
-                x: p.actor.x, y: p.actor.y, width: p.actor.width, height: p.actor.height,
-                thickness: p.is_vertical ? p.actor.width : p.actor.height,
-                content: p.height, style: p.actor.get_style(), children: p.actor.get_n_children(),
+                x: p.actor.x, y: p.actor.y, width: p.actor.get_width(), height: p.actor.get_height(),
+                thickness: p.is_vertical ? p.actor.get_width() : p.actor.get_height(),
+                content: p.heightForZones ?? p.height, style: p.actor.get_style(), children: p.actor.get_n_children(),
                 classes: p.actor.get_style_class_name(),
                 hidden: p._hidden, scale: global.ui_scale,
                 monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
@@ -351,6 +352,11 @@ global.__vt = {
         const out = this.menuGlass();
         m.close(false);
         return out;
+    },
+    settingsData() {
+        const data = imports.ui.main.settingsManager.uuids['vitrin']['vitrin'].settingsData;
+        return Object.fromEntries(Object.entries(data).filter(([key, item]) => item && typeof item === 'object')
+            .map(([key, item]) => [key, { value: item.value, default: item.default }]));
     },
     protoRestored() {
         const P = imports.ui.popupMenu.PopupMenu.prototype;
@@ -715,7 +721,14 @@ def dist(a, b):
 def write_settings(cin, home, values):
     """Change settings the way the settings window does: rewrite the file, then notify Cinnamon."""
     path = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
-    data = json.loads(path.read_text())
+    for _ in range(50):
+        try:
+            data = json.loads(path.read_text())
+            break
+        except ValueError:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError(f'{path} never held valid JSON')
     for key, value in values.items():
         data[key]['value'] = value
     path.write_text(json.dumps(data, indent=4))
@@ -925,13 +938,15 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
         time.sleep(0.3)
         classes = st['classes'].split()
         m = st['monitor']
-        x, y, w, h = round(st['x']), round(st['y']), round(st['width']), round(st['height'])
-        inset = (gap, side) if p['vertical'] else (side, gap)
-        inside = x >= m['x'] + inset[0] - 1 and x + w <= m['x'] + m['width'] - inset[0] + 1 \
-            and y >= m['y'] + inset[1] - 1 and y + h <= m['y'] + m['height'] - inset[1] + 1
+        inside = True
+        if st['sourceVisible']:
+            x, y, w, h = round(st['x']), round(st['y']), round(st['width']), round(st['height'])
+            inset = (gap, side) if p['vertical'] else (side, gap)
+            inside = x >= m['x'] + inset[0] - 1 and x + w <= m['x'] + m['width'] - inset[0] + 1 \
+                and y >= m['y'] + inset[1] - 1 and y + h <= m['y'] + m['height'] - inset[1] + 1
         ok = st['open'] and 'vitrin-menu' in classes and ('vitrin-menu-glass' in classes) == glass \
             and st['effects'] == (3 if glass else 0) and st['radius'] == radius * scale \
-            and (opened or st)['translation'] == [0, 0] and not (opened or st)['clipped'] and (inside or not st['sourceVisible'])
+            and (opened or st)['translation'] == [0, 0] and not (opened or st)['clipped'] and inside
         big = [i for i in st['icons'] if i['mapped'] and i['width'] > 24 * scale]
         ok = ok and not big and st['rowRadius'] in (None, (radius - math.ceil(radius / 2)) * scale)
         if glass and name == 'calendar@cinnamon.org':
@@ -1283,7 +1298,7 @@ def run_scenario(name, tmp):
         except TimeoutError:
             pass
         restored_panels = cin.eval('global.__vt.panels()')
-        saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+        saved = cin.eval('global.__vt.settingsData()')
         wrong = {k: v['value'] for k, v in saved.items()
                  if isinstance(v, dict) and 'default' in v and v.get('value') != v['default']}
         checks.check('restore-defaults', [p['thickness'] for p in restored_panels] == expected and not wrong
@@ -1295,17 +1310,17 @@ def run_scenario(name, tmp):
             check_stacking(cin, checks, display, tmp, cin.eval('global.__vt.panels()')[0], env, procs, log)
 
         if sc.get('menu'):
-            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            saved = cin.eval('global.__vt.settingsData()')
             check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
         if sc.get('popups'):
-            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            saved = cin.eval('global.__vt.settingsData()')
             check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
                          name, env, procs, log)
         if sc.get('menu_independent'):
             write_settings(cin, home, {'menu-follow': False})
             cin.wait('global.__vt.mod().config.menuFollow === false', 10)
             time.sleep(0.5)
-            saved = json.loads((home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json').read_text())
+            saved = cin.eval('global.__vt.settingsData()')
             styled = [k[5:] for k in saved if k.startswith('menu-') and k != 'menu-follow']
             uncopied = [k for k in styled if saved[f'menu-{k}']['value'] != saved[k]['value']]
             checks.check('menu-uncouple-copies-panel-style', styled and not uncopied, f'not copied: {uncopied}')
@@ -1370,7 +1385,8 @@ def run_scenario(name, tmp):
             checks.check(f'panel{r["id"]}-disable-restores', not same, json.dumps(same))
         checks.check('no-errors-at-end', not cin.eval('global.__vt.errors()'), str(cin.eval('global.__vt.errors()')))
     except Exception as e:
-        checks.check('harness', False, f'{type(e).__name__}: {e}')
+        where = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__][-1]
+        checks.check('harness', False, f'{type(e).__name__}: {e} (run.py line {where.lineno}: {where.line})')
     finally:
         for proc in reversed(procs):
             proc.terminate()
@@ -1402,6 +1418,7 @@ def session(tmp, argv):
         'XDG_DATA_HOME': str(tmp / 'home' / '.local' / 'share'),
         'XDG_CACHE_HOME': str(tmp / 'home' / '.cache'),
         'XDG_RUNTIME_DIR': str(tmp / 'run'),
+        'XDG_SESSION_TYPE': 'x11',
     }
     subprocess.run(['dbus-run-session', '--', sys.executable, *argv], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

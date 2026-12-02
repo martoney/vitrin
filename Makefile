@@ -2,9 +2,9 @@ UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
 VALIDATOR := https://raw.githubusercontent.com/linuxmint/cinnamon-spices-extensions/master/validate-spice
 
-.PHONY: test unit integration validate install screenshot spice submit release
+.PHONY: test unit integration integration-6.8 validate install screenshot spice submit release
 
-test: unit validate integration
+test: unit validate integration integration-6.8
 
 unit:
 	node --test tests/unit/*.test.js
@@ -12,6 +12,10 @@ unit:
 
 integration:
 	tests/integration/run.py
+
+integration-6.8:
+	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
+	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_OUT=/vitrin/tests/integration/out-6.8 vitrin-cinnamon-6.8 $(SCENARIOS)
 
 validate:
 	scripts/release.py check

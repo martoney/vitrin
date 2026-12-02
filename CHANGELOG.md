@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- Supports Cinnamon 6.8.
+
 ## 1.0.0 - 2026-12-01
 
 First release.

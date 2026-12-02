@@ -60,7 +60,7 @@ A floating panel still reserves its space, so maximized windows stop above it. T
 
 ## Known limits
 
-- Vitrin supports Cinnamon 6.6.
+- Vitrin supports Cinnamon 6.6 and 6.8.
 - Desklets don't show through the glass.
 - Tray icon menus are drawn by the applications themselves, so Vitrin can't style them.
 - Other extensions that restyle pop-up menus, such as blur extensions, may stack their effect on Vitrin's glass. Use only one of them for menus.

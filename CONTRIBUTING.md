@@ -17,7 +17,7 @@ Not sure which one it is? Open a feature request and ask.
 
 ## Getting started
 
-You need Cinnamon 6.6.
+You need Cinnamon 6.6 or 6.8. The tests also run Vitrin on Cinnamon 6.8 in a Docker container, so you can check both versions from either.
 
 ```sh
 git clone https://github.com/martoney/vitrin.git
@@ -32,8 +32,9 @@ make install
 | `make install` | Install and reload on your desktop |
 | `make unit` | Unit tests (Node 18+) |
 | `make validate` | The Spices repository's own `validate-spice` script |
-| `make integration` | Integration tests on isolated virtual desktops |
-| `make test` | All three of the above |
+| `make integration` | Integration tests on isolated virtual desktops, on this machine's Cinnamon |
+| `make integration-6.8` | The same tests on Cinnamon 6.8, in a Docker container |
+| `make test` | All of the above |
 | `make screenshot` | Re-render the README and Spices previews |
 | `make submit` | Send a version to Cinnamon Spices (maintainer only, see *Releases*) |
 | `make release` | Tag and publish a version Spices has merged (maintainer only) |
@@ -59,7 +60,7 @@ tests/               Unit tests, integration tests, preview rendering
 
 ## Before submitting
 
-- `make test` passes: unit tests, validation and every integration scenario.
+- `make test` passes: unit tests, validation and every integration scenario, on Cinnamon 6.6 and 6.8.
 - A fix comes with a check that fails without it. A new integration check is confirmed to fail on the old code.
 - A changed setting updates `src/6.6/settings-schema.json`, the translation template `src/po/vitrin.pot`, the [Settings page](docs/settings.md) and `spice/README.md`.
 - A user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`.
@@ -70,7 +71,7 @@ A pull request is a handoff: the reviewer must be able to understand the intende
 
 - **What and why.** The story of the change in plain words: what was wrong as a user saw it, what they see now, and why this way. Not a walk through the diff.
 - **Validation.** The exact commands you ran and their results. A command name without a result is not evidence.
-- **Live run.** Vitrin runs inside Cinnamon, so tests are not enough: install your branch with `make install` on a real Cinnamon 6.6 desktop and use what you changed. Say which theme, panel layout and scaling you used and what you saw.
+- **Live run.** Vitrin runs inside Cinnamon, so tests are not enough: install your branch with `make install` on a real Cinnamon 6.6 or 6.8 desktop and use what you changed. Say which theme, panel layout and scaling you used and what you saw.
 - **Visual evidence.** A change to the look needs before and after screenshots, and a short recording for animations. Light and dark wallpapers both matter when colors or adaptation change. Attach them to the pull request description; don't commit them.
 - **Measurements.** A claim about performance needs before and after numbers.
 - **Known problems: none.** A pull request is ready when you know of no problem in it. A case you noticed while building is checked and fixed in the same pull request.

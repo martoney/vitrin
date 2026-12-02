@@ -6,14 +6,16 @@ Vitrin has two test suites and one rendering script:
 |---|---|---|
 | Unit tests for the pure helpers in `src/6.6/lib.js` and the release script's changelog handling | `tests/unit/lib.test.js`, `tests/unit/test_release.py` | `make unit` |
 | Integration tests on isolated virtual desktops | `tests/integration/run.py` | `make integration` |
+| The same integration tests on Cinnamon 6.8, in a container | `tests/integration/cinnamon-6.8/` | `make integration-6.8` |
 | README and Spices previews | `tests/integration/preview.py` | `make screenshot` |
 
-`make test` runs the unit tests, the official `validate-spice` script and the integration tests.
+`make test` runs the unit tests, the official `validate-spice` script and the integration tests on both supported Cinnamon versions: this machine's (6.6) and 6.8 in a container.
 
 ## Requirements
 
 - Node 18 or newer, for the unit tests.
 - Cinnamon 6.6, `xserver-xorg-video-dummy`, `dbus-run-session`, `python3-gi`, `python3-pil` and ImageMagick's `import`, for the integration tests and previews.
+- Docker, for the Cinnamon 6.8 tests. Nothing else is installed on the machine.
 
 ## Unit tests
 
@@ -141,6 +143,17 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 ### Adding a check
 
 Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it with `cin.eval(...)`, and record the result with `checks.check(name, ok, detail)`. Put the detail you'd need to debug a failure into the detail string. A check should fail on the old behavior. Confirm that by running it once against a copy of `src/` without the fix: point `FILES` at the copy in a scratch copy of `run.py`.
+
+## Cinnamon 6.8
+
+`make integration-6.8` runs the same scenarios and checks against Cinnamon 6.8, inside a Docker container, so the machine itself can stay on 6.6.
+
+- `tests/integration/cinnamon-6.8/Dockerfile` builds the image from the official `linuxmintd/mint27-amd64` image, which already uses Linux Mint's `adrien` repository, where Cinnamon 6.8 ships. It adds Cinnamon, `mint-artwork` (so the defaults match a Mint desktop, including the Mint-Y-Dark-Aqua theme), the Mint themes and icons, Xorg with the dummy driver, and the Python and ImageMagick tools the harness uses. The first build downloads about 3 GB.
+- `entrypoint.sh` starts a private system D-Bus, which Cinnamon 6.8 needs at startup, then runs `run.py` as an unprivileged user with the repository mounted at `/vitrin`.
+- Screenshots go to `tests/integration/out-6.8/`, set through the `VITRIN_OUT` variable, so they don't overwrite the 6.6 ones.
+- `make integration-6.8 SCENARIOS="1080p-glass 1080p-white"` runs some scenarios.
+
+The harness works on both versions: it reaches the extension's module through `extension.module` where `getModuleByIndex()` no longer exists, reads panel sizes with `get_width()` and `get_height()`, reads settings from Cinnamon's memory because 6.8 saves them to disk with a delay, and sets `XDG_SESSION_TYPE=x11`, which 6.8's window manager requires.
 
 ## Previews
 
