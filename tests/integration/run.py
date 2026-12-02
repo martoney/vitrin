@@ -1031,6 +1031,7 @@ def boot(sc, tmp, procs):
 
     cin = Cinnamon()
     cin.wait('imports.ui.appletManager.appletsLoaded === true', 60)
+    cin.wait('imports.ui.main.runState === imports.ui.main.RunState.RUNNING', 20)
     procs.append(subprocess.Popen([sys.executable, '-c', WALLPAPER_PY, str(tmp / 'wall.png')], env=env, stdout=log, stderr=log))
     cin.wait('global.bottom_window_group.get_n_children() > 0', 20)
     time.sleep(2)
@@ -1419,6 +1420,8 @@ def session(tmp, argv):
         'XDG_CACHE_HOME': str(tmp / 'home' / '.cache'),
         'XDG_RUNTIME_DIR': str(tmp / 'run'),
         'XDG_SESSION_TYPE': 'x11',
+        'CINNAMON_2D': '1',
+        'VITRIN_OUT': str(OUT),
     }
     subprocess.run(['dbus-run-session', '--', sys.executable, *argv], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

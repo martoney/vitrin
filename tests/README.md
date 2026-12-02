@@ -148,12 +148,12 @@ Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it wi
 
 `make integration-6.8` runs the same scenarios and checks against Cinnamon 6.8, inside a Docker container, so the machine itself can stay on 6.6.
 
-- `tests/integration/cinnamon-6.8/Dockerfile` builds the image from the official `linuxmintd/mint27-amd64` image, which already uses Linux Mint's `adrien` repository, where Cinnamon 6.8 ships. It adds Cinnamon, `mint-artwork` (so the defaults match a Mint desktop, including the Mint-Y-Dark-Aqua theme), the Mint themes and icons, Xorg with the dummy driver, and the Python and ImageMagick tools the harness uses. The first build downloads about 3 GB.
+- `tests/integration/cinnamon-6.8/Dockerfile` builds the image from the official `linuxmintd/mint27-amd64` image, which already uses Linux Mint's `adrien` repository, where Cinnamon 6.8 ships. It adds Cinnamon, `mint-artwork` (so the defaults match a Mint desktop, including the Mint-Y-Dark-Aqua theme), the Mint themes and icons, Xorg with the dummy driver, and the Python and ImageMagick tools the harness uses. It also adds stand-in Firefox and Terminal launchers and pins them like Cinnamon 6.6 does, so the panels in both screenshot sets hold the same buttons. The first build downloads about 3 GB.
 - `entrypoint.sh` starts a private system D-Bus, which Cinnamon 6.8 needs at startup, then runs `run.py` as an unprivileged user with the repository mounted at `/vitrin`.
 - Screenshots go to `tests/integration/out-6.8/`, set through the `VITRIN_OUT` variable, so they don't overwrite the 6.6 ones.
 - `make integration-6.8 SCENARIOS="1080p-glass 1080p-white"` runs some scenarios.
 
-The harness works on both versions: it reaches the extension's module through `extension.module` where `getModuleByIndex()` no longer exists, reads panel sizes with `get_width()` and `get_height()`, reads settings from Cinnamon's memory because 6.8 saves them to disk with a delay, and sets `XDG_SESSION_TYPE=x11`, which 6.8's window manager requires.
+The harness works on both versions: it reaches the extension's module through `extension.module` where `getModuleByIndex()` no longer exists, reads panel sizes with `get_width()` and `get_height()`, reads settings from Cinnamon's memory because 6.8 saves them to disk with a delay, and sets `XDG_SESSION_TYPE=x11`, which 6.8's window manager requires. It enables Vitrin only once Cinnamon's run state is `RUNNING`: until then 6.8 covers the screen with a black startup shroud, and on a machine without the background daemon, such as the container, that lasts four seconds. `CINNAMON_2D=1` keeps 6.8 from showing its software-rendering notification over the screenshots; 6.6 ignores it.
 
 ## Previews
 

@@ -4,11 +4,7 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
-- Supports Cinnamon 6.8.
-
-## 1.0.0 - 2026-12-01
-
-First release.
+First release, for Cinnamon 6.6 and 6.8.
 
 - Panels float as rounded bars, with a configurable gap to the screen edge, side margins, inner padding and corner radius. Icons keep their size.
 - Molten Quartz background: the content behind the glass shows through blurred, with edge refraction, color fringing, a rim highlight, frost that whitens or darkens, vibrancy and a soft shadow. Each part can be tuned or turned off, or the glass replaced by the theme's own colors.
