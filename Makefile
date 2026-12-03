@@ -1,6 +1,5 @@
 UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
-VALIDATOR := https://raw.githubusercontent.com/linuxmint/cinnamon-spices-extensions/master/validate-spice
 
 .PHONY: test unit integration integration-6.8 integration-deb validate install deb screenshot spice submit release
 
@@ -26,8 +25,7 @@ integration-deb:
 
 validate:
 	scripts/release.py check
-	tmp="$$(mktemp -d)" && $(MAKE) -s spice SPICES="$$tmp" && curl -fsSL -o "$$tmp/validate-spice" $(VALIDATOR) \
-		&& (cd "$$tmp" && python3 validate-spice $(UUID)); status=$$?; rm -rf "$$tmp"; exit $$status
+	scripts/spices-check.sh
 
 spice:
 	test -n "$(SPICES)" || { echo "usage: make spice SPICES=path/to/cinnamon-spices-extensions"; exit 1; }
@@ -59,5 +57,5 @@ submit:
 	scripts/release.py submit "$(VERSION)" --spices "$(SPICES)" $(if $(BRANCH),--branch "$(BRANCH)")
 
 release:
-	test -n "$(VERSION)" -a -n "$(SPICES)" || { echo "usage: make release VERSION=x.y.z SPICES=path/to/cinnamon-spices-extensions"; exit 1; }
-	scripts/release.py release "$(VERSION)" --spices "$(SPICES)"
+	test -n "$(VERSION)" || { echo "usage: GITHUB_TOKEN=... make release VERSION=x.y.z"; exit 1; }
+	scripts/release.py release "$(VERSION)"

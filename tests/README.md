@@ -10,7 +10,7 @@ Vitrin has two test suites and one rendering script:
 | The `.deb`, installed with apt from a signed repository in the 6.8 container | `tests/integration/cinnamon-6.8/package-test.sh` | `make integration-deb` |
 | README and Spices previews | `tests/integration/preview.py` | `make screenshot` |
 
-`make test` runs the unit tests, the official `validate-spice` script and the integration tests on both supported Cinnamon versions: this machine's (6.6) and 6.8 in a container, plus the package test.
+`make test` runs the unit tests, the Spices repository's checks (`validate-spice` and its pattern checker, see `scripts/spices-check.sh`) and the integration tests on both supported Cinnamon versions: this machine's (6.6) and 6.8 in a container, plus the package test.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ Vitrin has two test suites and one rendering script:
 
 `tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/6.6/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the panel/pop-up style resolution.
 
-`tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, compares versions, and compares a merged spice with the local build while ignoring translations.
+`tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, and compares versions.
 
 ## Integration tests
 

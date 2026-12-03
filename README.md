@@ -20,7 +20,7 @@ Molten Quartz bends whatever is behind it, so it looks different over every back
 ```sh
 make install       # install like a Spice (copy into ~/.local/share/cinnamon/extensions) and reload it
 make unit          # unit tests (Node 18+)
-make validate      # the official validate-spice script
+make validate      # the Spices repository's checks: validate-spice and its pattern checker
 make integration   # virtual desktop tests on this machine's Cinnamon
 make integration-6.8  # the same tests on Cinnamon 6.8, in a container (needs Docker)
 make integration-deb  # install the .deb with apt in the 6.8 container and test that copy

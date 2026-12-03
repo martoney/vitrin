@@ -1,6 +1,6 @@
 # Vitrin agent guide
 
-Vitrin is a Cinnamon 6.6 and 6.8 extension that restyles panels, pop-up menus and window previews as floating, rounded glass ("Molten Quartz"). It ships through Cinnamon Spices. This file holds the rules every change follows; [CONTRIBUTING.md](CONTRIBUTING.md) covers issues and pull requests, and [tests/README.md](tests/README.md) the test suites.
+Vitrin is a Cinnamon 6.6 and 6.8 extension that restyles panels, pop-up menus and window previews as floating, rounded glass ("Molten Quartz"). It ships as GitHub releases and an APT package, and stays ready for Cinnamon Spices. This file holds the rules every change follows; [CONTRIBUTING.md](CONTRIBUTING.md) covers issues and pull requests, and [tests/README.md](tests/README.md) the test suites.
 
 ## Layout
 
@@ -8,7 +8,7 @@ Vitrin is a Cinnamon 6.6 and 6.8 extension that restyles panels, pop-up menus an
 - `spice/` holds the Spices page files. `make spice SPICES=<checkout>` assembles the spice into a cinnamon-spices-extensions checkout.
 - `docs/` is the user guide, published with GitHub Pages; `docs/settings.md` documents every setting.
 - `tests/unit/`, `tests/integration/` (virtual desktops and preview rendering).
-- `scripts/release.py` submits a version to Spices and releases it once merged; `CHANGELOG.md` holds the notes.
+- `scripts/release.py` releases a version and can submit one to Spices; `CHANGELOG.md` holds the notes. `scripts/spices-check.sh` runs the Spices repository's checks.
 - `scripts/deb.sh` builds the `.deb`, which installs the extension into `/usr/share/cinnamon/extensions/vitrin`. `scripts/apt.py` builds the signed APT repository, and `.github/workflows/pages.yml` publishes it with `docs/` on GitHub Pages.
 
 ## Working a change
@@ -33,6 +33,7 @@ A new setting, a changed default, a different look, wording in the settings wind
   - `PopupMenu.getPanel()` returns the panel instead of its actor.
   - Wallpapers live in a background group inside the window group, from `global.get_background_actors()`.
   - Settings reach disk after a short delay, and `updateSetting` payloads are parsed as JSON.
+- Keep the code acceptable to Cinnamon Spices: `make validate` runs Spices' `validate-spice` and its pattern checker for every supported Cinnamon version. The only findings allowed are `require_usage` and `global_background_actor` on 6.8, from the fallbacks 6.6 needs; anything new fails.
 - Modules share code through top-level `var` and `function` declarations, never `module.exports`. `extension.js` loads them with `getCurrentExtension().imports` where Cinnamon has it, and `require()` otherwise.
 - No synchronous I/O: no file, network, subprocess or D-Bus calls that block. Use async Gio calls.
 - Never write to the extension's install directory. Runtime files go to `GLib.get_user_runtime_dir()`.
@@ -53,7 +54,7 @@ A new setting, a changed default, a different look, wording in the settings wind
 - The glass is called Molten Quartz. Never use "Liquid Glass" or other Apple naming.
 - A changed setting updates `src/6.6/settings-schema.json`, `src/po/vitrin.pot` (regenerate it with the Spices repository's `cinnamon-spices-makepot`), `docs/settings.md` and `spice/README.md`.
 - A user-visible change adds a line under `## Unreleased` in `CHANGELOG.md`, written for users.
-- Never edit the version in `src/metadata.json` or a version heading in `CHANGELOG.md` by hand. `make submit` sends a version to Spices; after Spices merges it, `make release` changes both, tags and publishes. `make validate` fails when they disagree.
+- Never edit the version in `src/metadata.json` or a version heading in `CHANGELOG.md` by hand. `make release` changes both, tags, packages and publishes. `make validate` fails when they disagree.
 
 **Tests and environment**
 - Integration tests run on private X servers. Don't leave test Xorg processes running.
@@ -66,7 +67,7 @@ A new setting, a changed default, a different look, wording in the settings wind
 
 ```sh
 make unit          # lib.js
-make validate      # Spices structure
+make validate      # the Spices repository's checks
 make integration   # every scenario on this machine's Cinnamon, about seven minutes
 make integration-6.8  # every scenario on Cinnamon 6.8, in Docker
 make integration-deb  # the .deb installed with apt, in Docker

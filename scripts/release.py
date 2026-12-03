@@ -1,31 +1,28 @@
 #!/usr/bin/env python3
-"""Submit Vitrin to Cinnamon Spices, and release it once Spices has merged it.
+"""Release Vitrin, or submit it to Cinnamon Spices.
 
     scripts/release.py check                          metadata.json matches the newest version in CHANGELOG.md
-    scripts/release.py submit VERSION --spices DIR    commit the spice as VERSION on the Spices pull request branch
-    scripts/release.py release VERSION --spices DIR   after Spices merged VERSION: bump, tag, push, publish, package
+    scripts/release.py release VERSION                bump, tag, package, push and publish VERSION
+    scripts/release.py submit VERSION --spices DIR    commit the spice as VERSION on a Spices pull request branch
+
+release runs `make test`, moves the Unreleased notes under the version, updates metadata.json,
+commits, tags, builds the .deb, pushes, publishes the GitHub release with the .deb attached, and
+runs the Pages workflow, which adds the .deb to the APT repository (GITHUB_TOKEN must be set).
+--dry-run skips the push, the GitHub release and the APT repository.
 
 submit pulls translations from the Spices checkout, runs `make test`, and commits the spice, with
 VERSION in its metadata.json and the Unreleased notes, on the branch vitrin-VERSION (or --branch).
 Run it again to add review changes to the same branch. It changes nothing in this repository
 except translations.
-
-release refuses unless the vitrin folder merged in the Spices repository is exactly the spice
-built from this checkout as VERSION. It then moves the Unreleased notes under the version, updates
-metadata.json, commits, tags, builds the .deb, pushes, publishes the GitHub release with the .deb
-attached, and runs the Pages workflow, which adds the .deb to the APT repository (GITHUB_TOKEN must
-be set). --dry-run skips the push, the GitHub release and the APT repository.
 """
 import argparse
 import datetime
-import filecmp
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -145,16 +142,6 @@ def build_spice(into, version):
     write_version(into / UUID / 'files' / UUID / 'metadata.json', version)
 
 
-def differences(merged, built, prefix=''):
-    compared = filecmp.dircmp(merged, built)
-    found = [f'only in Spices: {prefix}{name}' for name in compared.left_only]
-    found += [f'only here: {prefix}{name}' for name in compared.right_only]
-    found += [f'differs: {prefix}{name}' for name in compared.diff_files + compared.funny_files]
-    for name in compared.common_dirs:
-        found += differences(Path(merged) / name, Path(built) / name, f'{prefix}{name}/')
-    return [line for line in found if not re.search(r'files/[^/]+/po/[^/]+\.po$', line)]
-
-
 def submit(version, spices, branch, tests):
     notes = require_release_state(version)
     require_clean_spices(spices)
@@ -182,35 +169,18 @@ def submit(version, spices, branch, tests):
     print(f'Spices: committed "{title}" on {branch} in {spices}. Push it with: git -C {spices} push -u origin {branch}')
 
 
-def release(version, spices, dry_run, tests):
+def release(version, dry_run, tests):
     notes = require_release_state(version)
-    require_clean_spices(spices)
     if git('tag', '--list', f'v{version}'):
         sys.exit(f'tag v{version} already exists')
     if not dry_run and not os.environ.get('GITHUB_TOKEN'):
         sys.exit('set GITHUB_TOKEN to a token that can create releases in ' + REPO)
-    remote = spices_remote(spices)
-    git('fetch', '-q', remote, 'master', cwd=spices)
-
-    with tempfile.TemporaryDirectory() as tmp:
-        merged, built = Path(tmp) / 'merged', Path(tmp) / 'built'
-        merged.mkdir()
-        archive = subprocess.run(['git', 'archive', f'{remote}/master', UUID], cwd=spices, capture_output=True)
-        if archive.returncode:
-            sys.exit(f'{UUID} is not in {remote}/master yet. Release once Spices has merged it.')
-        subprocess.run(['tar', '-x', '-C', merged], input=archive.stdout, check=True)
-        build_spice(built, version)
-        found = differences(merged / UUID, built / UUID)
-        if found:
-            sys.exit(f'the {UUID} merged in {remote}/master is not this checkout as {version}:\n  ' + '\n  '.join(found))
-        pull_translations(merged / UUID / 'files' / UUID / 'po')
-
     if tests:
         subprocess.run(['make', 'test'], cwd=ROOT, check=True)
     changelog, _ = cut_release(CHANGELOG.read_text(), version, datetime.date.today().isoformat())
     write_version(METADATA, version)
     CHANGELOG.write_text(changelog)
-    git('add', 'src/metadata.json', 'CHANGELOG.md', 'src/po')
+    git('add', 'src/metadata.json', 'CHANGELOG.md')
     git('commit', '-q', '-m', f'Release {version}', '-m', notes)
     git('tag', '-a', f'v{version}', '-m', f'Vitrin {version}\n\n{notes}')
     print(f'committed and tagged v{version}')
@@ -239,12 +209,13 @@ def main():
     args = parser.parse_args()
     if args.action == 'check':
         return check()
-    if not args.version or not args.spices:
-        parser.error(f'{args.action} needs a version and --spices')
-    if args.action == 'submit':
-        submit(args.version, args.spices.resolve(), args.branch, not args.skip_tests)
-    else:
-        release(args.version, args.spices.resolve(), args.dry_run, not args.skip_tests)
+    if not args.version:
+        parser.error(f'{args.action} needs a version')
+    if args.action == 'release':
+        return release(args.version, args.dry_run, not args.skip_tests)
+    if not args.spices:
+        parser.error('submit needs --spices')
+    submit(args.version, args.spices.resolve(), args.branch, not args.skip_tests)
 
 
 if __name__ == '__main__':

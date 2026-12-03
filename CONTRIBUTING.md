@@ -31,15 +31,15 @@ make install
 |---|---|
 | `make install` | Install and reload on your desktop |
 | `make unit` | Unit tests (Node 18+) |
-| `make validate` | The Spices repository's own `validate-spice` script |
+| `make validate` | The Spices repository's own checks: `validate-spice` and the pattern checker |
 | `make integration` | Integration tests on isolated virtual desktops, on this machine's Cinnamon |
 | `make integration-6.8` | The same tests on Cinnamon 6.8, in a Docker container |
 | `make integration-deb` | Install the `.deb` with apt in the 6.8 container and test that copy |
 | `make test` | All of the above |
 | `make deb` | Build the package, `build/vitrin_<version>_all.deb` |
 | `make screenshot` | Re-render the README and Spices previews |
-| `make submit` | Send a version to Cinnamon Spices (maintainer only, see *Releases*) |
-| `make release` | Tag and publish a version Spices has merged (maintainer only) |
+| `make release` | Tag, package and publish a version (maintainer only, see *Releases*) |
+| `make submit` | Send a version to Cinnamon Spices (maintainer only) |
 
 The integration tests need `xserver-xorg-video-dummy`, `python3-gi`, `python3-pil` and ImageMagick. They never touch your own desktop. [tests/README.md](tests/README.md) explains how they work and what each scenario checks.
 
@@ -84,27 +84,25 @@ Every user-visible change adds a line under `## Unreleased` in [CHANGELOG.md](CH
 
 ## Releases
 
-Vitrin is published through [Cinnamon Spices](https://cinnamon-spices.linuxmint.com). Code changes go to this repository, not to the Spices repository. Translations are welcome in either place; ones made in the Spices repository are brought back here on every release.
+Vitrin is released from this repository: each version is a git tag, a GitHub release with the `.deb` attached, and a package in the APT repository. It is not in Cinnamon Spices for now, but it stays ready to be: `make validate` runs the Spices repository's own checks on every change, and `make submit` can send a version to Spices again.
 
-A version exists once Spices has merged it, so a release has two steps. Until the merge, this repository has no tag, GitHub release or version bump for it, however long the review takes. Both run from a clean `main`, with a clean checkout of the maintainer's fork of `cinnamon-spices-extensions`.
+**Release.** From a clean `main`, with the version's notes under `Unreleased` in `CHANGELOG.md`:
 
-**1. Submit.**
+```sh
+GITHUB_TOKEN=... make release VERSION=1.2.0
+```
+
+This runs `make test`, moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json`, commits `Release 1.2.0`, tags `v1.2.0`, builds `vitrin_1.2.0_all.deb`, pushes, publishes the GitHub release with the same notes and the `.deb` attached, and runs the Pages workflow. `scripts/release.py release 1.2.0 --dry-run` does everything except pushing, publishing and the workflow. The token needs write access to the repository's contents and actions.
+
+The Pages workflow, `.github/workflows/pages.yml`, publishes the user guide and the APT repository together at `https://martoney.github.io/vitrin/`. It runs on every push to `main` and after a release. `scripts/apt.py` downloads the `.deb` of every published release, indexes them and signs the index with the key in the repository secret `APT_SIGNING_KEY`. Users trust that key once, so losing it means every user has to add a new one: keep the offline backup safe, and never replace the secret with another key without telling users.
+
+**Submitting to Cinnamon Spices**, for a later attempt. With a clean checkout of the maintainer's fork of `cinnamon-spices-extensions`:
 
 ```sh
 make submit VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
 ```
 
-This copies new translations from the Spices checkout into `src/po/` and runs `make test`. It then commits the spice, with version 1.2.0 in its `metadata.json` and the `Unreleased` notes, on the branch `vitrin-1.2.0` in the Spices checkout. Nothing else changes in this repository: `src/metadata.json` keeps the last released version, and nothing is tagged or published. Push the branch to the fork and open the pull request to `linuxmint/cinnamon-spices-extensions`. For review changes, run `make submit` again: it adds a commit to the same branch, and the pull request updates. `BRANCH=name` picks a different branch.
-
-**2. Release, after Spices has merged the pull request.**
-
-```sh
-GITHUB_TOKEN=... make release VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
-```
-
-This fetches the Spices repository and refuses unless its `vitrin` folder is exactly the spice built from this checkout as 1.2.0, apart from translations. It then copies those translations, runs `make test`, moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json`, commits `Release 1.2.0`, tags `v1.2.0`, builds `vitrin_1.2.0_all.deb`, pushes, publishes the GitHub release with the same notes and the `.deb` attached, and runs the Pages workflow. `scripts/release.py release 1.2.0 --spices DIR --dry-run` does everything except pushing, publishing and the workflow. The token needs write access to the repository's contents and actions.
-
-The Pages workflow, `.github/workflows/pages.yml`, publishes the user guide and the APT repository together at `https://martoney.github.io/vitrin/`. It runs on every push to `main` and after a release. `scripts/apt.py` downloads the `.deb` of every published release, indexes them and signs the index with the key in the repository secret `APT_SIGNING_KEY`. Users trust that key once, so losing it means every user has to add a new one: keep the offline backup safe, and never replace the secret with another key without telling users.
+This copies new translations from the Spices checkout into `src/po/` and runs `make test`. It then commits the spice, with version 1.2.0 in its `metadata.json` and the `Unreleased` notes, on the branch `vitrin-1.2.0` in the Spices checkout. Nothing else changes in this repository. Push the branch to the fork and open the pull request to `linuxmint/cinnamon-spices-extensions`. For review changes, run `make submit` again: it adds a commit to the same branch, and the pull request updates. `BRANCH=name` picks a different branch.
 
 Never edit the version by hand: `make validate` fails when `src/metadata.json` and `CHANGELOG.md` disagree.
 
