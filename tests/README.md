@@ -4,16 +4,17 @@ Vitrin has two test suites and one rendering script:
 
 | What | Where | Run |
 |---|---|---|
-| Unit tests for the pure helpers in `src/6.6/lib.js` and the release script's changelog handling | `tests/unit/lib.test.js`, `tests/unit/test_release.py` | `make unit` |
+| Unit tests for the pure helpers in `src/6.6/lib.js`, the release script's changelog handling and the `.deb` contents | `tests/unit/lib.test.js`, `tests/unit/test_release.py`, `tests/unit/test_deb.py` | `make unit` |
 | Integration tests on isolated virtual desktops | `tests/integration/run.py` | `make integration` |
 | The same integration tests on Cinnamon 6.8, in a container | `tests/integration/cinnamon-6.8/` | `make integration-6.8` |
+| The `.deb`, installed with apt from a signed repository in the 6.8 container | `tests/integration/cinnamon-6.8/package-test.sh` | `make integration-deb` |
 | README and Spices previews | `tests/integration/preview.py` | `make screenshot` |
 
-`make test` runs the unit tests, the official `validate-spice` script and the integration tests on both supported Cinnamon versions: this machine's (6.6) and 6.8 in a container.
+`make test` runs the unit tests, the official `validate-spice` script and the integration tests on both supported Cinnamon versions: this machine's (6.6) and 6.8 in a container, plus the package test.
 
 ## Requirements
 
-- Node 18 or newer, for the unit tests.
+- Node 18 or newer, for the unit tests, and `dpkg-deb` and `msgfmt` for the package ones.
 - Cinnamon 6.6, `xserver-xorg-video-dummy`, `dbus-run-session`, `python3-gi`, `python3-pil` and ImageMagick's `import`, for the integration tests and previews.
 - Docker, for the Cinnamon 6.8 tests. Nothing else is installed on the machine.
 
@@ -154,6 +155,10 @@ Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it wi
 - `make integration-6.8 SCENARIOS="1080p-glass 1080p-white"` runs some scenarios.
 
 The harness works on both versions: it reaches the extension's module through `extension.module` where `getModuleByIndex()` no longer exists, reads panel sizes with `get_width()` and `get_height()`, reads settings from Cinnamon's memory because 6.8 saves them to disk with a delay, and sets `XDG_SESSION_TYPE=x11`, which 6.8's window manager requires. It enables Vitrin only once Cinnamon's run state is `RUNNING`: until then 6.8 covers the screen with a black startup shroud, and on a machine without the background daemon, such as the container, that lasts four seconds. `CINNAMON_2D=1` keeps 6.8 from showing its software-rendering notification over the screenshots; 6.6 ignores it.
+
+## The package
+
+`make integration-deb` checks the `.deb` the way a user installs it. It builds the package with `scripts/deb.sh`, then, in the Cinnamon 6.8 container, `package-test.sh` signs a repository of it with a throwaway key through `scripts/apt.py` (the same script that publishes the real one), installs `vitrin` from it with `apt`, which verifies the signature, and runs `1080p-glass` on the installed copy. `VITRIN_SYSTEM=1` makes the harness skip its usual link into `~/.local/share/cinnamon/extensions`, and the extra check `loaded-from-package` confirms Cinnamon loaded Vitrin from `/usr/share/cinnamon/extensions/vitrin`. Screenshots go to `tests/integration/out-deb/`.
 
 ## Previews
 

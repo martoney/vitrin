@@ -1005,8 +1005,9 @@ def boot(sc, tmp, procs):
     home = Path(os.environ['HOME'])
     make_wallpaper(tmp / 'wall.png', w, h, sc['wallpaper'])
     ext_dir = home / '.local' / 'share' / 'cinnamon' / 'extensions'
-    ext_dir.mkdir(parents=True)
-    (ext_dir / UUID).symlink_to(FILES)
+    if not os.environ.get('VITRIN_SYSTEM'):
+        ext_dir.mkdir(parents=True)
+        (ext_dir / UUID).symlink_to(FILES)
 
     ids = sorted(sc['panels'])
     gset('org.cinnamon', 'panels-enabled', strv(f'{i}:0:{sc["panels"][i]}' for i in ids))
@@ -1073,6 +1074,9 @@ def run_scenario(name, tmp):
         mon = after[0]['monitor']
         checks.check('resolution', (mon['width'], mon['height']) == (w, h), f'{mon["width"]}x{mon["height"]}')
         checks.check('loaded', len(after) == len(sc['panels']), f'{len(after)} panels')
+        if os.environ.get('VITRIN_SYSTEM'):
+            where = cin.eval(f"imports.ui.extension.getExtension('{UUID}').dir.get_path()")
+            checks.check('loaded-from-package', where.startswith(f'/usr/share/cinnamon/extensions/{UUID}'), where)
         checks.check('no-errors', not cin.eval('global.__vt.errors()'), str(cin.eval('global.__vt.errors()')))
 
         for b, p in zip(before, after):
@@ -1422,6 +1426,7 @@ def session(tmp, argv):
         'XDG_SESSION_TYPE': 'x11',
         'CINNAMON_2D': '1',
         'VITRIN_OUT': str(OUT),
+        'VITRIN_SYSTEM': os.environ.get('VITRIN_SYSTEM', ''),
     }
     subprocess.run(['dbus-run-session', '--', sys.executable, *argv], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

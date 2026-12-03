@@ -9,6 +9,7 @@ Vitrin is a Cinnamon 6.6 and 6.8 extension that restyles panels, pop-up menus an
 - `docs/` is the user guide, published with GitHub Pages; `docs/settings.md` documents every setting.
 - `tests/unit/`, `tests/integration/` (virtual desktops and preview rendering).
 - `scripts/release.py` submits a version to Spices and releases it once merged; `CHANGELOG.md` holds the notes.
+- `scripts/deb.sh` builds the `.deb`, which installs the extension into `/usr/share/cinnamon/extensions/vitrin`. `scripts/apt.py` builds the signed APT repository, and `.github/workflows/pages.yml` publishes it with `docs/` on GitHub Pages.
 
 ## Working a change
 
@@ -68,5 +69,6 @@ make unit          # lib.js
 make validate      # Spices structure
 make integration   # every scenario on this machine's Cinnamon, about seven minutes
 make integration-6.8  # every scenario on Cinnamon 6.8, in Docker
+make integration-deb  # the .deb installed with apt, in Docker
 make test          # all of the above
 ```

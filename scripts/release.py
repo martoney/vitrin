@@ -3,7 +3,7 @@
 
     scripts/release.py check                          metadata.json matches the newest version in CHANGELOG.md
     scripts/release.py submit VERSION --spices DIR    commit the spice as VERSION on the Spices pull request branch
-    scripts/release.py release VERSION --spices DIR   after Spices merged VERSION: bump, tag, push, publish
+    scripts/release.py release VERSION --spices DIR   after Spices merged VERSION: bump, tag, push, publish, package
 
 submit pulls translations from the Spices checkout, runs `make test`, and commits the spice, with
 VERSION in its metadata.json and the Unreleased notes, on the branch vitrin-VERSION (or --branch).
@@ -12,8 +12,9 @@ except translations.
 
 release refuses unless the vitrin folder merged in the Spices repository is exactly the spice
 built from this checkout as VERSION. It then moves the Unreleased notes under the version, updates
-metadata.json, commits, tags, pushes and publishes the GitHub release (GITHUB_TOKEN must be set).
---dry-run skips the push and the GitHub release.
+metadata.json, commits, tags, builds the .deb, pushes, publishes the GitHub release with the .deb
+attached, and runs the Pages workflow, which adds the .deb to the APT repository (GITHUB_TOKEN must
+be set). --dry-run skips the push, the GitHub release and the APT repository.
 """
 import argparse
 import datetime
@@ -75,14 +76,25 @@ def check():
     print(f'version {version} is in sync')
 
 
-def publish(version, notes):
-    request = urllib.request.Request(
-        f'https://api.github.com/repos/{REPO}/releases', method='POST',
-        data=json.dumps({'tag_name': f'v{version}', 'name': f'Vitrin {version}', 'body': notes}).encode(),
-        headers={'Authorization': f'Bearer {os.environ["GITHUB_TOKEN"]}', 'Accept': 'application/vnd.github+json',
-                 'X-GitHub-Api-Version': '2022-11-28'})
+def github(url, data, content_type='application/json'):
+    request = urllib.request.Request(url, method='POST', data=data, headers={
+        'Authorization': f'Bearer {os.environ["GITHUB_TOKEN"]}', 'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': content_type})
     with urllib.request.urlopen(request) as response:
-        return json.load(response)['html_url']
+        body = response.read()
+        return json.loads(body) if body else None
+
+
+def publish(version, notes, deb):
+    release = github(f'https://api.github.com/repos/{REPO}/releases',
+                     json.dumps({'tag_name': f'v{version}', 'name': f'Vitrin {version}', 'body': notes}).encode())
+    github(release['upload_url'].split('{')[0] + f'?name={deb.name}', deb.read_bytes(), 'application/vnd.debian.binary-package')
+    github(f'https://api.github.com/repos/{REPO}/actions/workflows/pages.yml/dispatches', json.dumps({'ref': 'main'}).encode())
+    return release['html_url']
+
+
+def build_deb(into):
+    return Path(subprocess.run([ROOT / 'scripts' / 'deb.sh', into], check=True, capture_output=True, text=True).stdout.strip())
 
 
 def write_version(path, version):
@@ -202,15 +214,18 @@ def release(version, spices, dry_run, tests):
     git('commit', '-q', '-m', f'Release {version}', '-m', notes)
     git('tag', '-a', f'v{version}', '-m', f'Vitrin {version}\n\n{notes}')
     print(f'committed and tagged v{version}')
+    deb = build_deb(ROOT / 'build')
+    print(f'package: {deb}')
     if dry_run:
-        print('dry run: not pushing and not publishing the GitHub release')
+        print('dry run: not pushing, not publishing the GitHub release and not updating the APT repository')
         return
     git('push', 'origin', 'main', f'v{version}')
     try:
-        print(f'GitHub release: {publish(version, notes)}')
+        print(f'GitHub release: {publish(version, notes, deb)}')
+        print('APT repository: the Pages workflow is updating it')
     except urllib.error.URLError as e:
-        print(f'could not publish the GitHub release ({e}). The tag v{version} is pushed: create the release from it '
-              f'on GitHub with the notes of {version} in CHANGELOG.md.', file=sys.stderr)
+        print(f'could not finish the GitHub release ({e}). The tag v{version} is pushed. On GitHub, create the release from it '
+              f'with the notes of {version} in CHANGELOG.md, attach {deb}, and run the Pages workflow.', file=sys.stderr)
 
 
 def main():

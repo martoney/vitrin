@@ -31,13 +31,33 @@ Cinnamon 6.6 or 6.8.
 
 ## Install
 
+Install Vitrin one way only. A copy from Cinnamon Spices or from the source code takes precedence over the apt package.
+
+### From Cinnamon Spices
+
 Vitrin is being prepared for Cinnamon's official add-on catalog, Cinnamon Spices. Once it is published there:
 
 1. Open **System Settings → Extensions** and switch to the **Download** tab.
 2. Search for **Vitrin** and install it.
 3. Switch back to the **Manage** tab and enable Vitrin.
 
-Until then, you can install it from its source code, which needs `git` and `make`:
+### With apt
+
+From its first release, Vitrin is also published as a package for Linux Mint, Ubuntu and Debian. Add its repository once, then install it:
+
+```sh
+sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/vitrin.asc https://martoney.github.io/vitrin/apt/vitrin.asc
+echo "deb [signed-by=/etc/apt/keyrings/vitrin.asc] https://martoney.github.io/vitrin/apt ./" | sudo tee /etc/apt/sources.list.d/vitrin.list
+sudo apt update
+sudo apt install vitrin
+```
+
+Then enable Vitrin in **System Settings → Extensions**. New versions arrive with your other updates; Cinnamon loads one the next time it starts, or when you restart it with **Ctrl+Alt+Esc**.
+
+### From the source code
+
+This needs `git` and `make`:
 
 ```sh
 git clone https://github.com/martoney/vitrin.git

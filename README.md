@@ -23,7 +23,9 @@ make unit          # unit tests (Node 18+)
 make validate      # the official validate-spice script
 make integration   # virtual desktop tests on this machine's Cinnamon
 make integration-6.8  # the same tests on Cinnamon 6.8, in a container (needs Docker)
+make integration-deb  # install the .deb with apt in the 6.8 container and test that copy
 make test          # all of the above except install
+make deb           # build build/vitrin_<version>_all.deb
 make screenshot    # render spice/screenshot.png and docs/screenshot-{menu,neon}.png on a virtual desktop, with default settings
 ```
 

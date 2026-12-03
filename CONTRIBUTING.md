@@ -34,7 +34,9 @@ make install
 | `make validate` | The Spices repository's own `validate-spice` script |
 | `make integration` | Integration tests on isolated virtual desktops, on this machine's Cinnamon |
 | `make integration-6.8` | The same tests on Cinnamon 6.8, in a Docker container |
+| `make integration-deb` | Install the `.deb` with apt in the 6.8 container and test that copy |
 | `make test` | All of the above |
+| `make deb` | Build the package, `build/vitrin_<version>_all.deb` |
 | `make screenshot` | Re-render the README and Spices previews |
 | `make submit` | Send a version to Cinnamon Spices (maintainer only, see *Releases*) |
 | `make release` | Tag and publish a version Spices has merged (maintainer only) |
@@ -100,7 +102,9 @@ This copies new translations from the Spices checkout into `src/po/` and runs `m
 GITHUB_TOKEN=... make release VERSION=1.2.0 SPICES=../cinnamon-spices-extensions
 ```
 
-This fetches the Spices repository and refuses unless its `vitrin` folder is exactly the spice built from this checkout as 1.2.0, apart from translations. It then copies those translations, runs `make test`, moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json`, commits `Release 1.2.0`, tags `v1.2.0`, pushes, and publishes the GitHub release with the same notes. `scripts/release.py release 1.2.0 --spices DIR --dry-run` does everything except pushing and publishing.
+This fetches the Spices repository and refuses unless its `vitrin` folder is exactly the spice built from this checkout as 1.2.0, apart from translations. It then copies those translations, runs `make test`, moves the `Unreleased` notes under `## 1.2.0 - <date>`, sets the version in `src/metadata.json`, commits `Release 1.2.0`, tags `v1.2.0`, builds `vitrin_1.2.0_all.deb`, pushes, publishes the GitHub release with the same notes and the `.deb` attached, and runs the Pages workflow. `scripts/release.py release 1.2.0 --spices DIR --dry-run` does everything except pushing, publishing and the workflow. The token needs write access to the repository's contents and actions.
+
+The Pages workflow, `.github/workflows/pages.yml`, publishes the user guide and the APT repository together at `https://martoney.github.io/vitrin/`. It runs on every push to `main` and after a release. `scripts/apt.py` downloads the `.deb` of every published release, indexes them and signs the index with the key in the repository secret `APT_SIGNING_KEY`. Users trust that key once, so losing it means every user has to add a new one: keep the offline backup safe, and never replace the secret with another key without telling users.
 
 Never edit the version by hand: `make validate` fails when `src/metadata.json` and `CHANGELOG.md` disagree.
 

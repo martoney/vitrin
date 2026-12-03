@@ -2,9 +2,9 @@ UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
 VALIDATOR := https://raw.githubusercontent.com/linuxmint/cinnamon-spices-extensions/master/validate-spice
 
-.PHONY: test unit integration integration-6.8 validate install screenshot spice submit release
+.PHONY: test unit integration integration-6.8 integration-deb validate install deb screenshot spice submit release
 
-test: unit validate integration integration-6.8
+test: unit validate integration integration-6.8 integration-deb
 
 unit:
 	node --test tests/unit/*.test.js
@@ -16,6 +16,13 @@ integration:
 integration-6.8:
 	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
 	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_OUT=/vitrin/tests/integration/out-6.8 vitrin-cinnamon-6.8 $(SCENARIOS)
+
+integration-deb:
+	rm -rf build/deb-test
+	scripts/deb.sh build/deb-test >/dev/null
+	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
+	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_SYSTEM=1 -e VITRIN_OUT=/vitrin/tests/integration/out-deb \
+		--entrypoint tests/integration/cinnamon-6.8/package-test.sh vitrin-cinnamon-6.8 build/deb-test 1080p-glass
 
 validate:
 	scripts/release.py check
@@ -40,6 +47,9 @@ install:
 	tar -C src --exclude=__pycache__ -c . | tar -C "$(EXT_DIR)/$(UUID)" -x
 	gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
 		--method org.Cinnamon.ReloadXlet $(UUID) EXTENSION >/dev/null
+
+deb:
+	scripts/deb.sh build
 
 screenshot:
 	tests/integration/preview.py

@@ -1,3 +1,5 @@
 tests/integration/out/
 tests/integration/out-6.8/
+tests/integration/out-deb/
+build/
 __pycache__/

@@ -14,3 +14,4 @@ First release, for Cinnamon 6.6 and 6.8.
 - Text and symbolic icons can turn dark over bright backdrops, with soft shadows to separate them from busy ones.
 - Clicks around a floating panel still reach the nearest button, so screen corners keep working.
 - An auto-hiding panel can hide as soon as a window covers it.
+- Installs from Cinnamon Spices, or with apt from Vitrin's own package repository on Linux Mint, Ubuntu and Debian.
