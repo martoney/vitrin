@@ -137,6 +137,7 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 **Disable**
 - The panel and every pop-up are restored exactly, and the `PopupMenu.open` prototype is put back.
 - Another extension's later wrapper on `PopupMenu.open` keeps working.
+- With Vitrin enabled again, Cinnamon survives a restart the way Update Manager triggers one (`RestartCinnamon` over D-Bus): the process re-executes instead of crashing, and Vitrin loads again.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

@@ -687,6 +687,11 @@ class Cinnamon:
         self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
                            GLib.Variant('(ssss)', (UUID, UUID, key, json.dumps(value))), None, 0, 10000, None)
 
+    def restart(self):
+        from gi.repository import GLib
+        self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'RestartCinnamon',
+                           GLib.Variant('(b)', (False,)), None, 0, 10000, None)
+
     def activate_callback(self, name):
         from gi.repository import GLib
         self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'activateCallback',
@@ -1389,6 +1394,31 @@ def run_scenario(name, tmp):
             same = {k: (b[k], r[k]) for k in ('thickness', 'content', 'style', 'classes', 'children', 'x', 'y', 'width', 'height') if b[k] != r[k]}
             checks.check(f'panel{r["id"]}-disable-restores', not same, json.dumps(same))
         checks.check('no-errors-at-end', not cin.eval('global.__vt.errors()'), str(cin.eval('global.__vt.errors()')))
+
+        if sc.get('lifecycle'):
+            gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
+            cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
+            time.sleep(1)
+            cinnamon = next(proc for proc in procs if proc.args == ['cinnamon'])
+            cin.eval('global.__vtBeforeRestart = true')
+            cin.restart()
+            end = time.time() + 30
+            while time.time() < end and cinnamon.poll() is None:
+                try:
+                    if cin.eval('global.__vtBeforeRestart === undefined && imports.ui.main.runState === imports.ui.main.RunState.RUNNING'):
+                        break
+                except Exception:
+                    pass
+                time.sleep(0.2)
+            loaded = False
+            if cinnamon.poll() is None:
+                cin.eval(JS_HELPERS)
+                try:
+                    loaded = bool(cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 15))
+                except TimeoutError:
+                    pass
+            checks.check('survives-cinnamon-restart', cinnamon.poll() is None and loaded,
+                         f'cinnamon exit code {cinnamon.returncode}, Vitrin loaded again: {loaded}')
     except Exception as e:
         where = [f for f in traceback.extract_tb(e.__traceback__) if f.filename == __file__][-1]
         checks.check('harness', False, f'{type(e).__name__}: {e} (run.py line {where.lineno}: {where.line})')

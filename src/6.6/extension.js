@@ -93,6 +93,11 @@ function enable() {
         restartTicks();
         soon();
     };
+    on(global.display, 'closing', () => {
+        signals.forEach(([obj, id]) => obj.disconnect(id));
+        signals = [];
+        stopTicks();
+    });
     on(global.display, 'grab-op-begin', () => drag(true));
     on(global.display, 'grab-op-end', () => drag(false));
     on(global.display, 'restacked', () => repopulate());
