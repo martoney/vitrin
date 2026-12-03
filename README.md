@@ -15,6 +15,34 @@ Molten Quartz bends whatever is behind it, so it looks different over every back
 
 ![Vitrin over a neon grid](docs/screenshot-neon.png)
 
+## Installation
+
+Vitrin needs Cinnamon 6.6 or 6.8, on Linux Mint, Ubuntu or Debian.
+
+### With apt
+
+Add Vitrin's package repository once, then install it. New versions then arrive with your other updates:
+
+```sh
+sudo mkdir -p /etc/apt/keyrings
+sudo curl -fsSLo /etc/apt/keyrings/vitrin.asc https://martoney.github.io/vitrin/apt/vitrin.asc
+echo "deb [signed-by=/etc/apt/keyrings/vitrin.asc] https://martoney.github.io/vitrin/apt ./" | sudo tee /etc/apt/sources.list.d/vitrin.list
+sudo apt update
+sudo apt install vitrin
+```
+
+### From the .deb
+
+Download `vitrin_<version>_all.deb` from the [latest release](https://github.com/martoney/vitrin/releases/latest) and install it:
+
+```sh
+sudo apt install ./vitrin_*_all.deb
+```
+
+This way doesn't update itself: install each new release the same way.
+
+After either, enable Vitrin in **System Settings → Extensions**. Cinnamon loads a new version the next time it starts, or when you restart it with **Ctrl+Alt+Esc**.
+
 ## Development
 
 ```sh

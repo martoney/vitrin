@@ -45,6 +45,16 @@ sudo apt install vitrin
 
 Then enable Vitrin in **System Settings → Extensions**. New versions arrive with your other updates; Cinnamon loads one the next time it starts, or when you restart it with **Ctrl+Alt+Esc**.
 
+### From the .deb
+
+Download `vitrin_<version>_all.deb` from the [latest release](https://github.com/martoney/vitrin/releases/latest) and install it:
+
+```sh
+sudo apt install ./vitrin_*_all.deb
+```
+
+Then enable Vitrin in **System Settings → Extensions**. This way doesn't update itself: install each new release the same way.
+
 ### From the source code
 
 This needs `git` and `make`:
