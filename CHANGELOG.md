@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+## 1.0.1 - 2026-12-04
+
 - Fixed Cinnamon crashing while it restarts with Vitrin enabled, for example after Update Manager updates an applet or after Ctrl+Alt+Esc.
 
 ## 1.0.0 - 2026-12-03
