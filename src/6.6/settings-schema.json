@@ -51,7 +51,7 @@
         "section-menu-follow": {
             "type": "section",
             "title": "Style",
-            "keys": ["menu-follow"]
+            "keys": ["menu-enabled", "menu-follow"]
         },
         "section-menu-look": {
             "type": "section",
@@ -228,11 +228,18 @@
         "default": true,
         "description": "Round highlight for the menu button"
     },
+    "menu-enabled": {
+        "type": "switch",
+        "default": true,
+        "description": "Style pop-up menus",
+        "tooltip": "Turn off to leave pop-up menus, right-click menus and window previews exactly as the theme draws them"
+    },
     "menu-follow": {
         "type": "switch",
         "default": true,
         "description": "Follow the panel's style",
-        "tooltip": "Use the panel's background, glass and highlight settings for pop-up menus. Turn off to style them separately, starting from the panel's current values"
+        "tooltip": "Use the panel's background, glass and highlight settings for pop-up menus. Turn off to style them separately, starting from the panel's current values",
+        "dependency": "menu-enabled"
     },
     "menu-background": {
         "type": "combobox",

@@ -27,7 +27,7 @@ Open *System Settings → Extensions → Vitrin*.
 | Panel | Molten Quartz | Blur, edge refraction, lens width, color fringing, rim highlight, frost (whitening, or darkening below zero), vibrancy, shadow strength, adapting icons and text to the background, icon and text shadows |
 | Panel | Highlight | Corner radius, color, round highlight for the menu button |
 | Panel | Defaults | Restore defaults (resets every tab) |
-| Pop-up menus | Style | Follow the panel's style. Turning it off starts the pop-ups' own settings from the panel's current values |
+| Pop-up menus | Style | Style pop-up menus (turn off to leave them as the theme draws them); follow the panel's style. Turning that off starts the pop-ups' own settings from the panel's current values |
 | Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the panel's, for pop-up menus only. Highlights inside a pop-up always follow its corners |
 | Behavior | Behavior | Extend edge buttons to the screen edges; hide instantly when a window touches the panel |
 

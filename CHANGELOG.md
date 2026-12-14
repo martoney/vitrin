@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- A new switch, Style pop-up menus, on by default: turn it off to leave pop-up menus, right-click menus and window previews as the theme draws them.
+
 ## 1.0.1 - 2026-12-04
 
 - Fixed Cinnamon crashing while it restarts with Vitrin enabled, for example after Update Manager updates an applet or after Ctrl+Alt+Esc.

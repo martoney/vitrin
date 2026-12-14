@@ -96,6 +96,8 @@ These settings appear when the background is Molten Quartz.
 
 ### Style
 
+**Style pop-up menus** (on by default) lets Vitrin restyle pop-up menus, right-click menus and window previews. Turn it off to leave them exactly as your theme draws them; the panel keeps its look.
+
 **Follow the panel's style** (on by default) gives pop-up menus the panel's background, corner radius, glass and highlight color. While it is on, the other sections of this tab are hidden.
 
 Turn it off to style pop-ups separately. Their settings start as a copy of the panel's current ones, so nothing changes until you adjust them.

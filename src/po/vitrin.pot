@@ -234,6 +234,16 @@ msgstr ""
 msgid "Round highlight for the menu button"
 msgstr ""
 
+#. settings-schema.json->menu-enabled->description
+msgid "Style pop-up menus"
+msgstr ""
+
+#. settings-schema.json->menu-enabled->tooltip
+msgid ""
+"Turn off to leave pop-up menus, right-click menus and window previews "
+"exactly as the theme draws them"
+msgstr ""
+
 #. settings-schema.json->menu-follow->description
 msgid "Follow the panel's style"
 msgstr ""

@@ -71,6 +71,7 @@ function enable() {
     settings = new Settings.ExtensionSettings(config, meta.uuid);
     LIVE_KEYS.forEach(key => settings.bind(key, Lib.camel(key), refresh));
     REBUILD_KEYS.forEach(key => settings.bind(key, Lib.camel(key), rebuild));
+    settings.bind('menu-enabled', 'menuEnabled', syncMenus);
     settings.bind('menu-follow', 'menuFollow', follow => {
         if (!follow)
             Lib.MENU_STYLE_KEYS.forEach(key => settings.setValue(`menu-${key}`, settings.getValue(key)));
@@ -112,7 +113,7 @@ function enable() {
         on(group, 'actor-removed', () => repopulate());
     }
     try {
-        patchMenus();
+        syncMenus();
         refresh();
     } catch (e) {
         disable();
@@ -151,7 +152,8 @@ function rebuild() {
     panels.forEach(detach);
     panels.clear();
     refresh();
-    open.forEach(menu => buildMenuGlass(attachMenu(menu)));
+    if (menuPatch)
+        open.forEach(menu => buildMenuGlass(attachMenu(menu)));
 }
 
 function panelStyle() {
@@ -648,6 +650,18 @@ function panelOf(menu) {
 
 function isHome(menu) {
     return (AppletManager.getRunningInstancesForUuid(MENU_APPLET) ?? []).some(applet => applet.menu === menu);
+}
+
+function syncMenus() {
+    if (config.menuEnabled === !!menuPatch)
+        return;
+    if (config.menuEnabled) {
+        patchMenus();
+        return;
+    }
+    unpatchMenus();
+    menus.forEach(detachMenu);
+    menus.clear();
 }
 
 function patchMenus() {

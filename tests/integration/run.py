@@ -1331,7 +1331,7 @@ def run_scenario(name, tmp):
             cin.wait('global.__vt.mod().config.menuFollow === false', 10)
             time.sleep(0.5)
             saved = cin.eval('global.__vt.settingsData()')
-            styled = [k[5:] for k in saved if k.startswith('menu-') and k != 'menu-follow']
+            styled = [k for k in saved if f'menu-{k}' in saved]
             uncopied = [k for k in styled if saved[f'menu-{k}']['value'] != saved[k]['value']]
             checks.check('menu-uncouple-copies-panel-style', styled and not uncopied, f'not copied: {uncopied}')
             write_settings(cin, home, {'menu-radius': 8, 'menu-background': 'theme'})
@@ -1352,6 +1352,35 @@ def run_scenario(name, tmp):
             cin.eval('global.__vt.closeMenu()')
             checks.check('menu-follows-again', state['radius'] == settings_value('radius', {}) * scale and state['effects'] == 3,
                          json.dumps(state))
+
+        if sc.get('lifecycle') and sc.get('popups'):
+            untouched = lambda st: st and 'vitrin' not in st['classes'] and not st['effects'] and not st['own']
+            write_settings(cin, home, {'menu-enabled': False})
+            cin.wait('global.__vt.mod().config.menuEnabled === false', 10)
+            states = {}
+            for name in ('home', 'calendar@cinnamon.org'):
+                if name == 'home':
+                    cin.eval('global.__vt.openMenu()')
+                    time.sleep(0.6)
+                    st = cin.eval('global.__vt.menuState()')
+                    states[name] = {'classes': st['classes'], 'effects': st['effects'], 'own': []}
+                    cin.eval('global.__vt.closeMenu()')
+                else:
+                    cin.eval(f'global.__vt.openPopup({json.dumps(name)})')
+                    time.sleep(0.6)
+                    states[name] = cin.eval(f'global.__vt.popupState({json.dumps(name)})')
+                    cin.eval(f'global.__vt.closePopup({json.dumps(name)})')
+            tracked = cin.eval('global.__vt.mod().menus.size')
+            checks.check('menus-switch-off-leaves-popups-alone', cin.eval('global.__vt.protoRestored()') and tracked == 0
+                         and all(untouched(st) for st in states.values()), json.dumps({'tracked': tracked, **states})[:600])
+            write_settings(cin, home, {'menu-enabled': True})
+            cin.wait('global.__vt.mod().config.menuEnabled === true', 10)
+            cin.eval('global.__vt.openPopup("calendar@cinnamon.org")')
+            time.sleep(0.6)
+            st = cin.eval('global.__vt.popupState("calendar@cinnamon.org")')
+            cin.eval('global.__vt.closePopup("calendar@cinnamon.org")')
+            checks.check('menus-switch-on-styles-again', st and 'vitrin-menu' in st['classes'] and not cin.eval('global.__vt.protoRestored()'),
+                         json.dumps(st and {k: st[k] for k in ('classes', 'effects')}))
 
         if sc.get('lifecycle'):
             radius = settings_value('highlight-radius', {}) * scale

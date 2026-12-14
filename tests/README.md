@@ -130,6 +130,10 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - No menu icon grows past text size.
 - Highlights follow the pop-up's corner, and the preview thumbnails are rounded.
 
+**Pop-up switch**
+- With Style pop-up menus off, the `PopupMenu.open` patch is gone, no pop-up is tracked, and the home menu and calendar open without any of Vitrin's classes or effects.
+- Turned back on, pop-ups get Vitrin's style again.
+
 **Lifecycle**
 - Panels re-created after a monitor change are picked up.
 - Styles survive Cinnamon reloading its theme after a GPU memory purge, with exactly one runtime stylesheet.
