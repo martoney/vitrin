@@ -55,7 +55,7 @@ make integration-6.8  # the same tests on Cinnamon 6.8, in a container (needs Do
 make integration-deb  # install the .deb with apt in the 6.8 container and test that copy
 make test          # all of the above except install
 make deb           # build build/vitrin_<version>_all.deb
-make screenshot    # render spice/screenshot.png and docs/screenshot-{menu,neon}.png on a virtual desktop, with default settings
+make screenshot    # render spice/screenshot.png and docs/screenshot-{menu,neon}.png on a virtual desktop, with default settings (plus glass title bars in the menu preview)
 ```
 
 How the tests work, every scenario and what each one checks: [tests/README.md](tests/README.md).

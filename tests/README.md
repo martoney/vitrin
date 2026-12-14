@@ -15,7 +15,7 @@ Vitrin has two test suites and one rendering script:
 ## Requirements
 
 - Node 18 or newer, for the unit tests, and `dpkg-deb` and `msgfmt` for the package ones.
-- Cinnamon 6.6, `xserver-xorg-video-dummy`, `dbus-run-session`, `python3-gi`, `python3-pil` and ImageMagick's `import`, for the integration tests and previews.
+- Cinnamon 6.6, `xserver-xorg-video-dummy`, `dbus-run-session`, `python3-gi`, `python3-pil` and ImageMagick's `import`, for the integration tests and previews. The menu preview also needs `toilet`, `lolcat` and `gir1.2-vte-2.91`.
 - Docker, for the Cinnamon 6.8 tests. Nothing else is installed on the machine.
 
 ## Unit tests
@@ -198,7 +198,7 @@ The harness works on both versions: it reaches the extension's module through `e
 |---|---|---|
 | `bar` | `spice/screenshot.png` | The panel over the striped wallpaper, for the Spices page |
 | `neon` | `docs/screenshot-neon.png` | The panel over the synthwave wallpaper |
-| `menu` | `docs/screenshot-menu.png` | The panel with the home menu open over the striped wallpaper, at 2× |
+| `menu` | `docs/screenshot-menu.png` | The panel with the home menu open over the striped wallpaper, at 2×, beside a terminal with a glass title bar that has run `toilet VITRIN --font future \| lolcat` (seeded, so the colors never change). It is the only preview with title bars on, and it runs Cinnamon's settings daemon so window frames are 2× like on a real desktop |
 
 ```sh
 tests/integration/preview.py          # all three, about 25 seconds

@@ -1325,6 +1325,8 @@ def boot(sc, tmp, procs):
     procs.append(xorg)
     env = dict(os.environ, DISPLAY=display, GDK_SCALE='1')
     log = open(tmp / 'cinnamon.log', 'w')
+    if sc.get('xsettings'):
+        procs.append(subprocess.Popen(['/usr/libexec/csd-xsettings'], env=env, stdout=log, stderr=log))
     procs.append(subprocess.Popen(['cinnamon'], env=env, stdout=log, stderr=log))
 
     cin = Cinnamon()
