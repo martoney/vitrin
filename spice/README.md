@@ -12,6 +12,7 @@ The full guide, with every setting and readability tips, is at https://martoney.
 - **Molten Quartz background.** The content behind panels and pop-ups shows through, blurred, with refraction and color fringing along the edges, a rim highlight and a soft shadow. Each part can be tuned or turned off. It can also be replaced by the theme's own colors.
 - **Matching highlights.** Hovered, active and attention-seeking buttons get rounded highlights that stay inside the panel. The menu button can have a round one. The theme's Show Desktop bar is hidden until hovered.
 - **Matching pop-up menus.** The home menu, applet pop-ups such as the calendar, sound and network, right-click menus, the panel menu and the window menu get the same rounded Molten Quartz or theme background. Pop-ups that open from a panel float the same distance from it and from the screen sides. The home menu slides out of the bar when it opens. Pop-ups follow the panel's style by default, or can be styled on their own.
+- **Glass title bars (optional).** The title bars Cinnamon draws can get Molten Quartz too, with the windows below showing through and the title kept crisp. Off by default, as it costs more graphics power.
 - **Window previews.** The grouped window list's hover previews get the glass frame, and their window thumbnails get rounded corners that match it.
 - **Screen corners keep working.** Clicks in the empty space around the panel go to the nearest button, so throwing the pointer into a corner still opens the menu or shows the desktop.
 - **Instant hide.** With an auto-hiding panel, the panel hides as soon as a window covers it instead of waiting for the hide delay. The delay still applies when the pointer leaves the panel.
@@ -29,7 +30,10 @@ Open *System Settings → Extensions → Vitrin*.
 | Panel | Defaults | Restore defaults (resets every tab) |
 | Pop-up menus | Style | Style pop-up menus (turn off to leave them as the theme draws them); follow the panel's style. Turning that off starts the pop-ups' own settings from the panel's current values |
 | Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the panel's, for pop-up menus only. Highlights inside a pop-up always follow its corners |
-| Behavior | Behavior | Extend edge buttons to the screen edges; hide instantly when a window touches the panel |
+| Title bars | Title bars | Style title bars (off by default; can make older or integrated graphics stutter), follow the panel's style |
+| Title bars | Molten Quartz | The panel's glass settings, for title bars only. Lens width is limited to three quarters of the title bar |
+| Behavior | Panel | Extend edge buttons to the screen edges; hide instantly when a window touches the panel |
+| Behavior | Title bars | Disable the effect on maximized windows |
 
 ## Notes
 

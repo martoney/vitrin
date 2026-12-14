@@ -35,6 +35,8 @@ tests/integration/run.py --list             # scenario names
 tests/integration/run.py --keep NAME        # keep the session directory in /tmp for debugging
 ```
 
+The title bar scenario needs the Rounded Corners extension: `tests/integration/rounded-corners.sh` downloads it, pinned to one Cinnamon Spices commit, into `build/`. `make integration` and `make integration-6.8` run it for you.
+
 Each scenario prints `PASS` or `FAIL` with its check count; failing checks are listed with their details. Screenshots land in `tests/integration/out/`, and a failing scenario's Cinnamon log is copied there as `NAME.log`. A full run takes about seven minutes.
 
 ### How a scenario runs
@@ -77,12 +79,13 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1080p-dark-timing` | Near-black wallpaper, intelligent hide | How fast icons adapt after a window first draws and when the panel slides in |
 | `1440p-split-hidpi` | Half white, half black, 2× | Per-region adaptation, HiDPI pop-ups |
 | `1440p-hidpi-color` | Colored wallpaper, 2× | HiDPI glass |
+| `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
 
 Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
 - `res`, `scale`, `height`, `panels` (`{id: 'bottom'|'top'|'left'|'right'}`), `autohide` (`'false'`, `'true'` or `'intel'`), `show_desktop`, `cinnamon_theme` and `settings`;
 - `wallpaper`: `color`, `dark`, `white`, `split`, `stripes` or `synthwave`;
-- flags that enable groups of checks: `menu`, `popups`, `menu_independent`, `lifecycle`, `timing` and `stacking`.
+- flags that enable groups of checks: `menu`, `popups`, `menu_independent`, `lifecycle`, `timing`, `stacking` and `titlebars`.
 
 ### What is checked
 
@@ -142,6 +145,25 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - The panel and every pop-up are restored exactly, and the `PopupMenu.open` prototype is put back.
 - Another extension's later wrapper on `PopupMenu.open` keeps working.
 - With Vitrin enabled again, Cinnamon survives a restart the way Update Manager triggers one (`RestartCinnamon` over D-Bus): the process re-executes instead of crashing, and Vitrin loads again.
+
+**Title bars** (`1080p-titlebars`, with two Muffin-decorated windows overlapping and one GTK window with its own header bar)
+- Only the Muffin-decorated windows get a glass layer, and each layer's backdrop holds only the windows below it.
+- The upper title bar shows the green window under it, and the title text keeps its luminance within 25 of the original.
+- The theme's bar color is gone: over the near-black wallpaper the bar stays dark glass instead of the theme's light gray, and the pixels around the title carry the halo that keeps it readable.
+- No glass outside Rounded Corners' corners, and its shadow is unchanged; without Rounded Corners, the theme's own corners are unchanged.
+- The glass follows a moved window.
+- Lens width on title bars is limited to three quarters of the bar, rounded up: quietly while following the global style, and through the setting's maximum and value once uncoupled.
+- With Disable effect on maximized windows on, a maximized window has no glass and gets it back when unmaximized.
+- While following the global style, the separate pop-up and title bar values already equal the global ones, so the settings window shows current values the moment following is switched off.
+- A window going fullscreen while it still animates in hides nothing below it until its animation ends.
+- A minimizing window keeps its glass for as long as its actor is visible, so the theme's gray never flashes during the minimize animation.
+- Culling: a fullscreen window removes every title bar layer under it, leaving fullscreen brings them back, a maximized window on top removes the layers it covers, and minimized windows and windows on another workspace have none.
+- An idle desktop with glass title bars draws at most 3 frames in 2 seconds.
+- Drawing a copy of a window, as Alt-Tab and the panel glass do, leaves its title bar glass intact. Without Rounded Corners the copy shows the original title bar, which keeps copies from nesting; with it, Clutter reuses Rounded Corners' stored picture of the window.
+- Disabling Vitrin keeps Rounded Corners' effects, and Vitrin enabled after Rounded Corners is still clipped by its corners.
+- Cinnamon survives a restart with glass title bars, which come back.
+
+Culling across two monitors is covered by the unit tests only: Muffin can't drive the dummy driver's second output.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

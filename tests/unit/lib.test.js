@@ -292,3 +292,93 @@ test('clampRect keeps a rectangle inside an inset area', () => {
     assert.deepEqual(Lib.clampRect(300, 400.6, 600, 600, area, { x: 10, y: 10 }), [300, 401]);
     assert.deepEqual(Lib.clampRect(0, 0, 3000, 3000, area, { x: 10, y: 10 }), [10, 10]);
 });
+
+const win = (id, x, y, width, height, extra = {}) =>
+    ({ id, frame: { x, y, width, height }, title: 37, shown: true, settled: true, decorated: true, fullscreen: false, ...extra });
+const plan = (windows, margin = 0) => Object.fromEntries(Lib.titlebarPlan(windows, margin).map(p => [p.id, p.backdrop]));
+
+test('covered needs every pixel of the rectangle under the others', () => {
+    const r = { x: 0, y: 0, width: 100, height: 40 };
+    assert.equal(Lib.covered(r, []), false);
+    assert.equal(Lib.covered(r, [{ x: 0, y: 0, width: 100, height: 40 }]), true);
+    assert.equal(Lib.covered(r, [{ x: -10, y: -10, width: 200, height: 100 }]), true);
+    assert.equal(Lib.covered(r, [{ x: 0, y: 0, width: 50, height: 40 }, { x: 50, y: 0, width: 50, height: 40 }]), true);
+    assert.equal(Lib.covered(r, [{ x: 0, y: 0, width: 50, height: 40 }, { x: 51, y: 0, width: 50, height: 40 }]), false);
+    assert.equal(Lib.covered(r, [{ x: 0, y: 0, width: 100, height: 39 }]), false);
+    assert.equal(Lib.covered(r, [{ x: 20, y: 10, width: 10, height: 10 }]), false);
+});
+
+test('titlebarPlan gives every visible title bar glass that shows the windows below it', () => {
+    const p = plan([win('a', 0, 0, 800, 600), win('b', 400, 300, 800, 600)]);
+    assert.deepEqual(Object.keys(p), ['a', 'b']);
+    assert.deepEqual(p.a, []);
+    assert.deepEqual(p.b, ['a']);
+});
+
+test('titlebarPlan only puts lower windows near the title bar in its backdrop', () => {
+    const windows = [win('far', 1500, 800, 300, 200), win('near', 0, 0, 500, 500), win('top', 100, 400, 600, 400)];
+    assert.deepEqual(plan(windows).top, ['near']);
+    assert.deepEqual(plan(windows, 0).top, ['near']);
+    assert.deepEqual(plan([win('edge', 0, 0, 100, 395), windows[2]], 4).top, []);
+    assert.deepEqual(plan([win('edge', 0, 0, 100, 397), windows[2]], 4).top, ['edge']);
+});
+
+test('titlebarPlan skips fullscreen windows, apps that draw their own title bar and bars of zero height', () => {
+    const p = plan([win('fs', 0, 0, 1920, 1080, { fullscreen: true }), win('csd', 100, 100, 400, 300, { decorated: false }),
+                    win('bare', 600, 100, 400, 300, { title: 0 })]);
+    assert.deepEqual(p, {});
+});
+
+test('titlebarPlan culls every title bar under a fullscreen window on its monitor', () => {
+    const windows = [win('a', 100, 100, 800, 600), win('b', 300, 200, 800, 600), win('fs', 0, 0, 1920, 1080, { fullscreen: true })];
+    assert.deepEqual(plan(windows), {});
+    assert.deepEqual(plan(windows.slice(0, 2)), { a: [], b: ['a'] });
+});
+
+test('titlebarPlan keeps title bars on another monitor when one monitor is fullscreen', () => {
+    const p = plan([win('left', 100, 100, 800, 600), win('right', 2020, 100, 800, 600), win('fs', 1920, 0, 1920, 1080, { fullscreen: true })]);
+    assert.deepEqual(p, { left: [] });
+});
+
+test('titlebarPlan culls a title bar hidden by a maximized window or by several windows together', () => {
+    assert.deepEqual(plan([win('a', 100, 100, 800, 600), win('max', 0, 0, 1920, 1040, { title: 0 })]), {});
+    const pair = [win('a', 100, 100, 800, 600), win('l', 0, 0, 500, 300), win('r', 500, 0, 600, 300)];
+    assert.deepEqual(Object.keys(plan(pair)), ['l', 'r']);
+    pair[2].frame.x = 501;
+    assert.deepEqual(Object.keys(plan(pair)), ['a', 'l', 'r']);
+});
+
+test('titlebarPlan keeps a partly covered title bar and ignores hidden windows', () => {
+    const p = plan([win('a', 100, 100, 800, 600), win('b', 0, 0, 500, 400)]);
+    assert.deepEqual(Object.keys(p), ['a', 'b']);
+    const hidden = plan([win('a', 100, 100, 800, 600), win('min', 0, 0, 1920, 1080, { shown: false }), win('c', 700, 80, 300, 300)]);
+    assert.deepEqual(hidden, { a: [], c: ['a'] });
+    assert.deepEqual(plan([win('a', 100, 100, 800, 600, { shown: false })]), {});
+});
+
+test('styleFor gives title bars the panel style until they are uncoupled', () => {
+    const config = { ...CONFIG, titlebarFollow: true, titlebarBlur: 9, titlebarFrost: 0.6, titlebarLensWidth: 3, titlebarVibrancy: 0.8 };
+    assert.deepEqual(Lib.styleFor(config, 'titlebar'), Lib.styleFor(config, 'panel'));
+    const own = Lib.styleFor({ ...config, titlebarFollow: false }, 'titlebar');
+    assert.equal(own.blur, 9);
+    assert.equal(own.frost, 0.6);
+    assert.equal(own.lensWidth, 3);
+    assert.equal(own.radius, 25);
+    assert.equal(own.vibrancy, 0.8);
+    assert.equal(own.shadow, 0.2);
+});
+
+test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
+    assert.equal(Lib.lensLimit(37, 1), 28);
+    assert.equal(Lib.lensLimit(74, 2), 28);
+    assert.equal(Lib.lensLimit(64, 2), 24);
+    assert.equal(Lib.lensLimit(24, 1), 18);
+    assert.equal(Lib.lensLimit(1, 2), 1);
+});
+
+test('titlebarPlan lets a window that is still animating hide nothing below it', () => {
+    const below = win('a', 100, 100, 800, 600);
+    assert.deepEqual(plan([below, win('fs', 0, 0, 1920, 1080, { fullscreen: true, settled: false })]), { a: [] });
+    assert.deepEqual(plan([below, win('max', 0, 0, 1920, 1040, { title: 0, settled: false })]), { a: [] });
+    assert.deepEqual(plan([below, win('fs', 0, 0, 1920, 1080, { fullscreen: true, settled: true })]), {});
+});

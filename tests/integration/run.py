@@ -25,6 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 UUID = 'vitrin'
+ROUNDED_CORNERS = 'RoundedCorners@klangman'
 FILES = ROOT / 'src'
 OUT = Path(os.environ.get('VITRIN_OUT') or HERE / 'out')
 HIDE_DELAY = 1000
@@ -48,6 +49,7 @@ SCENARIOS = {
     '1080p-dark-timing': dict(wallpaper='dark', autohide='intel', timing=True, settings={'instant-hide': False}),
     '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split', popups=True),
     '1440p-hidpi-color': dict(res=(2560, 1440), scale=2),
+    '1080p-titlebars': dict(wallpaper='dark', titlebars=True, settings={'titlebar-enabled': True, 'adapt-glyphs': False}),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -332,6 +334,68 @@ global.__vt = {
         Main.activateWindow(this.colorWindow(title), global.get_current_time());
         return true;
     },
+    titlebars() {
+        const Meta = imports.gi.Meta;
+        const m = this.mod();
+        return global.get_window_actors().filter(a => (a.meta_window.get_title() || '').startsWith('vitrin-')).map(a => {
+            const w = a.meta_window, f = w.get_frame_rect();
+            const surface = a.get_children().find(c => c.get_content && c.get_content() instanceof Meta.ShapedTexture);
+            const t = m && m.titlebars.get(w);
+            return {
+                title: w.get_title(), tracked: !!t, visible: a.visible,
+                lens: t ? t.effects[0].uniforms.bezel : null,
+                layers: surface ? surface.get_n_children() : 0,
+                frame: [f.x, f.y, f.width, f.height], bar: w.frame_rect_to_client_rect(f).y - f.y,
+                backdrop: t ? t.scene.get_children().map(c => c.source && c.source.meta_window ? c.source.meta_window.get_title() : 'background') : null,
+                effects: surface ? surface.get_effects().map(e => e.get_name()) : [],
+            };
+        });
+    },
+    windowOp(title, op) {
+        const Meta = imports.gi.Meta;
+        const w = this.colorWindow(title);
+        ({
+            fullscreen: () => w.make_fullscreen(), unfullscreen: () => w.unmake_fullscreen(),
+            maximize: () => w.maximize(Meta.MaximizeFlags.BOTH), unmaximize: () => w.unmaximize(Meta.MaximizeFlags.BOTH),
+            minimize: () => w.minimize(), unminimize: () => w.unminimize(),
+            away: () => w.change_workspace_by_index(1, false), back: () => w.change_workspace_by_index(0, false),
+        })[op]();
+        return true;
+    },
+    fullscreenAnimated(title, duration) {
+        const actor = global.get_window_actors().find(a => a.meta_window.get_title() === title);
+        const St = imports.gi.St;
+        actor.meta_window.make_fullscreen();
+        St.Settings.get().animations_enabled = true;
+        try {
+            actor.set_pivot_point(0.5, 0.5);
+            actor.set_scale(0.5, 0.5);
+            actor.ease({ scale_x: 1, scale_y: 1, duration, mode: imports.gi.Clutter.AnimationMode.LINEAR });
+        } finally {
+            St.Settings.get().animations_enabled = false;
+        }
+        return true;
+    },
+    cloneWindow(title, x, y) {
+        const actor = global.get_window_actors().find(a => a.meta_window.get_title() === title);
+        global.__vtClone = new imports.gi.Clutter.Clone({ source: actor, x, y });
+        global.stage.add_child(global.__vtClone);
+        return [actor.x, actor.y];
+    },
+    dropClone() {
+        global.__vtClone.destroy();
+        delete global.__vtClone;
+        return true;
+    },
+    countPaints() {
+        global.__vtPaints = { n: 0 };
+        global.__vtPaints.id = global.stage.connect('after-paint', () => global.__vtPaints.n++);
+        return true;
+    },
+    paints() {
+        global.stage.disconnect(global.__vtPaints.id);
+        return global.__vtPaints.n;
+    },
     sceneState() {
         const p = this.list()[0], s = this.mod().panels.get(p);
         return { hidden: p._hidden, scene: s && s.scene ? s.scene.visible : null,
@@ -556,6 +620,8 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 w = Gtk.Window(title=sys.argv[1])
+if sys.argv[3:] == ["csd"]:
+    w.set_titlebar(Gtk.HeaderBar(title=sys.argv[1], show_close_button=True))
 css = Gtk.CssProvider()
 css.load_from_data(("window { background: %s; }" % sys.argv[2]).encode())
 Gtk.StyleContext.add_provider_for_screen(w.get_screen(), css, 800)
@@ -682,10 +748,10 @@ class Cinnamon:
             raise RuntimeError(f'Eval failed: {out}\n{code}')
         return json.loads(out) if out else None
 
-    def update_setting(self, key, value):
+    def update_setting(self, key, value, uuid=UUID):
         from gi.repository import GLib
         self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
-                           GLib.Variant('(ssss)', (UUID, UUID, key, json.dumps(value))), None, 0, 10000, None)
+                           GLib.Variant('(ssss)', (uuid, uuid, key, json.dumps(value))), None, 0, 10000, None)
 
     def restart(self):
         from gi.repository import GLib
@@ -723,9 +789,9 @@ def dist(a, b):
     return max(abs(int(x) - int(y)) for x, y in zip(a[:3], b[:3]))
 
 
-def write_settings(cin, home, values):
+def write_settings(cin, home, values, uuid=UUID):
     """Change settings the way the settings window does: rewrite the file, then notify Cinnamon."""
-    path = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
+    path = home / '.config' / 'cinnamon' / 'spices' / uuid / f'{uuid}.json'
     for _ in range(50):
         try:
             data = json.loads(path.read_text())
@@ -738,7 +804,7 @@ def write_settings(cin, home, values):
         data[key]['value'] = value
     path.write_text(json.dumps(data, indent=4))
     for key, value in values.items():
-        cin.update_setting(key, value)
+        cin.update_setting(key, value, uuid)
 
 
 def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
@@ -878,6 +944,226 @@ def check_stacking(cin, checks, display, tmp, p, env, procs, log):
                  f'both moved away {clear}; window frames {rects}')
 
 
+def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
+    from PIL import Image
+    shot = tmp / 'titlebars.png'
+    lum = lambda px: 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]
+    green = lambda px: px[1] - max(px[0], px[2])
+
+    def capture(name=None):
+        time.sleep(0.8)
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        image = Image.open(shot).convert('RGB')
+        if name:
+            OUT.mkdir(exist_ok=True)
+            image.save(OUT / f'{name}.png')
+        return image
+
+    def state():
+        time.sleep(0.8)
+        return {t['title']: t for t in cin.eval('global.__vt.titlebars()')}
+
+    def op(title, action):
+        cin.eval(f'global.__vt.windowOp({json.dumps(title)}, {json.dumps(action)})')
+
+    def place(title, x, y):
+        cin.eval('global.__vt.placeWindow(%s, %d, %d, 700, 500)' % (json.dumps(title), x, y))
+
+    def extensions(*uuids):
+        gset('org.cinnamon', 'enabled-extensions', strv(uuids))
+        loaded = ' && '.join(f"imports.ui.extensionSystem.extensionObj[{json.dumps(u)}] !== undefined" for u in uuids) or 'true'
+        cin.wait(loaded, 15)
+        if UUID in uuids:
+            cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 15)
+        time.sleep(1)
+
+    def glass(enabled):
+        write_settings(cin, home, {'titlebar-enabled': enabled})
+        cin.wait(f'global.__vt.mod().config.titlebarEnabled === {json.dumps(enabled)}', 10)
+        time.sleep(0.5)
+
+    def corners(f):
+        x, y, w = f['frame'][0], f['frame'][1], f['frame'][2]
+        return [(x + 1, y + 1), (x + 2, y + 1), (x + 1, y + 2), (x + w - 2, y + 1), (x + w - 3, y + 1), (x + w - 2, y + 2)]
+
+    def worst(a, b, points):
+        return max(dist(a.getpixel(pt), b.getpixel(pt)) for pt in points)
+
+    extensions(UUID, ROUNDED_CORNERS)
+    rc_file = home / '.config' / 'cinnamon' / 'spices' / ROUNDED_CORNERS / f'{ROUNDED_CORNERS}.json'
+    for _ in range(50):
+        if rc_file.exists():
+            break
+        time.sleep(0.1)
+    write_settings(cin, home, {'auto-include': True}, ROUNDED_CORNERS)
+    glass(True)
+    for title, color, kind in (('vitrin-lower', '#00c000', 'ssd'), ('vitrin-upper', '#c000c0', 'ssd'), ('vitrin-csd', '#4060ff', 'csd')):
+        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color, kind], env=env, stdout=log, stderr=log))
+        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+    time.sleep(1)
+    place('vitrin-lower', 300, 200)
+    place('vitrin-upper', 600, 350)
+    cin.eval('global.__vt.placeWindow("vitrin-csd", 1400, 60, 450, 250)')
+    for title in ('vitrin-lower', 'vitrin-upper', 'vitrin-csd'):
+        cin.eval(f'global.__vt.raiseWindow({json.dumps(title)})')
+    st = state()
+    low, up, csd = st['vitrin-lower'], st['vitrin-upper'], st['vitrin-csd']
+    checks.check('title-bar-glass-on-decorated-windows-only',
+                 low['tracked'] and up['tracked'] and low['layers'] == 1 and up['layers'] == 1 and not csd['tracked'] and csd['layers'] == 0
+                 and 'vitrin-lower' in up['backdrop'] and 'vitrin-upper' not in low['backdrop'] and 'corner' in up['effects'],
+                 json.dumps(st))
+
+    limit = -(-up['bar'] * 3 // 4)
+    write_settings(cin, home, {'lens-width': 40, 'blur': 3})
+    time.sleep(0.5)
+    followed = state()['vitrin-upper']['lens']
+    mirrored = cin.eval("(() => { const s = imports.ui.main.settingsManager.uuids['vitrin']['vitrin']; "
+                        "return [s.getValue('titlebar-blur'), s.getValue('menu-blur'), s.getValue('titlebar-lens-width')]; })()")
+    checks.check('followed-values-are-mirrored', mirrored == [3, 3, limit], f'title bar blur, menu blur, title bar lens: {mirrored}')
+    write_settings(cin, home, {'titlebar-follow': False})
+    cin.wait('global.__vt.mod().config.titlebarFollow === false', 10)
+    time.sleep(0.5)
+    own = cin.eval("(() => { const d = imports.ui.main.settingsManager.uuids['vitrin']['vitrin'].settingsData['titlebar-lens-width']; "
+                   "return { max: d.max, value: d.value }; })()")
+    checks.check('title-bar-lens-capped-to-three-quarters-of-the-bar', followed == limit and own['max'] == limit and own['value'] <= limit,
+                 f'bar {up["bar"]} px, lens while following {followed}, own setting {own}')
+    write_settings(cin, home, {'titlebar-follow': True, 'blur': settings_value('blur', {})})
+    cin.wait('global.__vt.mod().config.titlebarFollow === true', 10)
+
+    on = capture('1080p-titlebars-on')
+    glass(False)
+    off = capture('1080p-titlebars-off')
+    glass(True)
+    fx, fy, fw = up['frame'][:3]
+    bar = up['bar']
+    over_lower, over_wall = (fx + 60, fy + bar // 2), (fx + fw - 200, fy + bar // 2)
+    checks.check('title-bar-shows-the-window-below',
+                 green(on.getpixel(over_lower)) - green(on.getpixel(over_wall)) > 25 and green(off.getpixel(over_lower)) < 10
+                 and dist(on.getpixel(over_wall), off.getpixel(over_wall)) > 20,
+                 f'glass over the green window {on.getpixel(over_lower)}, over the wallpaper {on.getpixel(over_wall)}, '
+                 f'original bar {off.getpixel(over_lower)}')
+    region = [(x, y) for x in range(fx + fw // 2 - 80, fx + fw // 2 + 80) for y in range(fy + 4, fy + bar - 4)]
+    bg = max(set(off.getpixel(pt) for pt in region), key=lambda c: sum(1 for pt in region if off.getpixel(pt) == c))
+    text = [pt for pt in region if lum(off.getpixel(pt)) < lum(bg) - 80]
+    drift = [lum(on.getpixel(pt)) - lum(off.getpixel(pt)) for pt in text]
+    checks.check('title-text-stays-crisp', len(text) > 20 and sum(drift) / len(drift) < 25 and sum(1 for d in drift if abs(d) > 60) < len(drift) / 10,
+                 f'{len(text)} text pixels, mean luminance change {sum(drift) / max(len(drift), 1):.1f}')
+    checks.check('title-bar-glass-has-no-theme-color', lum(on.getpixel(over_wall)) < 80 < lum(off.getpixel(over_wall)),
+                 f'glass over the near-black wallpaper {on.getpixel(over_wall)}, theme bar {off.getpixel(over_wall)}')
+    near_text = set(text)
+    ring = [pt for pt in region if pt not in near_text and lum(off.getpixel(pt)) > lum(bg) - 20
+            and any((pt[0] + dx, pt[1] + dy) in near_text for dx in (-2, 0, 2) for dy in (-2, 0, 2))]
+    halo = sum(lum(on.getpixel(pt)) for pt in ring) / max(len(ring), 1)
+    checks.check('title-text-keeps-a-halo', len(ring) > 20 and halo > lum(on.getpixel(over_wall)) + 30,
+                 f'{len(ring)} pixels around the title, mean luminance {halo:.1f}, plain glass {lum(on.getpixel(over_wall)):.1f}')
+    checks.check('no-glass-outside-rounded-corners', worst(on, off, corners(up)) <= 12, f'worst corner difference {worst(on, off, corners(up))}')
+    shadow = [(fx - 6, fy + 150), (fx + fw + 5, fy + 150)]
+    checks.check('rounded-corners-shadow-unchanged', worst(on, off, shadow) <= 8, f'worst shadow difference {worst(on, off, shadow)}')
+
+    def copy_of_upper():
+        ax, ay = cin.eval('global.__vt.cloneWindow("vitrin-upper", 1200, 500)')
+        image = capture()
+        cin.eval('global.__vt.dropClone()')
+        return image.getpixel((1200 + over_wall[0] - ax, 500 + over_wall[1] - ay)), capture().getpixel(over_wall)
+
+    copied, after = copy_of_upper()
+    checks.check('window-copies-leave-title-bar-glass-intact', dist(after, on.getpixel(over_wall)) <= 8
+                 and min(dist(copied, on.getpixel(over_wall)), dist(copied, off.getpixel(over_wall))) <= 12,
+                 f'copy {copied}, window after the copy {after}, glass {on.getpixel(over_wall)}, original bar {off.getpixel(over_wall)}')
+
+    place('vitrin-upper', 200, 450)
+    moved_up = state()['vitrin-upper']
+    mx, my = moved_up['frame'][:2]
+    moved = capture()
+    outside, inside = (mx + 50, my + bar // 2), (mx + 200, my + bar // 2)
+    checks.check('title-bar-glass-follows-moves', green(moved.getpixel(inside)) - green(moved.getpixel(outside)) > 25,
+                 f'over the green window {moved.getpixel(inside)}, over the wallpaper {moved.getpixel(outside)}')
+    place('vitrin-upper', 600, 350)
+
+    gone = lambda t: not t['tracked'] and t['layers'] == 0
+    kept = lambda t: t['tracked'] and t['layers'] == 1
+    op('vitrin-upper', 'fullscreen')
+    st = state()
+    checks.check('fullscreen-window-culls-every-title-bar', gone(st['vitrin-upper']) and gone(st['vitrin-lower']), json.dumps(st))
+    op('vitrin-upper', 'unfullscreen')
+    st = state()
+    checks.check('leaving-fullscreen-restores-title-bars', kept(st['vitrin-upper']) and kept(st['vitrin-lower']), json.dumps(st))
+
+    cin.eval('global.__vt.fullscreenAnimated("vitrin-upper", 3000)')
+    during = state()
+    time.sleep(3)
+    after = state()
+    op('vitrin-upper', 'unfullscreen')
+    checks.check('animating-window-culls-only-once-settled', kept(during['vitrin-lower']) and gone(after['vitrin-lower']),
+                 json.dumps({'during': during['vitrin-lower'], 'after': after['vitrin-lower']}))
+    time.sleep(0.8)
+
+    op('vitrin-lower', 'maximize')
+    cin.eval('global.__vt.raiseWindow("vitrin-lower")')
+    st = state()
+    checks.check('covering-window-culls-title-bars-below', gone(st['vitrin-upper']) and st['vitrin-lower']['tracked'] == (st['vitrin-lower']['bar'] > 0),
+                 json.dumps(st))
+    write_settings(cin, home, {'titlebar-skip-maximized': True})
+    st = state()
+    skipped = st['vitrin-lower']
+    op('vitrin-lower', 'unmaximize')
+    st = state()
+    checks.check('maximized-windows-can-keep-the-theme-title-bar', skipped['bar'] > 0 and gone(skipped) and kept(st['vitrin-lower']),
+                 json.dumps({'maximized': skipped, 'unmaximized': st['vitrin-lower']}))
+    write_settings(cin, home, {'titlebar-skip-maximized': False})
+    cin.eval('global.__vt.raiseWindow("vitrin-upper")')
+
+    op('vitrin-upper', 'minimize')
+    samples = []
+    for _ in range(15):
+        u = next(t for t in cin.eval('global.__vt.titlebars()') if t['title'] == 'vitrin-upper')
+        samples.append((u['visible'], u['tracked']))
+        time.sleep(0.05)
+    checks.check('minimizing-window-keeps-glass-until-hidden', all(tracked == visible for visible, tracked in samples), str(samples))
+    st = state()
+    checks.check('minimized-window-has-no-glass', gone(st['vitrin-upper']) and kept(st['vitrin-lower']), json.dumps(st))
+    op('vitrin-upper', 'unminimize')
+    op('vitrin-upper', 'away')
+    st = state()
+    checks.check('window-on-another-workspace-has-no-glass', gone(st['vitrin-upper']) and kept(st['vitrin-lower']), json.dumps(st))
+    op('vitrin-upper', 'back')
+    cin.eval('global.__vt.raiseWindow("vitrin-upper")')
+    st = state()
+
+    cin.eval('global.__vt.countPaints()')
+    time.sleep(2)
+    paints = cin.eval('global.__vt.paints()')
+    checks.check('idle-title-bars-do-not-repaint', kept(st['vitrin-upper']) and paints <= 3, f'{paints} frames in 2 s')
+
+    extensions(UUID)
+    st = state()
+    plain_on = capture()
+    copied, after = copy_of_upper()
+    glass(False)
+    plain_off = capture()
+    glass(True)
+    checks.check('window-copies-show-the-original-title-bar', dist(copied, plain_off.getpixel(over_wall)) <= 12
+                 and dist(after, plain_on.getpixel(over_wall)) <= 8 and dist(plain_on.getpixel(over_wall), plain_off.getpixel(over_wall)) > 20,
+                 f'copy {copied}, original bar {plain_off.getpixel(over_wall)}, glass {plain_on.getpixel(over_wall)}, window after the copy {after}')
+    checks.check('no-glass-outside-theme-corners', kept(st['vitrin-upper']) and 'corner' not in st['vitrin-upper']['effects']
+                 and worst(plain_on, plain_off, corners(st['vitrin-upper'])) <= 12,
+                 f'worst corner difference {worst(plain_on, plain_off, corners(st["vitrin-upper"]))}, {json.dumps(st["vitrin-upper"])}')
+
+    extensions(ROUNDED_CORNERS)
+    st = state()
+    checks.check('disabling-vitrin-keeps-rounded-corners', gone(st['vitrin-upper']) and gone(st['vitrin-lower'])
+                 and 'corner' in st['vitrin-upper']['effects'], json.dumps(st))
+    extensions(ROUNDED_CORNERS, UUID)
+    st = state()
+    late = capture()
+    glass(False)
+    late_off = capture()
+    glass(True)
+    checks.check('glass-added-after-rounded-corners-is-still-clipped', kept(st['vitrin-upper']) and 'corner' in st['vitrin-upper']['effects']
+                 and worst(late, late_off, corners(st['vitrin-upper'])) <= 12,
+                 f'worst corner difference {worst(late, late_off, corners(st["vitrin-upper"]))}')
+
+
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
     from PIL import Image
     try:
@@ -1013,6 +1299,12 @@ def boot(sc, tmp, procs):
     if not os.environ.get('VITRIN_SYSTEM'):
         ext_dir.mkdir(parents=True)
         (ext_dir / UUID).symlink_to(FILES)
+    if sc.get('titlebars'):
+        rc = ROOT / 'build' / ROUNDED_CORNERS
+        if not rc.exists():
+            raise RuntimeError(f'{rc} is missing: run tests/integration/rounded-corners.sh first')
+        ext_dir.mkdir(parents=True, exist_ok=True)
+        (ext_dir / ROUNDED_CORNERS).symlink_to(rc)
 
     ids = sorted(sc['panels'])
     gset('org.cinnamon', 'panels-enabled', strv(f'{i}:0:{sc["panels"][i]}' for i in ids))
@@ -1318,6 +1610,8 @@ def run_scenario(name, tmp):
         cin.wait(f'global.__vt.mod().config.frost === {BASELINE["frost"]}', 10)
         if sc.get('stacking'):
             check_stacking(cin, checks, display, tmp, cin.eval('global.__vt.panels()')[0], env, procs, log)
+        if sc.get('titlebars'):
+            check_titlebars(cin, checks, display, tmp, home, env, procs, log)
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')
@@ -1358,18 +1652,18 @@ def run_scenario(name, tmp):
             write_settings(cin, home, {'menu-enabled': False})
             cin.wait('global.__vt.mod().config.menuEnabled === false', 10)
             states = {}
-            for name in ('home', 'calendar@cinnamon.org'):
-                if name == 'home':
+            for which in ('home', 'calendar@cinnamon.org'):
+                if which == 'home':
                     cin.eval('global.__vt.openMenu()')
                     time.sleep(0.6)
                     st = cin.eval('global.__vt.menuState()')
-                    states[name] = {'classes': st['classes'], 'effects': st['effects'], 'own': []}
+                    states[which] = {'classes': st['classes'], 'effects': st['effects'], 'own': []}
                     cin.eval('global.__vt.closeMenu()')
                 else:
-                    cin.eval(f'global.__vt.openPopup({json.dumps(name)})')
+                    cin.eval(f'global.__vt.openPopup({json.dumps(which)})')
                     time.sleep(0.6)
-                    states[name] = cin.eval(f'global.__vt.popupState({json.dumps(name)})')
-                    cin.eval(f'global.__vt.closePopup({json.dumps(name)})')
+                    states[which] = cin.eval(f'global.__vt.popupState({json.dumps(which)})')
+                    cin.eval(f'global.__vt.closePopup({json.dumps(which)})')
             tracked = cin.eval('global.__vt.mod().menus.size')
             checks.check('menus-switch-off-leaves-popups-alone', cin.eval('global.__vt.protoRestored()') and tracked == 0
                          and all(untouched(st) for st in states.values()), json.dumps({'tracked': tracked, **states})[:600])
@@ -1424,8 +1718,8 @@ def run_scenario(name, tmp):
             checks.check(f'panel{r["id"]}-disable-restores', not same, json.dumps(same))
         checks.check('no-errors-at-end', not cin.eval('global.__vt.errors()'), str(cin.eval('global.__vt.errors()')))
 
-        if sc.get('lifecycle'):
-            gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
+        if sc.get('lifecycle') or sc.get('titlebars'):
+            gset('org.cinnamon', 'enabled-extensions', strv([UUID, ROUNDED_CORNERS] if sc.get('titlebars') else [UUID]))
             cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
             time.sleep(1)
             cinnamon = next(proc for proc in procs if proc.args == ['cinnamon'])
@@ -1442,8 +1736,11 @@ def run_scenario(name, tmp):
             loaded = False
             if cinnamon.poll() is None:
                 cin.eval(JS_HELPERS)
+                ready = 'global.__vt.mod() !== null && global.__vt.mod().panels.size > 0'
+                if sc.get('titlebars'):
+                    ready += ' && global.__vt.mod().titlebars.size === 2'
                 try:
-                    loaded = bool(cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 15))
+                    loaded = bool(cin.wait(ready, 15))
                 except TimeoutError:
                     pass
             checks.check('survives-cinnamon-restart', cinnamon.poll() is None and loaded,

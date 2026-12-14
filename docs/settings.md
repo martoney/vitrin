@@ -72,7 +72,7 @@ These settings appear when the background is Molten Quartz.
 
 **Shadow strength** is the soft shadow under the bar that lifts it off the desktop.
 
-**Icon and text shadows** adds soft shadows around text and symbolic icons: dark ones behind light text, light ones behind dark text. They help most over detailed backdrops.
+**Icon and text shadows** adds soft shadows around text and symbolic icons: dark ones behind light text, light ones behind dark text. They help most over detailed backdrops. On glass title bars it sets the halo around the title and buttons.
 
 ### Highlight
 
@@ -113,7 +113,28 @@ These have the same meaning as on the Panel tab, applied to pop-up menus only:
 
 Pop-ups have no highlight radius setting. Their content sits half the corner radius away from the edge, and every highlight inside uses the radius that follows the pop-up's corner, so the shapes nest neatly.
 
+## Title bars tab
+
+| Setting | Default |
+|---|---|
+| Style title bars | Off |
+| Follow the panel's style | On |
+
+**Style title bars** puts glass behind the title bars Cinnamon draws, with the windows below showing through. The title, the buttons and the theme's lines stay as crisp as the theme drew them; the bar's own color is removed entirely, so the glass looks exactly like the panel's. A soft halo in the opposite tone keeps the title readable over any backdrop; its strength is **Icon and text shadows** on the Panel tab. It is off by default because it redraws parts of every window: on older or integrated graphics it can make the desktop stutter.
+
+- Applications that draw their own title bar, such as many GNOME applications, keep theirs.
+- A title bar that can't be seen costs nothing: Vitrin removes the glass of fullscreen windows, of minimized windows, of windows on other workspaces and of any title bar completely covered by other windows. A fullscreen window therefore stops all title bar glass on its monitor, once its opening animation has finished.
+- Themes whose title bars are an image or a strong sideways gradient look best with this off.
+- It works with the Rounded Corners extension: the glass follows its corners, border and shadow.
+- Title bars are always glass: with **Theme color** as the panel background, they still use the panel's Molten Quartz values.
+
+**Follow the panel's style** gives title bars the panel's glass settings. Turn it off to set **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy** for title bars only; they start as a copy of the panel's.
+
+**Lens width** on title bars never exceeds three quarters of the title bar's height. While following the panel's style the limit applies quietly; with separate settings, the largest value you can pick is three quarters of your theme's title bar, rounded up.
+
 ## Behavior tab
+
+### Panel
 
 | Setting | Default |
 |---|---|
@@ -123,3 +144,11 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 **Extend edge buttons to the screen edges** sends clicks and scrolls in the empty space around the panel to the nearest button. Throwing the pointer into a screen corner and clicking still opens the menu or shows the desktop, even though the panel floats away from the edge.
 
 **Hide instantly when a window touches the panel** applies to panels set to auto-hide or intelligently hide in Cinnamon's panel settings. The panel hides as soon as a window covers it, instead of waiting for the hide delay. The delay still applies when the pointer leaves the panel.
+
+### Title bars
+
+| Setting | Default |
+|---|---|
+| Disable effect on maximized windows | Off |
+
+**Disable effect on maximized windows** gives maximized windows back the theme's own title bar. Fullscreen windows have no title bar, so they never get glass either way. It only matters while **Style title bars** is on.

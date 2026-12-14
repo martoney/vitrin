@@ -41,7 +41,7 @@ make install
 | `make release` | Tag, package and publish a version (maintainer only, see *Releases*) |
 | `make submit` | Send a version to Cinnamon Spices (maintainer only) |
 
-The integration tests need `xserver-xorg-video-dummy`, `python3-gi`, `python3-pil` and ImageMagick. They never touch your own desktop. [tests/README.md](tests/README.md) explains how they work and what each scenario checks.
+The integration tests need `xserver-xorg-video-dummy`, `python3-gi`, `python3-pil` and ImageMagick. The title bar scenario also downloads the Rounded Corners extension, pinned to one Cinnamon Spices commit, into `build/`. They never touch your own desktop. [tests/README.md](tests/README.md) explains how they work and what each scenario checks.
 
 ## Project structure
 

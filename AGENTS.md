@@ -33,6 +33,7 @@ A new setting, a changed default, a different look, wording in the settings wind
   - `PopupMenu.getPanel()` returns the panel instead of its actor.
   - Wallpapers live in a background group inside the window group, from `global.get_background_actors()`.
   - Settings reach disk after a short delay, and `updateSetting` payloads are parsed as JSON.
+- Glass title bars live inside each window's surface actor (the child whose content is a `Meta.ShapedTexture`), so the Rounded Corners extension's effects clip them without either extension knowing the other. Never move, remove or reorder another extension's effects or actors. A title bar that can't be seen has no layer at all: culling destroys it.
 - Keep the code acceptable to Cinnamon Spices: `make validate` runs Spices' `validate-spice` and its pattern checker for every supported Cinnamon version. The only findings allowed are `require_usage` and `global_background_actor` on 6.8, from the fallbacks 6.6 needs; anything new fails.
 - Modules share code through top-level `var` and `function` declarations, never `module.exports`. `extension.js` loads them with `getCurrentExtension().imports` where Cinnamon has it, and `require()` otherwise.
 - No synchronous I/O: no file, network, subprocess or D-Bus calls that block. Use async Gio calls.

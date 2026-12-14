@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- Optional Molten Quartz title bars, off by default. The title bars Cinnamon draws lose their color and show the windows below, like the panel, while the title and buttons stay crisp. Title bars that can't be seen, such as those under a fullscreen window, cost nothing. On older or integrated graphics they can make the desktop stutter.
+- Title bars work with the Rounded Corners extension, and a switch on the Behavior tab leaves maximized windows alone.
 - A new switch, Style pop-up menus, on by default: turn it off to leave pop-up menus, right-click menus and window previews as the theme draws them.
 
 ## 1.0.1 - 2026-12-04

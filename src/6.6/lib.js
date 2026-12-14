@@ -219,17 +219,61 @@ function slideClip(position, rect, edge, offset) {
     }
 }
 
+function intersects(a, b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+function subtract(a, b) {
+    if (!intersects(a, b))
+        return [a];
+    const top = Math.max(a.y, b.y), bottom = Math.min(a.y + a.height, b.y + b.height);
+    return [
+        { x: a.x, y: a.y, width: a.width, height: top - a.y },
+        { x: a.x, y: bottom, width: a.width, height: a.y + a.height - bottom },
+        { x: a.x, y: top, width: b.x - a.x, height: bottom - top },
+        { x: b.x + b.width, y: top, width: a.x + a.width - b.x - b.width, height: bottom - top },
+    ].filter(r => r.width > 0 && r.height > 0);
+}
+
+function covered(rect, rects) {
+    let left = [rect];
+    for (const r of rects)
+        left = left.flatMap(part => subtract(part, r));
+    return left.length === 0;
+}
+
+function grow(rect, margin) {
+    return { x: rect.x - margin, y: rect.y - margin, width: rect.width + 2 * margin, height: rect.height + 2 * margin };
+}
+
+function titlebarPlan(windows, margin) {
+    const shown = windows.filter(w => w.shown);
+    return shown.filter(w => w.decorated && !w.fullscreen && w.title > 0).flatMap(w => {
+        const i = shown.indexOf(w);
+        const bar = { x: w.frame.x, y: w.frame.y, width: w.frame.width, height: w.title };
+        if (covered(bar, shown.slice(i + 1).filter(o => o.settled).map(o => o.frame)))
+            return [];
+        const reach = grow(bar, margin);
+        return [{ id: w.id, bar, backdrop: shown.slice(0, i).filter(o => intersects(o.frame, reach)).map(o => o.id) }];
+    });
+}
+
+function lensLimit(barHeight, scale) {
+    return Math.max(1, Math.ceil(barHeight * 0.75 / scale));
+}
+
 var STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
     'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
 var MENU_STYLE_KEYS = STYLE_KEYS.filter(key => key !== 'highlight-radius');
+var TITLEBAR_STYLE_KEYS = ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy'];
 
 function camel(key) {
     return key.replace(/-./g, m => m[1].toUpperCase());
 }
 
 function styleFor(config, target) {
-    const own = target === 'menu' && !config.menuFollow;
-    return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own ? `menu-${key}` : key)]]));
+    const own = config[`${target}Follow`] === false ? { menu: MENU_STYLE_KEYS, titlebar: TITLEBAR_STYLE_KEYS }[target] : [];
+    return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
 }
 
 function glassUniforms(width, height, inset, style, scale) {

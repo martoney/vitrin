@@ -17,6 +17,8 @@ Vitrin restyles the Cinnamon desktop's panels, pop-up menus and window previews 
 
 **Window previews.** The previews that the grouped window list shows on hover get the glass frame, and the window thumbnails inside them get rounded corners that match it.
 
+**Title bars.** Optionally, the title bars Cinnamon draws get Molten Quartz too, with the windows below showing through and the title and buttons kept as crisp as your theme drew them. It is off by default, because it costs more graphics power. It works with the Rounded Corners extension.
+
 **Readability.** Text and icons can switch to dark over bright backgrounds, and soft shadows set them apart from busy ones. The glass can be tinted darker or lighter.
 
 **Behavior.** Clicks in the empty space around a panel still reach the nearest button, so throwing the pointer into a screen corner keeps working. An auto-hiding panel can hide the moment a window covers it.
@@ -69,11 +71,12 @@ Then enable Vitrin in **System Settings → Extensions**. A copy installed this 
 
 ## Configure
 
-Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has three tabs:
+Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has four tabs:
 
 - **Panel** — the panel's shape, its background and glass, and its highlights.
 - **Pop-up menus** — whether pop-ups copy the panel's style, or their own style.
-- **Behavior** — screen corners and auto-hide.
+- **Title bars** — glass title bars, off by default, copying the panel's style or their own.
+- **Behavior** — screen corners and auto-hide, and leaving maximized windows' title bars alone.
 
 **Restore defaults**, at the bottom of the Panel tab, resets every tab.
 

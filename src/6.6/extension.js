@@ -13,9 +13,12 @@ const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
+const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
-const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS]
+const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
+const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
+const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
 const MENU_CLASSES = ['vitrin-menu', 'vitrin-menu-glass', 'vitrin-light'];
 const ATTENTION_ALPHA = 0.75;
 const SAMPLES_PER_REGION = 6;
@@ -27,17 +30,29 @@ const FADE_FROM = 150;
 const SLIDE_TIME = 200;
 const MEASURE_TIMEOUT = 500000;
 
-let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect;
-let tickTimer = 0, soonTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
+let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
+let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
+let titlebarSignals = [], titlebarHeight = 0, closed = false;
 const config = {};
 const panels = new Map();
 const menus = new Map();
+const titlebars = new Map();
+const watched = new Map();
 
 function init(metadata) {
     meta = metadata;
     BlurEffect = shaderEffect('blur');
     GlassEffect = shaderEffect('glass');
     RoundEffect = shaderEffect('round');
+    TitlebarEffect = shaderEffect('titlebar');
+    TitlebarLayer = GObject.registerClass({
+        GTypeName: `Vitrin_layer_${GLib.uuid_string_random().replace(/-/g, '')}`,
+    }, class extends Clutter.Actor {
+        vfunc_paint(context) {
+            if (!this.is_in_clone_paint())
+                super.vfunc_paint(context);
+        }
+    });
 }
 
 function shaderEffect(name) {
@@ -72,16 +87,17 @@ function enable() {
     LIVE_KEYS.forEach(key => settings.bind(key, Lib.camel(key), refresh));
     REBUILD_KEYS.forEach(key => settings.bind(key, Lib.camel(key), rebuild));
     settings.bind('menu-enabled', 'menuEnabled', syncMenus);
-    settings.bind('menu-follow', 'menuFollow', follow => {
-        if (!follow)
-            Lib.MENU_STYLE_KEYS.forEach(key => settings.setValue(`menu-${key}`, settings.getValue(key)));
-        rebuild();
-    });
+    settings.bind('menu-follow', 'menuFollow', rebuild);
+    settings.bind('titlebar-enabled', 'titlebarEnabled', syncTitlebars);
+    settings.bind('titlebar-follow', 'titlebarFollow', refresh);
+    settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
     signals = [];
+    closed = false;
     const on = (obj, name, fn) => signals.push([obj, obj.connect(name, fn)]);
     const repopulate = (group, actor) => {
         surfaces().forEach(s => populate(s.scene));
         soon();
+        queueTitlebars();
         if (actor instanceof Meta.WindowActor) {
             const id = actor.connect('first-frame', () => {
                 actor.disconnect(id);
@@ -95,9 +111,11 @@ function enable() {
         soon();
     };
     on(global.display, 'closing', () => {
+        closed = true;
         signals.forEach(([obj, id]) => obj.disconnect(id));
         signals = [];
         stopTicks();
+        stopTitlebars();
     });
     on(global.display, 'grab-op-begin', () => drag(true));
     on(global.display, 'grab-op-end', () => drag(false));
@@ -112,9 +130,12 @@ function enable() {
         on(group, 'actor-added', repopulate);
         on(group, 'actor-removed', () => repopulate());
     }
+    on(settings, 'settings-changed', mirrorStyles);
     try {
         syncMenus();
+        syncTitlebars();
         refresh();
+        mirrorStyles();
     } catch (e) {
         disable();
         throw e;
@@ -127,6 +148,20 @@ function restoreDefaults() {
         if (data?.default !== undefined)
             settings.setValue(key, data.default);
     rebuild();
+    mirrorStyles();
+}
+
+function mirrorStyles() {
+    const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
+    for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS]]) {
+        if (!follow)
+            continue;
+        for (const key of keys) {
+            const value = prefix === 'titlebar' && key === 'lens-width' ? Math.min(settings.getValue(key), limit) : settings.getValue(key);
+            if (settings.getValue(`${prefix}-${key}`) !== value)
+                settings.setValue(`${prefix}-${key}`, value);
+        }
+    }
 }
 
 function disable() {
@@ -137,6 +172,7 @@ function disable() {
     unpatchMenus();
     menus.forEach(detachMenu);
     menus.clear();
+    stopTitlebars();
     unloadHighlights();
     deleteStylesheet();
     endRelease();
@@ -151,6 +187,8 @@ function rebuild() {
     menus.clear();
     panels.forEach(detach);
     panels.clear();
+    syncMenus();
+    syncTitlebars();
     refresh();
     if (menuPatch)
         open.forEach(menu => buildMenuGlass(attachMenu(menu)));
@@ -296,6 +334,7 @@ function refresh() {
     });
     restartTicks();
     soon();
+    queueTitlebars();
 }
 
 function modern(panel) {
@@ -883,6 +922,177 @@ function openedMenu(ms) {
     });
 }
 
+function syncTitlebars() {
+    if (!config.titlebarEnabled || closed)
+        return stopTitlebars();
+    if (!titlebarSignals.length) {
+        const on = (obj, name, fn) => titlebarSignals.push([obj, obj.connect(name, fn)]);
+        on(global.display, 'window-created', queueTitlebars);
+        on(global.display, 'restacked', queueTitlebars);
+        on(global.workspace_manager, 'active-workspace-changed', queueTitlebars);
+        on(Main.layoutManager, 'monitors-changed', queueTitlebars);
+    }
+    queueTitlebars();
+}
+
+function stopTitlebars() {
+    titlebarSignals.forEach(([obj, id]) => obj.disconnect(id));
+    titlebarSignals = [];
+    watched.forEach(unwatch);
+    watched.clear();
+    if (titlebarTimer)
+        GLib.source_remove(titlebarTimer);
+    titlebarTimer = 0;
+    titlebars.forEach(detachTitlebar);
+    titlebars.clear();
+    titlebarHeight = 0;
+}
+
+function unwatch(ids) {
+    ids.forEach(([obj, id]) => obj.is_finalized?.() || obj.disconnect(id));
+}
+
+function watchWindow(win, actor) {
+    if (watched.has(win))
+        return;
+    const ids = [[actor, actor.connect('notify::visible', queueTitlebars)], [actor, actor.connect('transitions-completed', queueTitlebars)]];
+    for (const name of ['position-changed', 'size-changed', 'notify::fullscreen', 'notify::maximized-horizontally', 'notify::maximized-vertically'])
+        ids.push([win, win.connect(name, queueTitlebars)]);
+    ids.push([win, win.connect('unmanaged', () => {
+        unwatch(watched.get(win) ?? []);
+        watched.delete(win);
+        queueTitlebars();
+    })]);
+    watched.set(win, ids);
+}
+
+function queueTitlebars() {
+    if (!config.titlebarEnabled || closed || titlebarTimer)
+        return;
+    titlebarTimer = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+        titlebarTimer = 0;
+        updateTitlebars();
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+function updateTitlebars() {
+    const windows = global.get_window_actors().map(actor => {
+        const win = actor.meta_window;
+        const frame = win.get_frame_rect();
+        const maximized = win.get_maximized() === Meta.MaximizeFlags.BOTH;
+        watchWindow(win, actor);
+        return {
+            id: win, actor, frame, maximized,
+            title: win.frame_rect_to_client_rect(frame).y - frame.y,
+            shown: actor.visible,
+            settled: settled(actor),
+            decorated: win.decorated && !win.is_client_decorated() && TITLEBAR_TYPES.includes(win.get_window_type())
+                && !(config.titlebarSkipMaximized && maximized),
+            fullscreen: win.is_fullscreen(),
+        };
+    });
+    const style = Lib.styleFor(config, 'titlebar');
+    const margin = Math.ceil((style.blur * 3 + style.lensWidth) * global.ui_scale);
+    const plan = new Map(Lib.titlebarPlan(windows, margin).map(entry => [entry.id, entry]));
+    for (const [win, t] of titlebars) {
+        if (!plan.has(win) || t.surface !== surfaceOf(t.actor)) {
+            detachTitlebar(t);
+            titlebars.delete(win);
+        }
+    }
+    const normal = windows.find(w => w.decorated && w.title > 0 && !w.maximized && w.id.get_window_type() === Meta.WindowType.NORMAL);
+    if (normal && normal.title !== titlebarHeight) {
+        titlebarHeight = normal.title;
+        limitTitlebarLens();
+    }
+    const actors = new Map(windows.map(w => [w.id, w.actor]));
+    for (const [win, entry] of plan) {
+        const t = titlebars.get(win) ?? attachTitlebar(actors.get(win));
+        if (t)
+            layoutTitlebar(t, entry, entry.backdrop.map(lower => actors.get(lower)), style);
+    }
+}
+
+function limitTitlebarLens() {
+    const data = settings.settingsData['titlebar-lens-width'];
+    if (!titlebarHeight || !data)
+        return;
+    const max = Lib.lensLimit(titlebarHeight, global.ui_scale);
+    const changed = data.max !== max;
+    data.max = max;
+    if (settings.getValue('titlebar-lens-width') > max)
+        return settings.setValue('titlebar-lens-width', max);
+    if (changed)
+        settings._saveToFile();
+}
+
+function settled(actor) {
+    return actor.opacity === 255 && actor.scale_x === 1 && actor.scale_y === 1
+        && !ANIMATED.some(property => actor.get_transition(property));
+}
+
+function surfaceOf(actor) {
+    return actor.get_children().find(child => child.get_content?.() instanceof Meta.ShapedTexture) ?? null;
+}
+
+function attachTitlebar(actor) {
+    const surface = surfaceOf(actor);
+    if (!surface)
+        return null;
+    const t = { actor, surface, win: actor.meta_window, layer: new TitlebarLayer() };
+    t.box = new St.Widget({ clip_to_allocation: true });
+    t.glass = new St.Widget({ clip_to_allocation: true });
+    t.scene = new Clutter.Actor();
+    t.scene.set_flags(Clutter.ActorFlags.NO_LAYOUT);
+    t.glass.add_child(t.scene);
+    t.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
+    t.effects.forEach(effect => t.glass.add_effect(effect));
+    t.copy = new Clutter.Actor({ content: surface.get_content() });
+    t.composite = new TitlebarEffect();
+    t.box.add_child(t.glass);
+    t.box.add_child(t.copy);
+    t.box.add_effect(t.composite);
+    t.layer.add_child(t.box);
+    surface.add_child(t.layer);
+    t.follow = () => t.scene.set_position(-(actor.x + t.box.x), -(actor.y + t.box.y));
+    t.ids = ['notify::x', 'notify::y'].map(name => actor.connect(name, t.follow));
+    t.ids.push(actor.connect('destroy', () => {
+        t.dead = true;
+        titlebars.delete(t.win);
+    }));
+    titlebars.set(t.win, t);
+    return t;
+}
+
+function layoutTitlebar(t, entry, backdrop, style) {
+    const buffer = t.win.get_buffer_rect();
+    const x = entry.bar.x - buffer.x, y = entry.bar.y - buffer.y, { width, height } = entry.bar;
+    const key = JSON.stringify([x, y, width, height, t.surface.width, t.surface.height, style, global.ui_scale]);
+    if (key === t.key && backdrop.length === t.backdrop.length && backdrop.every((actor, i) => actor === t.backdrop[i]))
+        return t.follow();
+    t.key = key;
+    t.backdrop = backdrop;
+    t.box.set_position(x, y);
+    t.box.set_size(width, 2 * height);
+    t.glass.set_size(width, height);
+    t.copy.set_position(-x, height - y);
+    t.copy.set_size(t.surface.width, t.surface.height);
+    t.copy.set_clip(x, y, width, height);
+    const lensWidth = Math.min(style.lensWidth, Lib.lensLimit(height, global.ui_scale));
+    setGlass(t, width, height, { x: -1, y: -1 }, { ...style, lensWidth, radius: 0, shadow: 0 });
+    t.composite.uniforms = { width, height: 2 * height, bar: height, halo: style.glyphShadow, spread: 1.5 * global.ui_scale };
+    t.follow();
+    populate(t.scene, [...backgroundActors(), ...backdrop]);
+}
+
+function detachTitlebar(t) {
+    if (t.dead)
+        return;
+    t.ids.forEach(id => t.actor.disconnect(id));
+    t.layer.destroy();
+}
+
 function backgroundActors() {
     return global.get_background_actors?.() ?? [global.background_actor];
 }
@@ -894,8 +1104,7 @@ function backdropActors() {
         .filter(backdrop);
 }
 
-function populate(scene) {
-    const actors = backdropActors();
+function populate(scene, actors = backdropActors()) {
     const clones = new Map();
     for (const clone of scene.get_children()) {
         if (actors.includes(clone.source) && !clones.has(clone.source))

@@ -10,6 +10,7 @@ A Cinnamon extension that restyles the desktop's panels, pop-up menus and window
  * Automatically update glyph color when background content changes, to enhance readability.
  * High degree of customization. Change margins, corner rounding and lens shader effect to make it your own.
  * Fine control over the glass: blur, refraction, color fringing, rim highlight, frost, vibrancy and shadows each have their own setting and can be turned off, or the glass can be swapped for the theme's own colors. Pop-up menus follow the panel's style or get their own.
+ * Optional glass title bars: the windows below show through the title bars Cinnamon draws, and the title stays crisp. Works with the Rounded Corners extension.
 
 Molten Quartz bends whatever is behind it, so it looks different over every backdrop:
 

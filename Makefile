@@ -10,9 +10,11 @@ unit:
 	python3 -m unittest discover -s tests/unit -p 'test_*.py'
 
 integration:
+	tests/integration/rounded-corners.sh
 	tests/integration/run.py
 
 integration-6.8:
+	tests/integration/rounded-corners.sh
 	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
 	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_OUT=/vitrin/tests/integration/out-6.8 vitrin-cinnamon-6.8 $(SCENARIOS)
 

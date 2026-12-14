@@ -142,3 +142,98 @@ void effect_main() {
     cogl_color_out = texture2D(tex, cogl_tex_coord_in[0].xy) * cogl_color_in * clamp(0.5 - d, 0.0, 1.0);
 }
 `;
+var titlebar = `
+uniform sampler2D tex;
+uniform float width;
+uniform float height;
+uniform float tex_width;
+uniform float tex_height;
+uniform float bar;
+uniform float halo;
+uniform float spread;
+
+const int SAMPLES = 9;
+const float D = 0.7071068;
+
+vec4 at(vec2 px) {
+    vec2 texSize = vec2(tex_width, tex_height);
+    return texture2D(tex, (px + texSize - vec2(width, height) - 1.0) / texSize);
+}
+
+vec3 straight(vec4 c) {
+    return c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
+}
+
+vec3 barColor(float y) {
+    vec3 s[SAMPLES];
+    for (int i = 0; i < SAMPLES; i++)
+        s[i] = straight(at(vec2((float(i) + 0.5) / float(SAMPLES) * width, y)));
+    float total[SAMPLES];
+    for (int i = 0; i < SAMPLES; i++)
+        total[i] = 0.0;
+    for (int i = 0; i < SAMPLES; i++)
+        for (int j = i + 1; j < SAMPLES; j++) {
+            float d = length(s[i] - s[j]);
+            total[i] += d;
+            total[j] += d;
+        }
+    vec3 best = s[0];
+    float bestSpread = total[0];
+    for (int i = 1; i < SAMPLES; i++)
+        if (total[i] < bestSpread) {
+            bestSpread = total[i];
+            best = s[i];
+        }
+    return best;
+}
+
+float extract(vec2 px, vec3 bg, out vec3 fg) {
+    vec4 w = at(px);
+    vec3 d = straight(w) - bg;
+    vec3 room = mix(bg, 1.0 - bg, step(0.0, d));
+    vec3 part = abs(d) / max(room, 1e-4);
+    float a = w.a < 0.999 ? 0.0 : clamp(max(part.r, max(part.g, part.b)), 0.0, 1.0);
+    fg = a > 0.0 ? clamp(bg + d / a, 0.0, 1.0) : bg;
+    return a;
+}
+
+void probe(vec2 src, vec2 dir, vec3 bg, inout float near, inout vec3 nearFg) {
+    vec2 p = src + dir * spread;
+    if (p.x < 0.0 || p.x >= width)
+        return;
+    p.y = clamp(p.y, bar, 2.0 * bar - 1.0);
+    vec3 f;
+    float n = extract(p, bg, f);
+    if (n > near) {
+        near = n;
+        nearFg = f;
+    }
+}
+
+void effect_main() {
+    vec2 px = cogl_tex_coord_in[0].xy * vec2(tex_width, tex_height) - (vec2(tex_width, tex_height) - vec2(width, height) - 1.0);
+    vec2 src = px + vec2(0.0, bar);
+    if (px.y >= bar || at(src).a < 0.999) {
+        cogl_color_out = vec4(0.0);
+        return;
+    }
+    vec3 bg = barColor(src.y);
+    vec3 fg;
+    float a = extract(src, bg, fg);
+    float near = 0.0;
+    vec3 nearFg = fg;
+    if (halo > 0.0 && a < 0.999) {
+        probe(src, vec2(1.0, 0.0), bg, near, nearFg);
+        probe(src, vec2(D, D), bg, near, nearFg);
+        probe(src, vec2(0.0, 1.0), bg, near, nearFg);
+        probe(src, vec2(-D, D), bg, near, nearFg);
+        probe(src, vec2(-1.0, 0.0), bg, near, nearFg);
+        probe(src, vec2(-D, -D), bg, near, nearFg);
+        probe(src, vec2(0.0, -1.0), bg, near, nearFg);
+        probe(src, vec2(D, -D), bg, near, nearFg);
+    }
+    float tone = step(dot(nearFg, vec3(0.2126, 0.7152, 0.0722)), 0.5);
+    vec3 glass = mix(at(px).rgb, vec3(tone), halo * near);
+    cogl_color_out = vec4(mix(glass, fg, a), cogl_color_in.a);
+}
+`;

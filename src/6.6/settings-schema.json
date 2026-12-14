@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-panel", "page-menu", "page-behavior"],
+        "pages": ["page-panel", "page-menu", "page-titlebar", "page-behavior"],
         "page-panel": {
             "type": "page",
             "title": "Panel",
@@ -12,10 +12,15 @@
             "title": "Pop-up menus",
             "sections": ["section-menu-follow", "section-menu-look", "section-menu-quartz", "section-menu-highlight"]
         },
+        "page-titlebar": {
+            "type": "page",
+            "title": "Title bars",
+            "sections": ["section-titlebar", "section-titlebar-quartz"]
+        },
         "page-behavior": {
             "type": "page",
             "title": "Behavior",
-            "sections": ["section-behavior"]
+            "sections": ["section-behavior", "section-behavior-titlebar"]
         },
         "section-shape": {
             "type": "section",
@@ -45,8 +50,13 @@
         },
         "section-behavior": {
             "type": "section",
-            "title": "Behavior",
+            "title": "Panel",
             "keys": ["edge-buttons", "instant-hide"]
+        },
+        "section-behavior-titlebar": {
+            "type": "section",
+            "title": "Title bars",
+            "keys": ["titlebar-skip-maximized"]
         },
         "section-menu-follow": {
             "type": "section",
@@ -70,6 +80,17 @@
             "title": "Highlight",
             "dependency": "!menu-follow",
             "keys": ["menu-highlight-color"]
+        },
+        "section-titlebar": {
+            "type": "section",
+            "title": "Title bars",
+            "keys": ["titlebar-enabled", "titlebar-follow"]
+        },
+        "section-titlebar-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!titlebar-follow",
+            "keys": ["titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
         }
     },
     "gap": {
@@ -196,7 +217,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Icon and text shadows",
-        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the glass"
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the glass. On title bars, a halo around the title and buttons"
     },
     "shadow": {
         "type": "scale",
@@ -361,6 +382,89 @@
         "description": "Color",
         "tooltip": "Color of the highlight behind hovered and selected items. With the theme color background, the theme's own highlight colors are used",
         "dependency": "menu-background=glass"
+    },
+    "titlebar-enabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Style title bars",
+        "tooltip": "Glass behind the title bars Cinnamon draws, with the windows below showing through. Apps that draw their own title bar keep theirs"
+    },
+    "titlebar-skip-maximized": {
+        "type": "switch",
+        "default": false,
+        "description": "Disable effect on maximized windows",
+        "tooltip": "Maximized windows keep the theme's title bar. Fullscreen windows have no title bar, so they never get glass",
+        "dependency": "titlebar-enabled"
+    },
+    "titlebar-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow the panel's style",
+        "tooltip": "Use the panel's glass settings for title bars. Turn off to style them separately, starting from the panel's current values",
+        "dependency": "titlebar-enabled"
+    },
+    "titlebar-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges"
+    },
+    "titlebar-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the windows behind title bars are blurred"
+    },
+    "titlebar-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them"
+    },
+    "titlebar-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Color fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction"
+    },
+    "titlebar-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight"
+    },
+    "titlebar-frost": {
+        "type": "scale",
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
+        "step": 0.01,
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it"
+    },
+    "titlebar-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Color saturation of the windows behind title bars"
     },
     "restore-defaults": {
         "type": "button",
