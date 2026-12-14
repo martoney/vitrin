@@ -20,7 +20,7 @@ import run
 W, H = 2560, 1440
 MARGIN = 60
 NAME = 'John Doe'
-TERMINAL_FRAME = (1580, 600, 940, 236)
+TERMINAL_FRAME = (1700, 620, 520, 176)
 COMMAND = 'toilet VITRIN --font future | lolcat -F 0.7 -S 5'
 
 TERMINAL_PY = '''
@@ -37,24 +37,20 @@ def rgba(spec):
     return color
 
 
-def type_command():
-    t.feed_child((sys.argv[1] + "\\n").encode())
-    return GLib.SOURCE_REMOVE
-
-
 w = Gtk.Window(title="Terminal")
 t = Vte.Terminal()
 t.set_font(Pango.FontDescription("Monospace 11"))
 t.set_colors(rgba("#d8d8d8"), rgba("#16181d"), None)
+t.set_color_cursor(rgba("#16181d"))
 t.set_cursor_blink_mode(Vte.CursorBlinkMode.OFF)
 w.add(t)
 w.set_default_size(int(sys.argv[4]), int(sys.argv[5]))
 w.move(int(sys.argv[2]), int(sys.argv[3]))
 w.connect("destroy", Gtk.main_quit)
-env = ["PS1=$ ", "TERM=xterm-256color", "PATH=" + os.environ["PATH"] + ":/usr/games", "HOME=" + os.environ["HOME"]]
-t.spawn_async(Vte.PtyFlags.DEFAULT, os.environ["HOME"], ["/bin/bash", "--norc", "--noprofile", "-i"], env,
+env = ["TERM=xterm-256color", "PATH=" + os.environ["PATH"] + ":/usr/games", "HOME=" + os.environ["HOME"]]
+script = sys.argv[1] + "; exec sleep infinity"
+t.spawn_async(Vte.PtyFlags.DEFAULT, os.environ["HOME"], ["/bin/sh", "-c", script], env,
               GLib.SpawnFlags.DEFAULT, None, None, -1, None, None)
-GLib.timeout_add(1000, type_command)
 w.show_all()
 Gtk.main()
 '''

@@ -198,7 +198,7 @@ The harness works on both versions: it reaches the extension's module through `e
 |---|---|---|
 | `bar` | `spice/screenshot.png` | The panel over the striped wallpaper, for the Spices page |
 | `neon` | `docs/screenshot-neon.png` | The panel over the synthwave wallpaper |
-| `menu` | `docs/screenshot-menu.png` | The panel with the home menu open over the striped wallpaper, at 2×, beside a terminal with a glass title bar that has run `toilet VITRIN --font future \| lolcat` (seeded, so the colors never change). It is the only preview with title bars on, and it runs Cinnamon's settings daemon so window frames are 2× like on a real desktop |
+| `menu` | `docs/screenshot-menu.png` | The panel with the home menu open over the striped wallpaper, at 2×, beside a terminal with a glass title bar showing only the output of `toilet VITRIN --font future \| lolcat` (seeded, so the colors never change). It is the only preview with title bars on, and it runs Cinnamon's settings daemon so window frames are 2× like on a real desktop |
 
 ```sh
 tests/integration/preview.py          # all three, about 25 seconds
