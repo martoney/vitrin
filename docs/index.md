@@ -23,7 +23,7 @@ Vitrin restyles the Cinnamon desktop's panels, pop-up menus and window previews 
 
 **Behavior.** Clicks in the empty space around a panel still reach the nearest button, so throwing the pointer into a screen corner keeps working. An auto-hiding panel can hide the moment a window covers it.
 
-Almost every part of the look can be tuned or turned off, and the glass can be swapped for your theme's own colors. Pop-up menus follow the panel's style by default, or can be styled on their own. See [Settings](settings.md) for every option and [Tips](tips.md) for readability and performance advice.
+Almost every part of the look can be tuned or turned off, and the glass can be swapped for your theme's own colors. Pop-up menus and title bars follow one global style by default, or can be styled on their own. See [Settings](settings.md) for every option and [Tips](tips.md) for readability and performance advice.
 
 ![The panel over a neon grid](screenshot-neon.png)
 
@@ -71,14 +71,15 @@ Then enable Vitrin in **System Settings → Extensions**. A copy installed this 
 
 ## Configure
 
-Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has four tabs:
+Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has five tabs:
 
-- **Panel** — the panel's shape, its background and glass, and its highlights.
-- **Pop-up menus** — whether pop-ups copy the panel's style, or their own style.
-- **Title bars** — glass title bars, off by default, copying the panel's style or their own.
+- **Style** — the global background, glass and highlights.
+- **Panel** — whether Vitrin styles panels, and their shape.
+- **Pop-up menus** — whether Vitrin styles pop-ups, and whether they follow the global style or get their own.
+- **Title bars** — glass title bars, off by default, following the global style or their own.
 - **Behavior** — screen corners and auto-hide, and leaving maximized windows' title bars alone.
 
-**Restore defaults**, at the bottom of the Panel tab, resets every tab.
+**Restore defaults**, at the bottom of the Style tab, resets every tab.
 
 ## Remove
 

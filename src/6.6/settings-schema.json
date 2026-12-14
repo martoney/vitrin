@@ -1,11 +1,16 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-panel", "page-menu", "page-titlebar", "page-behavior"],
+        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-behavior"],
+        "page-style": {
+            "type": "page",
+            "title": "Style",
+            "sections": ["section-background", "section-quartz", "section-highlight", "section-defaults"]
+        },
         "page-panel": {
             "type": "page",
             "title": "Panel",
-            "sections": ["section-shape", "section-background", "section-quartz", "section-highlight", "section-defaults"]
+            "sections": ["section-panel", "section-shape"]
         },
         "page-menu": {
             "type": "page",
@@ -22,9 +27,15 @@
             "title": "Behavior",
             "sections": ["section-behavior", "section-behavior-titlebar"]
         },
+        "section-panel": {
+            "type": "section",
+            "title": "Panels",
+            "keys": ["panel-enabled", "round-menu"]
+        },
         "section-shape": {
             "type": "section",
             "title": "Shape",
+            "dependency": "panel-enabled",
             "keys": ["gap", "side-margin", "inner-padding", "radius"]
         },
         "section-background": {
@@ -41,7 +52,7 @@
         "section-highlight": {
             "type": "section",
             "title": "Highlight",
-            "keys": ["highlight-radius", "highlight-color", "round-menu"]
+            "keys": ["highlight-radius", "highlight-color"]
         },
         "section-defaults": {
             "type": "section",
@@ -60,7 +71,7 @@
         },
         "section-menu-follow": {
             "type": "section",
-            "title": "Style",
+            "title": "Pop-up menus",
             "keys": ["menu-enabled", "menu-follow"]
         },
         "section-menu-look": {
@@ -92,6 +103,12 @@
             "dependency": "!titlebar-follow",
             "keys": ["titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
         }
+    },
+    "panel-enabled": {
+        "type": "switch",
+        "default": true,
+        "description": "Style panels",
+        "tooltip": "Turn off to leave panels exactly as the theme draws them"
     },
     "gap": {
         "type": "spinbutton",
@@ -139,7 +156,7 @@
             "Molten Quartz": "glass",
             "Theme color": "theme"
         },
-        "description": "Panel background"
+        "description": "Background"
     },
     "blur": {
         "type": "scale",
@@ -208,7 +225,7 @@
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
-        "tooltip": "Turns text and symbolic icons dark over bright content, separately for the left, center and right of the panel"
+        "tooltip": "Turns text and symbolic icons dark over bright content: separately for the left, center and right of a panel, once per pop-up menu"
     },
     "glyph-shadow": {
         "type": "scale",
@@ -247,7 +264,8 @@
     "round-menu": {
         "type": "switch",
         "default": true,
-        "description": "Round highlight for the menu button"
+        "description": "Round highlight for the menu button",
+        "dependency": "panel-enabled"
     },
     "menu-enabled": {
         "type": "switch",
@@ -258,8 +276,8 @@
     "menu-follow": {
         "type": "switch",
         "default": true,
-        "description": "Follow the panel's style",
-        "tooltip": "Use the panel's background, glass and highlight settings for pop-up menus. Turn off to style them separately, starting from the panel's current values",
+        "description": "Follow global style settings",
+        "tooltip": "Use the background, glass and highlight settings from the Style tab, and the panel's corner radius, for pop-up menus. Turn off to style them separately, starting from the current global values",
         "dependency": "menu-enabled"
     },
     "menu-background": {
@@ -399,8 +417,8 @@
     "titlebar-follow": {
         "type": "switch",
         "default": true,
-        "description": "Follow the panel's style",
-        "tooltip": "Use the panel's glass settings for title bars. Turn off to style them separately, starting from the panel's current values",
+        "description": "Follow global style settings",
+        "tooltip": "Use the glass settings from the Style tab for title bars. Turn off to style them separately, starting from the current global values",
         "dependency": "titlebar-enabled"
     },
     "titlebar-lens-width": {

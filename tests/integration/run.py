@@ -1676,6 +1676,20 @@ def run_scenario(name, tmp):
             checks.check('menus-switch-on-styles-again', st and 'vitrin-menu' in st['classes'] and not cin.eval('global.__vt.protoRestored()'),
                          json.dumps(st and {k: st[k] for k in ('classes', 'effects')}))
 
+            write_settings(cin, home, {'panel-enabled': False})
+            cin.wait('global.__vt.mod().config.panelEnabled === false && global.__vt.mod().panels.size === 0', 10)
+            time.sleep(0.5)
+            plain = cin.eval('global.__vt.panels()')
+            keys = ('thickness', 'content', 'style', 'classes', 'children', 'x', 'y', 'width', 'height')
+            changed = [{k: (b[k], r[k]) for k in keys if b[k] != r[k]} for b, r in zip(before, plain)]
+            checks.check('panel-switch-off-leaves-panels-alone', not any(changed), json.dumps(changed))
+            write_settings(cin, home, {'panel-enabled': True})
+            cin.wait('global.__vt.mod().config.panelEnabled === true && global.__vt.mod().panels.size > 0', 10)
+            time.sleep(0.5)
+            styled = cin.eval('global.__vt.panels()')
+            checks.check('panel-switch-on-styles-again', all('vitrin' in p['classes'].split() for p in styled),
+                         json.dumps([p['classes'] for p in styled]))
+
         if sc.get('lifecycle'):
             radius = settings_value('highlight-radius', {}) * scale
             hot = cin.eval('global.__vt.hotplug()')

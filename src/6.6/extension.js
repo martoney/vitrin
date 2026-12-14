@@ -90,6 +90,7 @@ function enable() {
     settings.bind('menu-follow', 'menuFollow', rebuild);
     settings.bind('titlebar-enabled', 'titlebarEnabled', syncTitlebars);
     settings.bind('titlebar-follow', 'titlebarFollow', refresh);
+    settings.bind('panel-enabled', 'panelEnabled', rebuild);
     settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
     signals = [];
     closed = false;
@@ -300,13 +301,13 @@ function refresh() {
     loadHighlights();
     const style = panelStyle();
     for (const [panel, s] of panels) {
-        if (panel._destroyed) {
+        if (panel._destroyed || !config.panelEnabled) {
             detach(s, panel);
             panels.delete(panel);
         }
     }
     for (const panel of Main.panelManager.panels) {
-        if (!panel || panel._destroyed)
+        if (!panel || panel._destroyed || !config.panelEnabled)
             continue;
         const s = panels.get(panel) || attach(panel);
         const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);

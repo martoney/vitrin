@@ -125,13 +125,16 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - It slides in from behind the bar, with the clip meeting the bar edge mid-slide.
 - It closes at once, even mid-slide.
 - Its glass is freed while closed and complete as soon as it opens.
-- It can be uncoupled from the panel's style and coupled again.
+- It can be uncoupled from the global style and coupled again.
 
 **Pop-ups**
 - Every stock applet pop-up, an applet's right-click menu, the panel menu and a hovered window preview each get glass, shape and placement, and don't slide.
 - The calendar pane is transparent and sliders are restyled.
 - No menu icon grows past text size.
 - Highlights follow the pop-up's corner, and the preview thumbnails are rounded.
+
+**Panel switch**
+- With Style panels off, every panel is exactly as before Vitrin was enabled; turned back on, panels get Vitrin's style again.
 
 **Pop-up switch**
 - With Style pop-up menus off, the `PopupMenu.open` patch is gone, no pop-up is tracked, and the home menu and calendar open without any of Vitrin's classes or effects.

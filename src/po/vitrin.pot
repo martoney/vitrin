@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.0.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-14 13:16+0200\n"
+"POT-Creation-Date: 2026-12-14 13:13+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -27,12 +27,17 @@ msgid ""
 "glass background."
 msgstr ""
 
+#. 6.6->settings-schema.json->page-style->title
+msgid "Style"
+msgstr ""
+
 #. 6.6->settings-schema.json->page-panel->title
 #. 6.6->settings-schema.json->section-behavior->title
 msgid "Panel"
 msgstr ""
 
 #. 6.6->settings-schema.json->page-menu->title
+#. 6.6->settings-schema.json->section-menu-follow->title
 msgid "Pop-up menus"
 msgstr ""
 
@@ -46,12 +51,17 @@ msgstr ""
 msgid "Behavior"
 msgstr ""
 
+#. 6.6->settings-schema.json->section-panel->title
+msgid "Panels"
+msgstr ""
+
 #. 6.6->settings-schema.json->section-shape->title
 msgid "Shape"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-background->title
 #. 6.6->settings-schema.json->section-menu-look->title
+#. 6.6->settings-schema.json->background->description
 msgid "Background"
 msgstr ""
 
@@ -72,8 +82,12 @@ msgstr ""
 msgid "Defaults"
 msgstr ""
 
-#. 6.6->settings-schema.json->section-menu-follow->title
-msgid "Style"
+#. 6.6->settings-schema.json->panel-enabled->description
+msgid "Style panels"
+msgstr ""
+
+#. 6.6->settings-schema.json->panel-enabled->tooltip
+msgid "Turn off to leave panels exactly as the theme draws them"
 msgstr ""
 
 #. 6.6->settings-schema.json->gap->units
@@ -123,10 +137,6 @@ msgstr ""
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
 msgid "Theme color"
-msgstr ""
-
-#. 6.6->settings-schema.json->background->description
-msgid "Panel background"
 msgstr ""
 
 #. 6.6->settings-schema.json->blur->description
@@ -212,8 +222,8 @@ msgstr ""
 
 #. 6.6->settings-schema.json->adapt-glyphs->tooltip
 msgid ""
-"Turns text and symbolic icons dark over bright content, separately for the "
-"left, center and right of the panel"
+"Turns text and symbolic icons dark over bright content: separately for the "
+"left, center and right of a panel, once per pop-up menu"
 msgstr ""
 
 #. 6.6->settings-schema.json->glyph-shadow->description
@@ -265,13 +275,14 @@ msgstr ""
 
 #. 6.6->settings-schema.json->menu-follow->description
 #. 6.6->settings-schema.json->titlebar-follow->description
-msgid "Follow the panel's style"
+msgid "Follow global style settings"
 msgstr ""
 
 #. 6.6->settings-schema.json->menu-follow->tooltip
 msgid ""
-"Use the panel's background, glass and highlight settings for pop-up menus. "
-"Turn off to style them separately, starting from the panel's current values"
+"Use the background, glass and highlight settings from the Style tab, and the "
+"panel's corner radius, for pop-up menus. Turn off to style them separately, "
+"starting from the current global values"
 msgstr ""
 
 #. 6.6->settings-schema.json->menu-background->description
@@ -326,8 +337,8 @@ msgstr ""
 
 #. 6.6->settings-schema.json->titlebar-follow->tooltip
 msgid ""
-"Use the panel's glass settings for title bars. Turn off to style them "
-"separately, starting from the panel's current values"
+"Use the glass settings from the Style tab for title bars. Turn off to style "
+"them separately, starting from the current global values"
 msgstr ""
 
 #. 6.6->settings-schema.json->titlebar-blur->tooltip

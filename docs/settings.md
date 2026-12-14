@@ -11,28 +11,13 @@ Open **System Settings → Extensions**, select Vitrin and click the settings bu
 1. TOC
 {:toc}
 
-## Panel tab
+## Style tab
 
-### Shape
-
-| Setting | Default | Range |
-|---|---|---|
-| Gap to the screen edge | 10 px | 0–64 px |
-| Side margins | 10 px | 0–2000 px |
-| Inner padding | 3 px | 0–16 px |
-| Corner radius | 25 px | 0–64 px |
-
-**Gap to the screen edge** is the space between the panel and the screen edge it is attached to. Pop-up menus that open from the panel keep the same distance from it. A gap of 0 makes the panel touch the edge, like a classic panel.
-
-**Side margins** is the space between the ends of the panel and the sides of the screen. Large values turn a full-width panel into a shorter, centered bar; pop-up menus also stay inside these margins.
-
-**Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
-
-**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. When pop-up menus follow the panel's style, they use the same radius.
+The global style. Panels always use it; pop-up menus and title bars use it while their **Follow global style settings** switch is on.
 
 ### Background
 
-**Panel background** chooses between:
+**Background** chooses, for panels and for whatever follows the global style:
 
 - **Molten Quartz** (default): see-through glass, tuned in the next section.
 - **Theme color**: your theme's own panel color, in the floating, rounded shape. This is the most readable and the lightest on the graphics card, and it suits themes with solid or gradient panels.
@@ -80,35 +65,62 @@ These settings appear when the background is Molten Quartz.
 |---|---|---|
 | Corner radius | 10 px | 0–64 px |
 | Color | white at 16 % | |
-| Round highlight for the menu button | On | |
 
 **Corner radius** shapes the highlight behind hovered, active and attention-seeking buttons in the panel.
 
 **Color** is the highlight's color, including its transparency. It applies with the Molten Quartz background; with the theme color background, your theme's own highlight colors are used.
 
-**Round highlight for the menu button** makes the home menu button's highlight a circle or capsule, whatever the corner radius above.
-
 ### Defaults
 
 **Restore defaults** resets every setting on every tab.
 
+## Panel tab
+
+### Panels
+
+| Setting | Default |
+|---|---|
+| Style panels | On |
+| Round highlight for the menu button | On |
+
+**Style panels** lets Vitrin restyle Cinnamon's panels. Turn it off to leave them exactly as your theme draws them; pop-up menus and title bars keep their own switches.
+
+**Round highlight for the menu button** makes the home menu button's highlight a circle or capsule, whatever the highlight's corner radius.
+
+### Shape
+
+| Setting | Default | Range |
+|---|---|---|
+| Gap to the screen edge | 10 px | 0–64 px |
+| Side margins | 10 px | 0–2000 px |
+| Inner padding | 3 px | 0–16 px |
+| Corner radius | 25 px | 0–64 px |
+
+**Gap to the screen edge** is the space between the panel and the screen edge it is attached to. Pop-up menus that open from the panel keep the same distance from it. A gap of 0 makes the panel touch the edge, like a classic panel.
+
+**Side margins** is the space between the ends of the panel and the sides of the screen. Large values turn a full-width panel into a shorter, centered bar; pop-up menus also stay inside these margins.
+
+**Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
+
+**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. Pop-up menus that follow the global style use the same radius.
+
 ## Pop-up menus tab
 
-### Style
+### Pop-up menus
 
-**Style pop-up menus** (on by default) lets Vitrin restyle pop-up menus, right-click menus and window previews. Turn it off to leave them exactly as your theme draws them; the panel keeps its look.
+**Style pop-up menus** (on by default) lets Vitrin restyle pop-up menus, right-click menus and window previews. Turn it off to leave them exactly as your theme draws them.
 
-**Follow the panel's style** (on by default) gives pop-up menus the panel's background, corner radius, glass and highlight color. While it is on, the other sections of this tab are hidden.
+**Follow global style settings** (on by default) gives pop-up menus the Style tab's background, glass and highlight color, and the panel's corner radius. While it is on, the other sections of this tab are hidden.
 
-Turn it off to style pop-ups separately. Their settings start as a copy of the panel's current ones, so nothing changes until you adjust them.
+Turn it off to style pop-ups separately. Their settings start as a copy of the current global ones, so nothing changes until you adjust them.
 
 ### Background, Molten Quartz and Highlight
 
-These have the same meaning as on the Panel tab, applied to pop-up menus only:
+These have the same meaning as on the Style tab, applied to pop-up menus only:
 
 - **Pop-up menu background**: Molten Quartz or the theme color.
 - **Corner radius** of the pop-ups.
-- **Molten Quartz**: the same glass settings as the panel's. **Adapt icons and text** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up.
+- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up.
 - **Color** of the highlight behind hovered and selected items.
 
 Pop-ups have no highlight radius setting. Their content sits half the corner radius away from the edge, and every highlight inside uses the radius that follows the pop-up's corner, so the shapes nest neatly.
@@ -118,19 +130,19 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 | Setting | Default |
 |---|---|
 | Style title bars | Off |
-| Follow the panel's style | On |
+| Follow global style settings | On |
 
-**Style title bars** puts glass behind the title bars Cinnamon draws, with the windows below showing through. The title, the buttons and the theme's lines stay as crisp as the theme drew them; the bar's own color is removed entirely, so the glass looks exactly like the panel's. A soft halo in the opposite tone keeps the title readable over any backdrop; its strength is **Icon and text shadows** on the Panel tab. It is off by default because it redraws parts of every window: on older or integrated graphics it can make the desktop stutter.
+**Style title bars** puts glass behind the title bars Cinnamon draws, with the windows below showing through. The title, the buttons and the theme's lines stay as crisp as the theme drew them; the bar's own color is removed entirely, so the glass looks exactly like the panel's. A soft halo in the opposite tone keeps the title readable over any backdrop; its strength is **Icon and text shadows** on the Style tab. It is off by default because it redraws parts of every window: on older or integrated graphics it can make the desktop stutter.
 
 - Applications that draw their own title bar, such as many GNOME applications, keep theirs.
 - A title bar that can't be seen costs nothing: Vitrin removes the glass of fullscreen windows, of minimized windows, of windows on other workspaces and of any title bar completely covered by other windows. A fullscreen window therefore stops all title bar glass on its monitor, once its opening animation has finished.
 - Themes whose title bars are an image or a strong sideways gradient look best with this off.
 - It works with the Rounded Corners extension: the glass follows its corners, border and shadow.
-- Title bars are always glass: with **Theme color** as the panel background, they still use the panel's Molten Quartz values.
+- Title bars are always glass: with **Theme color** as the Style tab's background, they still use its Molten Quartz values.
 
-**Follow the panel's style** gives title bars the panel's glass settings. Turn it off to set **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy** for title bars only; they start as a copy of the panel's.
+**Follow global style settings** gives title bars the Style tab's glass settings. Turn it off to set **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy** for title bars only; they start as a copy of the global ones.
 
-**Lens width** on title bars never exceeds three quarters of the title bar's height. While following the panel's style the limit applies quietly; with separate settings, the largest value you can pick is three quarters of your theme's title bar, rounded up.
+**Lens width** on title bars never exceeds three quarters of the title bar's height. While following the global style the limit applies quietly; with separate settings, the largest value you can pick is three quarters of your theme's title bar, rounded up.
 
 ## Behavior tab
 
