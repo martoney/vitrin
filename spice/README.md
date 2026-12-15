@@ -14,6 +14,7 @@ The full guide, with every setting and readability tips, is at https://martoney.
 - **Matching pop-up menus.** The home menu, applet pop-ups such as the calendar, sound and network, right-click menus, the panel menu and the window menu get the same rounded Molten Quartz or theme background. Pop-ups that open from a panel float the same distance from it and from the screen sides. The home menu slides out of the bar when it opens. Pop-ups follow the global style by default, or can be styled on their own.
 - **Glass title bars (optional).** The title bars Cinnamon draws can get Molten Quartz too, with the windows below showing through and the title kept crisp. Off by default, as it costs more graphics power.
 - **Glass tooltips (optional).** Cinnamon's tooltips can get the same rounded glass. Off by default.
+- **Glass Alt-Tab switcher (optional).** The classic window switcher can get the same rounded glass, with a matching highlight on the selected window. Off by default.
 - **Glass volume and brightness popup (optional).** The popup that media keys show can get the same rounded glass. Off by default.
 - **Glass notifications (optional).** Notification banners can get the same rounded glass. Off by default; a sample shows while you configure them.
 - **Window previews.** The grouped window list's hover previews get the glass frame, and their window thumbnails get rounded corners that match it.
@@ -42,6 +43,8 @@ Open *System Settings → Extensions → Vitrin*.
 | Notifications | Background, Molten Quartz | The same settings as the Style tab's, for notification banners only |
 | On-screen display | On-screen display | Style the volume and brightness popup (off by default), follow global style settings |
 | On-screen display | Background, Molten Quartz | The same settings as the Style tab's, for the volume and brightness popup only |
+| Alt-Tab | Alt-Tab switcher | Style the classic Alt-Tab switcher (off by default), follow global style settings |
+| Alt-Tab | Background, Molten Quartz, Highlight | The same settings as the Style tab's, for the Alt-Tab switcher only |
 | Behavior | Panel | Extend edge buttons to the screen edges, and how far they reach in from the edge (shown in red while you change it); hide instantly when a window touches the panel |
 | Behavior | Title bars | Disable the effect on maximized windows |
 

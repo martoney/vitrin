@@ -26,9 +26,10 @@ const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
 const NOTIFICATION_KEYS = Lib.NOTIFICATION_STYLE_KEYS.map(key => `notification-${key}`);
 const OSD_KEYS = Lib.OSD_STYLE_KEYS.map(key => `osd-${key}`);
+const ALTTAB_KEYS = Lib.ALTTAB_STYLE_KEYS.map(key => `alttab-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
 const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS,
-                   ...NOTIFICATION_KEYS, ...OSD_KEYS]
+                   ...NOTIFICATION_KEYS, ...OSD_KEYS, ...ALTTAB_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
 const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
@@ -47,13 +48,14 @@ const MEASURE_TIMEOUT = 500000;
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
-let bannerIds = [], banner = null, preview = null, osdAdded = 0;
+let bannerIds = [], banner = null, preview = null, osdAdded = 0, popupAdded = 0;
 const config = {};
 const panels = new Map();
 const menus = new Map();
 const titlebars = new Map();
 const tooltips = new Map();
 const osds = new Map();
+const switchers = new Map();
 const watched = new Map();
 
 function init(metadata) {
@@ -118,6 +120,8 @@ function enable() {
     settings.bind('notification-preview', 'notificationPreview', syncPreview);
     settings.bind('osd-enabled', 'osdEnabled', syncOsds);
     settings.bind('osd-follow', 'osdFollow', refresh);
+    settings.bind('alttab-enabled', 'alttabEnabled', syncSwitchers);
+    settings.bind('alttab-follow', 'alttabFollow', refresh);
     settings.bind('edge-size', 'edgeSize', () => {
         refresh();
         flashEdges();
@@ -169,6 +173,7 @@ function enable() {
         syncTooltips();
         syncNotifications();
         syncOsds();
+        syncSwitchers();
         refresh();
         mirrorStyles();
         syncPreview();
@@ -192,7 +197,8 @@ function mirrorStyles() {
     for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
                                           ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS],
                                           ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS],
-                                          ['osd', config.osdFollow, Lib.OSD_STYLE_KEYS]]) {
+                                          ['osd', config.osdFollow, Lib.OSD_STYLE_KEYS],
+                                          ['alttab', config.alttabFollow, Lib.ALTTAB_STYLE_KEYS]]) {
         if (!follow)
             continue;
         for (const key of keys) {
@@ -216,6 +222,7 @@ function disable() {
     dropPreview();
     stopNotifications();
     stopOsds();
+    stopSwitchers();
     if (flashTimer)
         GLib.source_remove(flashTimer);
     flashTimer = 0;
@@ -286,7 +293,9 @@ function loadHighlights() {
         return { glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, glyphShadow: look.glyphShadow };
     };
     const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification'), osdOptions = floatOptions('osd');
-    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions, osdOptions]);
+    const alttabLook = Lib.styleFor(config, 'alttab');
+    const alttabOptions = { ...floatOptions('alttab'), highlightColor: alttabLook.highlightColor };
+    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions, osdOptions, alttabOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     if (writing) {
@@ -296,7 +305,8 @@ function loadHighlights() {
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = stylesheetPath();
     const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions)
-        + Lib.notificationCss(scope, notificationOptions) + Lib.osdCss(scope, osdOptions);
+        + Lib.notificationCss(scope, notificationOptions) + Lib.osdCss(scope, osdOptions)
+        + Lib.alttabCss(scope, alttabOptions);
     const started = epoch;
     writing = true;
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
@@ -1109,7 +1119,79 @@ function holdBanner(bin) {
 }
 
 function floats() {
-    return [...tooltips.values(), ...osds.values(), ...banner ? [banner] : []];
+    return [...tooltips.values(), ...osds.values(), ...[...switchers.values()].flatMap(s => [...s.lists.values()]), ...banner ? [banner] : []];
+}
+
+function syncSwitchers() {
+    if (!config.alttabEnabled)
+        return stopSwitchers();
+    if (popupAdded)
+        return;
+    popupAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachSwitcher(actor));
+    Main.uiGroup.get_children().forEach(attachSwitcher);
+}
+
+function stopSwitchers() {
+    if (popupAdded)
+        Main.uiGroup.disconnect(popupAdded);
+    popupAdded = 0;
+    switchers.forEach(detachSwitcher);
+    switchers.clear();
+}
+
+function attachSwitcher(popup) {
+    if (popup.get_name() !== 'altTabPopup' || switchers.has(popup))
+        return;
+    const s = { lists: new Map() };
+    s.ids = [
+        popup.connect('actor-added', (container, actor) => {
+            attachList(s, actor);
+            s.lists.forEach(restackFloat);
+        }),
+        popup.connect('destroy', () => {
+            s.dead = true;
+            s.lists.forEach(f => f.dead = true);
+            switchers.delete(popup);
+        }),
+    ];
+    s.popup = popup;
+    switchers.set(popup, s);
+    popup.get_children().forEach(actor => attachList(s, actor));
+}
+
+function detachSwitcher(s) {
+    if (!s.dead)
+        s.ids.forEach(id => s.popup.disconnect(id));
+    s.lists.forEach(detachFloat);
+}
+
+function attachList(s, list) {
+    if (!list.has_style_class_name?.('switcher-list') || s.lists.has(list))
+        return;
+    const f = { kind: 'alttab', actor: list, holder: list, light: false, later: 0 };
+    f.ids = [
+        [list, list.connect('show', () => shownFloat(f))],
+        [list, list.connect('hide', () => dropFloatGlass(f))],
+        [list, list.connect('notify::allocation', () => layoutFloat(f))],
+        [list, list.connect('destroy', () => {
+            f.dead = true;
+            dropFloatGlass(f);
+            s.lists.delete(list);
+        })],
+    ];
+    s.lists.set(list, f);
+    list.visible ? shownFloat(f) : styleFloat(f);
+}
+
+function restackFloat(f) {
+    if (f.restack || !f.bg)
+        return;
+    f.restack = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+        f.restack = 0;
+        if (f.bg && !f.dead)
+            f.holder.get_parent().set_child_below_sibling(f.bg, f.holder);
+        return GLib.SOURCE_REMOVE;
+    });
 }
 
 function syncOsds() {
@@ -1172,8 +1254,13 @@ function styleFloat(f) {
         return dropFloatGlass(f);
     if (!f.bg) {
         createGlass(f);
-        f.holder.bind_property('opacity', f.bg, 'opacity', GObject.BindingFlags.SYNC_CREATE);
-        Main.uiGroup.insert_child_below(f.bg, f.holder);
+        const bg = f.bg;
+        bg.connect('destroy', () => {
+            if (f.bg === bg)
+                f.bg = f.scene = f.effects = null;
+        });
+        f.holder.bind_property('opacity', bg, 'opacity', GObject.BindingFlags.SYNC_CREATE);
+        f.holder.get_parent().insert_child_below(bg, f.holder);
     }
     layoutFloat(f);
 }
@@ -1194,9 +1281,10 @@ function layoutFloat(f) {
     const style = Lib.styleFor(config, f.kind), outer = f.holder.get_allocation_box(), inner = f.actor.get_allocation_box();
     const [dx, dy] = offsetIn(f.actor, f.holder);
     const x = outer.x1 + dx, y = outer.y1 + dy, width = inner.get_width(), height = inner.get_height();
+    const [px, py] = f.holder.get_parent().get_transformed_position();
     f.bg.set_position(x, y);
     f.bg.set_size(width, height);
-    f.scene.set_position(-x, -y);
+    f.scene.set_position(-px - x, -py - y);
     setGlass(f, width, height, { x: 0, y: 0 }, { ...style, lensWidth: Math.min(style.lensWidth, Lib.lensLimit(height, global.ui_scale)), shadow: 0 });
     placeChild(f.bg, new Clutter.ActorBox({ x1: x, y1: y, x2: x + width, y2: y + height }), ALLOCATE_FLAGS);
 }
@@ -1210,11 +1298,12 @@ function shownFloat(f) {
         f.later = 0;
         if (!f.bg)
             return GLib.SOURCE_REMOVE;
-        Main.uiGroup.set_child_below_sibling(f.bg, f.holder);
+        f.holder.get_parent().set_child_below_sibling(f.bg, f.holder);
         if (!Lib.styleFor(config, f.kind).adaptGlyphs)
             return GLib.SOURCE_REMOVE;
         const node = f.actor.get_theme_node(), [dx, dy] = offsetIn(f.actor, f.holder);
-        const rect = { x: f.holder.x + dx, y: f.holder.y + dy, width: f.actor.width, height: f.actor.height };
+        const [px, py] = f.holder.get_parent().get_transformed_position();
+        const rect = { x: px + f.holder.x + dx, y: py + f.holder.y + dy, width: f.actor.width, height: f.actor.height };
         const bands = [Math.floor(rect.y + node.get_padding(St.Side.TOP) / 2),
                        Math.floor(rect.y + rect.height - 1 - node.get_padding(St.Side.BOTTOM) / 2)];
         pick(Lib.samplePoints(false, rect, bands, MENU_SAMPLES), lums => {
@@ -1228,9 +1317,10 @@ function shownFloat(f) {
 }
 
 function dropFloatGlass(f) {
-    if (f.later)
-        Meta.later_remove(f.later);
-    f.later = 0;
+    for (const id of [f.later, f.restack])
+        if (id)
+            Meta.later_remove(id);
+    f.later = f.restack = 0;
     dropGlass(f);
 }
 

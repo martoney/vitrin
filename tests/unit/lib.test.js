@@ -435,6 +435,27 @@ test('osdCss scopes every rule to the OSD box, drops its border and recolors the
     assert.doesNotMatch(theme, /vitrin-osd-glass|background-color|barlevel/);
 });
 
+test('styleFor gives the Alt-Tab switcher the global style, highlight color included, until it is uncoupled', () => {
+    const config = { ...CONFIG, alttabFollow: true, alttabRadius: 12, alttabHighlightColor: 'red' };
+    assert.deepEqual(Lib.styleFor(config, 'alttab'), Lib.styleFor(config, 'panel'));
+    const own = Lib.styleFor({ ...config, alttabFollow: false }, 'alttab');
+    assert.equal(own.radius, 12);
+    assert.equal(own.highlightColor, 'red');
+});
+
+test('alttabCss nests item corners inside the list and highlights items only in glass mode', () => {
+    const options = { glass: true, radius: 25, shadow: 0.2, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
+    const css = Lib.alttabCss('vitrin-abc', options);
+    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+        assert.match(selector.trim(), /^\.switcher-list\.vitrin-alttab\.vitrin-abc(\.vitrin-alttab-glass(\.vitrin-light)?)?( \.item-box(:outlined|:selected)?| StLabel| \.vitrin-glyph)?$/);
+    assert.match(css, /^\.switcher-list\.vitrin-alttab\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);\n    padding: 13px;/);
+    assert.match(css, /\.vitrin-abc \.item-box \{\n    border-radius: 12px;/);
+    assert.match(css, /\.item-box:selected \{\n    background-color: rgba\(255,255,255,0\.16\);/);
+    const theme = Lib.alttabCss('vitrin-abc', { ...options, glass: false });
+    assert.match(theme, /padding: 13px/);
+    assert.doesNotMatch(theme, /vitrin-alttab-glass|background-color/);
+});
+
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
     assert.equal(Lib.lensLimit(37, 1), 28);
     assert.equal(Lib.lensLimit(74, 2), 28);

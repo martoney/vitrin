@@ -53,6 +53,7 @@ SCENARIOS = {
     '1080p-tooltips': dict(tooltips=True, settings={'tooltip-enabled': True}),
     '1080p-notifications': dict(notifications=True, settings={'notification-enabled': True}),
     '1080p-osd': dict(osd=True, settings={'osd-enabled': True}),
+    '1080p-alttab': dict(alttab=True, settings={'alttab-enabled': True}),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -648,6 +649,38 @@ global.__vt = {
                           effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
                           radius: f.effects[0].uniforms.radius } : null,
         };
+    },
+    key(name, down) {
+        const C = imports.gi.Clutter;
+        if (!global.__vk)
+            global.__vk = C.get_default_backend().get_default_seat().create_virtual_device(C.InputDeviceType.KEYBOARD_DEVICE);
+        global.__vk.notify_keyval(global.get_current_time() * 1000, C[`KEY_${name}`], down ? C.KeyState.PRESSED : C.KeyState.RELEASED);
+        return true;
+    },
+    alttab() {
+        const St = imports.gi.St;
+        const popup = Main.uiGroup.get_children().find(a => a.get_name() === 'altTabPopup');
+        if (!popup)
+            return null;
+        const m = this.mod(), floats = m && m.floats ? m.floats() : [];
+        const children = popup.get_children();
+        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
+        const find = (actor, test) => test(actor) ? actor : actor.get_children().map(c => find(c, test)).find(Boolean);
+        const rgba = c => [c.red, c.green, c.blue, c.alpha];
+        const lists = children.filter(a => a.has_style_class_name && a.has_style_class_name('switcher-list') && a.visible).map(list => {
+            const f = floats.find(f => f.kind === 'alttab' && f.actor === list), bg = f && f.bg, node = list.get_theme_node();
+            const item = find(list, a => a.has_style_class_name && a.has_style_class_name('item-box') && a.has_style_pseudo_class('selected') && a.visible);
+            return {
+                classes: list.get_style_class_name() || '', box: rect(list), padding: node.get_padding(St.Side.TOP),
+                radius: node.get_border_radius(St.Corner.TOPLEFT), background: rgba(node.get_background_color()),
+                border: node.get_border_width(St.Side.TOP),
+                item: item ? { background: rgba(item.get_theme_node().get_background_color()), radius: item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) } : null,
+                glass: bg ? { below: children.indexOf(bg) === children.indexOf(list) - 1, box: rect(bg), effects: bg.get_effects().filter(e => e.enabled).length,
+                              clones: f.scene.get_n_children(), radius: f.effects[0].uniforms.radius } : null,
+            };
+        });
+        return { lists, opacity: popup.opacity, children: children.length,
+                 backdrop: children.some(a => a.has_style_class_name && a.has_style_class_name('switcher-preview-backdrop')) };
     },
     noteClasses() {
         return global.__vtNote._table.get_style_class_name() || '';
@@ -1485,6 +1518,79 @@ def check_osd(cin, checks, display, tmp, home):
                  f'{json.dumps(theme_osd)}; pixel {theme_px}')
 
 
+def check_alttab(cin, checks, display, tmp, home, env, procs, log):
+    from PIL import Image
+    shot = tmp / 'alttab.png'
+    wall = Image.open(tmp / 'wall.png').convert('RGB')
+    for title, color in (('vitrin-one', '#c03030'), ('vitrin-two', '#3030c0')):
+        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color, 'ssd'], env=env, stdout=log, stderr=log))
+        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+    cin.eval('global.__vt.placeWindow("vitrin-one", 100, 100, 400, 300)')
+    cin.eval('global.__vt.placeWindow("vitrin-two", 1400, 600, 400, 300)')
+
+    def enable(on):
+        write_settings(cin, home, {'alttab-enabled': on})
+        cin.wait(f'global.__vt.mod().config.alttabEnabled === {json.dumps(on)}', 10)
+
+    def hold(style, name, ready):
+        gset('org.cinnamon', 'alttab-switcher-style', f"'{style}'")
+        time.sleep(0.3)
+        cin.eval('global.__vt.key("Alt_L", true)')
+        time.sleep(0.1)
+        cin.eval('global.__vt.key("Tab", true); global.__vt.key("Tab", false)')
+        try:
+            state = cin.wait(f'(s => s && s.opacity === 255 && {ready} ? s : null)(global.__vt.alttab())', 5)
+        except TimeoutError:
+            state = cin.eval('global.__vt.alttab()')
+        time.sleep(0.5)
+        state = cin.eval('global.__vt.alttab()') or state
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        image = Image.open(shot).convert('RGB')
+        OUT.mkdir(exist_ok=True)
+        image.save(OUT / f'{name}.png')
+        cin.eval('global.__vt.key("Alt_L", false)')
+        cin.wait('!global.__vt.alttab()', 5)
+        return state, image
+
+    def pixel(image, item):
+        x, y, w, h = item['box']
+        pt = (x + w // 2, y + max(item['padding'] // 2, 1))
+        return image.getpixel(pt), wall.getpixel(pt)
+
+    children = cin.eval('global.__vt.uiChildren()')
+    enable(True)
+    glass, image = hold('icons+thumbnails', '1080p-alttab-glass', 's.lists.length === 2')
+    left = cin.eval('global.__vt.uiChildren()')
+    preview, _ = hold('icons+preview', '1080p-alttab-preview', 's.backdrop')
+    enable(False)
+    theme, theme_image = hold('icons+thumbnails', '1080p-alttab-theme', 's.lists.length === 2')
+    gset('org.cinnamon', 'alttab-switcher-style', "'icons+preview'")
+    radius = settings_value('radius', {})
+    highlight = [255, 255, 255, int(0.16 * 255)]
+    lists = glass['lists'] if glass else []
+    theme_color = theme['lists'][0]['background'][:3] if theme and theme['lists'] else (0, 0, 0)
+    pixels = [pixel(image, item) for item in lists]
+    ok = len(lists) == 2 and all(
+        'vitrin-alttab' in item['classes'].split() and 'vitrin-alttab-glass' in item['classes'].split()
+        and item['glass'] and item['glass']['below'] and item['glass']['box'] == item['box'] and item['glass']['effects'] == 3
+        and item['glass']['clones'] > 0 and item['radius'] == radius and item['glass']['radius'] == radius and item['padding'] == 13
+        and item['background'][3] == 0 and item['border'] == 0 for item in lists)
+    ok = ok and lists[0]['item'] and lists[0]['item']['background'] == highlight and lists[0]['item']['radius'] == 12
+    ok = ok and all(dist(px, wall_px) < dist(px, theme_color) for px, wall_px in pixels)
+    checks.check('alttab-glass', ok, f'{json.dumps(glass)}; list padding pixels and wallpaper {pixels}, theme {theme_color}')
+    checks.check('alttab-closes-without-leftovers', left == children, f'{children} actors in the UI group before, {left} after the switcher closed')
+    icons = preview['lists'][0] if preview and preview['lists'] else {}
+    checks.check('alttab-glass-stays-under-the-list-in-preview-mode', preview and preview['backdrop'] and (icons.get('glass') or {}).get('below'),
+                 json.dumps(preview))
+    tl = theme['lists'] if theme else []
+    checks.check('alttab-disable-restores-theme', len(tl) == 2 and all(not item['glass'] and 'vitrin' not in item['classes'] and item['radius'] != radius
+                                                                         and item['background'][3] > 0 for item in tl),
+                 json.dumps(theme))
+    enable(False)
+    for title in ('vitrin-one', 'vitrin-two'):
+        cin.eval(f'global.__vt.colorWindow({json.dumps(title)}).delete(global.get_current_time())')
+
+
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
     from PIL import Image
     try:
@@ -2047,6 +2153,8 @@ def run_scenario(name, tmp):
             check_notifications(cin, checks, display, tmp, home, env, procs, log, cin.eval('global.__vt.panels()')[0])
         if sc.get('osd'):
             check_osd(cin, checks, display, tmp, home)
+        if sc.get('alttab'):
+            check_alttab(cin, checks, display, tmp, home, env, procs, log)
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')

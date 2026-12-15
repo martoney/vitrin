@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-15 14:07+0200\n"
+"POT-Creation-Date: 2026-12-15 14:14+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#. 6.6/extension.js:1247
+#. 6.6/extension.js:1337
 msgid "Notifications look like this with the current settings."
 msgstr ""
 
@@ -66,6 +66,10 @@ msgstr ""
 msgid "On-screen display"
 msgstr ""
 
+#. 6.6->settings-schema.json->page-alttab->title
+msgid "Alt-Tab"
+msgstr ""
+
 #. 6.6->settings-schema.json->page-behavior->title
 msgid "Behavior"
 msgstr ""
@@ -83,6 +87,7 @@ msgstr ""
 #. 6.6->settings-schema.json->section-tooltip-look->title
 #. 6.6->settings-schema.json->section-notification-look->title
 #. 6.6->settings-schema.json->section-osd-look->title
+#. 6.6->settings-schema.json->section-alttab-look->title
 #. 6.6->settings-schema.json->background->description
 msgid "Background"
 msgstr ""
@@ -93,21 +98,28 @@ msgstr ""
 #. 6.6->settings-schema.json->section-tooltip-quartz->title
 #. 6.6->settings-schema.json->section-notification-quartz->title
 #. 6.6->settings-schema.json->section-osd-quartz->title
+#. 6.6->settings-schema.json->section-alttab-quartz->title
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
 #. 6.6->settings-schema.json->tooltip-background->options
 #. 6.6->settings-schema.json->notification-background->options
 #. 6.6->settings-schema.json->osd-background->options
+#. 6.6->settings-schema.json->alttab-background->options
 msgid "Molten Quartz"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-highlight->title
 #. 6.6->settings-schema.json->section-menu-highlight->title
+#. 6.6->settings-schema.json->section-alttab-highlight->title
 msgid "Highlight"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-defaults->title
 msgid "Defaults"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-alttab->title
+msgid "Alt-Tab switcher"
 msgstr ""
 
 #. 6.6->settings-schema.json->panel-enabled->description
@@ -133,6 +145,8 @@ msgstr ""
 #. 6.6->settings-schema.json->notification-lens-width->units
 #. 6.6->settings-schema.json->osd-radius->units
 #. 6.6->settings-schema.json->osd-lens-width->units
+#. 6.6->settings-schema.json->alttab-radius->units
+#. 6.6->settings-schema.json->alttab-lens-width->units
 #. 6.6->settings-schema.json->edge-size->units
 msgid "px"
 msgstr ""
@@ -169,6 +183,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-radius->description
 #. 6.6->settings-schema.json->notification-radius->description
 #. 6.6->settings-schema.json->osd-radius->description
+#. 6.6->settings-schema.json->alttab-radius->description
 msgid "Corner radius"
 msgstr ""
 
@@ -177,6 +192,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-background->options
 #. 6.6->settings-schema.json->notification-background->options
 #. 6.6->settings-schema.json->osd-background->options
+#. 6.6->settings-schema.json->alttab-background->options
 msgid "Theme color"
 msgstr ""
 
@@ -186,6 +202,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-blur->description
 #. 6.6->settings-schema.json->notification-blur->description
 #. 6.6->settings-schema.json->osd-blur->description
+#. 6.6->settings-schema.json->alttab-blur->description
 msgid "Blur"
 msgstr ""
 
@@ -199,6 +216,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-refraction->description
 #. 6.6->settings-schema.json->notification-refraction->description
 #. 6.6->settings-schema.json->osd-refraction->description
+#. 6.6->settings-schema.json->alttab-refraction->description
 msgid "Edge refraction"
 msgstr ""
 
@@ -208,6 +226,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-refraction->tooltip
 #. 6.6->settings-schema.json->notification-refraction->tooltip
 #. 6.6->settings-schema.json->osd-refraction->tooltip
+#. 6.6->settings-schema.json->alttab-refraction->tooltip
 msgid "How strongly the edges bend the content behind them"
 msgstr ""
 
@@ -217,6 +236,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-lens-width->description
 #. 6.6->settings-schema.json->notification-lens-width->description
 #. 6.6->settings-schema.json->osd-lens-width->description
+#. 6.6->settings-schema.json->alttab-lens-width->description
 msgid "Lens width"
 msgstr ""
 
@@ -225,6 +245,7 @@ msgstr ""
 #. 6.6->settings-schema.json->titlebar-lens-width->tooltip
 #. 6.6->settings-schema.json->notification-lens-width->tooltip
 #. 6.6->settings-schema.json->osd-lens-width->tooltip
+#. 6.6->settings-schema.json->alttab-lens-width->tooltip
 msgid "Width of the refracting band along the edges"
 msgstr ""
 
@@ -234,6 +255,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-fringe->description
 #. 6.6->settings-schema.json->notification-fringe->description
 #. 6.6->settings-schema.json->osd-fringe->description
+#. 6.6->settings-schema.json->alttab-fringe->description
 msgid "Color fringing"
 msgstr ""
 
@@ -243,6 +265,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-fringe->tooltip
 #. 6.6->settings-schema.json->notification-fringe->tooltip
 #. 6.6->settings-schema.json->osd-fringe->tooltip
+#. 6.6->settings-schema.json->alttab-fringe->tooltip
 msgid ""
 "How far apart the red and blue channels are bent along the edges, relative "
 "to the edge refraction"
@@ -254,6 +277,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-highlight->description
 #. 6.6->settings-schema.json->notification-highlight->description
 #. 6.6->settings-schema.json->osd-highlight->description
+#. 6.6->settings-schema.json->alttab-highlight->description
 msgid "Rim highlight"
 msgstr ""
 
@@ -263,6 +287,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-frost->description
 #. 6.6->settings-schema.json->notification-frost->description
 #. 6.6->settings-schema.json->osd-frost->description
+#. 6.6->settings-schema.json->alttab-frost->description
 msgid "Frost"
 msgstr ""
 
@@ -272,6 +297,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-frost->tooltip
 #. 6.6->settings-schema.json->notification-frost->tooltip
 #. 6.6->settings-schema.json->osd-frost->tooltip
+#. 6.6->settings-schema.json->alttab-frost->tooltip
 msgid "Positive values whiten the glass, negative values darken it"
 msgstr ""
 
@@ -281,6 +307,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-vibrancy->description
 #. 6.6->settings-schema.json->notification-vibrancy->description
 #. 6.6->settings-schema.json->osd-vibrancy->description
+#. 6.6->settings-schema.json->alttab-vibrancy->description
 msgid "Vibrancy"
 msgstr ""
 
@@ -292,6 +319,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-adapt-glyphs->description
 #. 6.6->settings-schema.json->notification-adapt-glyphs->description
 #. 6.6->settings-schema.json->osd-adapt-glyphs->description
+#. 6.6->settings-schema.json->alttab-adapt-glyphs->description
 msgid "Adapt icons and text to the background"
 msgstr ""
 
@@ -305,6 +333,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-glyph-shadow->description
 #. 6.6->settings-schema.json->notification-glyph-shadow->description
 #. 6.6->settings-schema.json->osd-glyph-shadow->description
+#. 6.6->settings-schema.json->alttab-glyph-shadow->description
 msgid "Icon and text shadows"
 msgstr ""
 
@@ -319,6 +348,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-shadow->description
 #. 6.6->settings-schema.json->notification-shadow->description
 #. 6.6->settings-schema.json->osd-shadow->description
+#. 6.6->settings-schema.json->alttab-shadow->description
 msgid "Shadow strength"
 msgstr ""
 
@@ -330,6 +360,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->highlight-color->description
 #. 6.6->settings-schema.json->menu-highlight-color->description
+#. 6.6->settings-schema.json->alttab-highlight-color->description
 msgid "Color"
 msgstr ""
 
@@ -358,6 +389,7 @@ msgstr ""
 #. 6.6->settings-schema.json->tooltip-follow->description
 #. 6.6->settings-schema.json->notification-follow->description
 #. 6.6->settings-schema.json->osd-follow->description
+#. 6.6->settings-schema.json->alttab-follow->description
 msgid "Follow global style settings"
 msgstr ""
 
@@ -572,6 +604,54 @@ msgstr ""
 msgid ""
 "Soft shadows that separate text and symbolic icons from the content behind "
 "the on-screen display"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-enabled->description
+msgid "Style the Alt-Tab switcher"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-enabled->tooltip
+msgid ""
+"Glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in "
+"its classic styles: icons, thumbnails and window preview. The 3D styles keep "
+"their look"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-follow->tooltip
+msgid ""
+"Use the background, glass and highlight settings from the Style tab, and the "
+"panel's corner radius, for the Alt-Tab switcher. Turn off to style it "
+"separately, starting from the current global values"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-background->description
+msgid "Alt-Tab switcher background"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-adapt-glyphs->tooltip
+msgid ""
+"Turns text and symbolic icons dark when the Alt-Tab switcher opens over "
+"bright content"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-blur->tooltip
+msgid "How much the content behind the Alt-Tab switcher is blurred"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-vibrancy->tooltip
+msgid "Color saturation of the content behind the Alt-Tab switcher"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-glyph-shadow->tooltip
+msgid ""
+"Soft shadows that separate text and symbolic icons from the content behind "
+"the Alt-Tab switcher"
+msgstr ""
+
+#. 6.6->settings-schema.json->alttab-highlight-color->tooltip
+msgid ""
+"Color of the highlight behind the selected window. With the theme color "
+"background, the theme's own highlight colors are used"
 msgstr ""
 
 #. 6.6->settings-schema.json->edge-buttons->description

@@ -209,6 +209,28 @@ These have the same meaning as on the Style tab, applied to the on-screen displa
 - **Corner radius** of the popup.
 - **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
 
+## Alt-Tab tab
+
+### Alt-Tab switcher
+
+| Setting | Default |
+|---|---|
+| Style the Alt-Tab switcher | Off |
+| Follow global style settings | On |
+
+**Style the Alt-Tab switcher** puts glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails, and window preview. The theme's background and border are removed, the switcher gets the corner radius and shadow of the pop-ups, and the selected window gets the highlight color, with corners that follow the switcher's. The 3D styles, Coverflow and Timeline, keep their look. Pick the style in Cinnamon's Windows settings, on the Alt-Tab tab.
+
+**Follow global style settings** gives the switcher the Style tab's background, glass and highlight color, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style it separately; its settings start as a copy of the current global ones.
+
+### Background, Molten Quartz and Highlight
+
+These have the same meaning as on the Style tab, applied to the Alt-Tab switcher only:
+
+- **Alt-Tab switcher background**: Molten Quartz or the theme color.
+- **Corner radius** of the switcher. Its content sits half the radius away from the edge, like in pop-ups.
+- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time the switcher opens.
+- **Color** of the highlight behind the selected window.
+
 ## Behavior tab
 
 ### Panel

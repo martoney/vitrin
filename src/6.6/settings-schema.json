@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-osd", "page-behavior"],
+        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-osd", "page-alttab", "page-behavior"],
         "page-style": {
             "type": "page",
             "title": "Style",
@@ -36,6 +36,11 @@
             "type": "page",
             "title": "On-screen display",
             "sections": ["section-osd", "section-osd-look", "section-osd-quartz"]
+        },
+        "page-alttab": {
+            "type": "page",
+            "title": "Alt-Tab",
+            "sections": ["section-alttab", "section-alttab-look", "section-alttab-quartz", "section-alttab-highlight"]
         },
         "page-behavior": {
             "type": "page",
@@ -168,6 +173,29 @@
             "title": "Molten Quartz",
             "dependency": "!osd-follow",
             "keys": ["osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
+        },
+        "section-alttab": {
+            "type": "section",
+            "title": "Alt-Tab switcher",
+            "keys": ["alttab-enabled", "alttab-follow"]
+        },
+        "section-alttab-look": {
+            "type": "section",
+            "title": "Background",
+            "dependency": "!alttab-follow",
+            "keys": ["alttab-background", "alttab-radius"]
+        },
+        "section-alttab-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!alttab-follow",
+            "keys": ["alttab-lens-width", "alttab-adapt-glyphs", "alttab-blur", "alttab-refraction", "alttab-fringe", "alttab-highlight", "alttab-frost", "alttab-vibrancy", "alttab-shadow", "alttab-glyph-shadow"]
+        },
+        "section-alttab-highlight": {
+            "type": "section",
+            "title": "Highlight",
+            "dependency": "!alttab-follow",
+            "keys": ["alttab-highlight-color"]
         }
     },
     "panel-enabled": {
@@ -946,6 +974,140 @@
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the on-screen display",
         "dependency": "osd-background=glass"
+    },
+    "alttab-enabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Style the Alt-Tab switcher",
+        "tooltip": "Glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails and window preview. The 3D styles keep their look"
+    },
+    "alttab-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow global style settings",
+        "tooltip": "Use the background, glass and highlight settings from the Style tab, and the panel's corner radius, for the Alt-Tab switcher. Turn off to style it separately, starting from the current global values",
+        "dependency": "alttab-enabled"
+    },
+    "alttab-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Alt-Tab switcher background"
+    },
+    "alttab-radius": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius"
+    },
+    "alttab-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-adapt-glyphs": {
+        "type": "switch",
+        "default": false,
+        "description": "Adapt icons and text to the background",
+        "tooltip": "Turns text and symbolic icons dark when the Alt-Tab switcher opens over bright content",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the content behind the Alt-Tab switcher is blurred",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Color fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-frost": {
+        "type": "scale",
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
+        "step": 0.01,
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Color saturation of the content behind the Alt-Tab switcher",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-shadow": {
+        "type": "scale",
+        "default": 0.2,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Shadow strength",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Icon and text shadows",
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the Alt-Tab switcher",
+        "dependency": "alttab-background=glass"
+    },
+    "alttab-highlight-color": {
+        "type": "colorchooser",
+        "default": "rgba(255,255,255,0.16)",
+        "description": "Color",
+        "tooltip": "Color of the highlight behind the selected window. With the theme color background, the theme's own highlight colors are used",
+        "dependency": "alttab-background=glass"
     },
     "edge-buttons": {
         "type": "switch",

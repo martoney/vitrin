@@ -81,6 +81,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1440p-hidpi-color` | Colored wallpaper, 2× | HiDPI glass |
 | `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
 | `1080p-tooltips` | Glass tooltips on | Tooltip glass |
+| `1080p-alttab` | Glass Alt-Tab switcher on, two windows | Classic Alt-Tab switcher glass |
 | `1080p-osd` | Glass on-screen display on | Volume and brightness popup glass |
 | `1080p-notifications` | Glass notifications on | Notification banner glass and the settings window's sample notification |
 
@@ -191,6 +192,12 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - The popup's box gets Vitrin's classes, the global corner radius, no theme background or border, and a level bar in Vitrin's colors (dark on a light backdrop), with a glass layer stacked right below the OSD window that matches the box, holds the backdrop and fades with it. Its padding shows the wallpaper rather than the theme color.
 - Once the popup hides, its glass layer is gone.
 - Turning the setting off brings back the theme's popup: no classes, no layer, the theme's radius, background and level colors.
+
+**Alt-Tab switcher** (`1080p-alttab`, holding Alt and tapping Tab on a virtual keyboard; `1080p-alttab-glass.png`, `1080p-alttab-preview.png` and `1080p-alttab-theme.png` show the looks)
+- With icons and thumbnails, both lists get Vitrin's classes, the global corner radius, half of it as padding, no theme background or border, and a glass layer right below each list in the switcher that matches its box and holds the backdrop. The selected window gets the highlight color with corners nested inside the list's, and the padding shows the wallpaper rather than the theme color.
+- Releasing Alt leaves nothing behind in the UI group.
+- With icons and window preview, the glass stays right below the icon list after the switcher adds its backdrop and window clones.
+- Turning the setting off brings back the theme's switcher: no classes, no layer, the theme's radius and background.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

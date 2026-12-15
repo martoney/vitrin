@@ -237,6 +237,24 @@ function osdCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
     return css;
 }
 
+function alttabCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: glyph }) {
+    const list = `.switcher-list.vitrin-alttab.${scope}`;
+    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
+    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
+    let css = rule(list, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`, `padding: ${menuPadding(radius)}px`]);
+    css += rule(`${list} .item-box`, [`border-radius: ${radius - menuPadding(radius)}px`]);
+    if (!glass)
+        return css;
+    const glassList = `${list}.vitrin-alttab-glass`;
+    css += rule(glassList, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
+                            'border-image: none', 'border: none']);
+    css += rule(select(glassList, ['.item-box:outlined', '.item-box:selected']),
+        [`background-color: ${highlightColor}`, 'background-image: none', 'border-color: transparent', 'box-shadow: none']);
+    css += rule(select(glassList, GLYPHS), glyphShadow(0, glyph));
+    css += rule(select(`${glassList}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    return css;
+}
+
 function clampRect(x, y, width, height, area, inset) {
     return [
         Math.round(clamp(x, area.x + inset.x, Math.max(area.x + inset.x, area.x + area.width - inset.x - width))),
@@ -326,6 +344,7 @@ var TITLEBAR_STYLE_KEYS = ['blur', 'refraction', 'lens-width', 'fringe', 'highli
 var TOOLTIP_STYLE_KEYS = MENU_STYLE_KEYS.filter(key => key !== 'highlight-color');
 var NOTIFICATION_STYLE_KEYS = TOOLTIP_STYLE_KEYS;
 var OSD_STYLE_KEYS = TOOLTIP_STYLE_KEYS;
+var ALTTAB_STYLE_KEYS = MENU_STYLE_KEYS;
 
 function camel(key) {
     return key.replace(/-./g, m => m[1].toUpperCase());
@@ -333,7 +352,7 @@ function camel(key) {
 
 function styleFor(config, target) {
     const keys = { menu: MENU_STYLE_KEYS, titlebar: TITLEBAR_STYLE_KEYS, tooltip: TOOLTIP_STYLE_KEYS, notification: NOTIFICATION_STYLE_KEYS,
-                   osd: OSD_STYLE_KEYS };
+                   osd: OSD_STYLE_KEYS, alttab: ALTTAB_STYLE_KEYS };
     const own = config[`${target}Follow`] === false ? keys[target] : [];
     return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
 }
