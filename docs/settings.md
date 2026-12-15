@@ -188,6 +188,27 @@ These have the same meaning as on the Style tab, applied to notifications only:
 - **Corner radius** of the banners.
 - **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
 
+## On-screen display tab
+
+### On-screen display
+
+| Setting | Default |
+|---|---|
+| Style the on-screen display | Off |
+| Follow global style settings | On |
+
+**Style the on-screen display** puts glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys. The theme's background and border are removed, the popup gets the corner radius and shadow of the pop-ups, and its level bar turns white, or dark over bright backgrounds. To see it while you adjust the settings, press a volume key.
+
+**Follow global style settings** gives the on-screen display the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style it separately; its settings start as a copy of the current global ones.
+
+### Background and Molten Quartz
+
+These have the same meaning as on the Style tab, applied to the on-screen display only:
+
+- **On-screen display background**: Molten Quartz or the theme color.
+- **Corner radius** of the popup.
+- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
+
 ## Behavior tab
 
 ### Panel

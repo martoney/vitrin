@@ -5,6 +5,7 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 ## Unreleased
 
 - Added glass notifications, off by default: a new Notifications tab gives Cinnamon's notification banners Molten Quartz or the theme color, following the global style or their own. While the tab is open, a sample notification shows.
+- Added a glass volume and brightness popup, off by default: a new On-screen display tab gives the popup that media keys show Molten Quartz or the theme color, following the global style or its own.
 - Fixed panels that don't auto-hide no longer reserving their space since 1.2.0: maximized windows and the volume popup went under the panel.
 
 ## 1.2.0 - 2026-12-15

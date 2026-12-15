@@ -5,6 +5,7 @@ const PanelModule = imports.ui.panel;
 const PopupMenu = imports.ui.popupMenu;
 const AppletManager = imports.ui.appletManager;
 const MessageTray = imports.ui.messageTray;
+const OsdWindow = imports.ui.osdWindow;
 const Gettext = imports.gettext;
 const Me = imports.ui.extension.getCurrentExtension?.();
 const load = name => Me ? Me.imports[name] : require(`./${name}.js`);
@@ -24,9 +25,10 @@ const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
 const NOTIFICATION_KEYS = Lib.NOTIFICATION_STYLE_KEYS.map(key => `notification-${key}`);
+const OSD_KEYS = Lib.OSD_STYLE_KEYS.map(key => `osd-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
 const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS,
-                   ...NOTIFICATION_KEYS]
+                   ...NOTIFICATION_KEYS, ...OSD_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
 const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
@@ -45,12 +47,13 @@ const MEASURE_TIMEOUT = 500000;
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
-let bannerIds = [], banner = null, preview = null;
+let bannerIds = [], banner = null, preview = null, osdAdded = 0;
 const config = {};
 const panels = new Map();
 const menus = new Map();
 const titlebars = new Map();
 const tooltips = new Map();
+const osds = new Map();
 const watched = new Map();
 
 function init(metadata) {
@@ -113,6 +116,8 @@ function enable() {
     settings.bind('notification-enabled', 'notificationEnabled', syncNotifications);
     settings.bind('notification-follow', 'notificationFollow', refresh);
     settings.bind('notification-preview', 'notificationPreview', syncPreview);
+    settings.bind('osd-enabled', 'osdEnabled', syncOsds);
+    settings.bind('osd-follow', 'osdFollow', refresh);
     settings.bind('edge-size', 'edgeSize', () => {
         refresh();
         flashEdges();
@@ -163,6 +168,7 @@ function enable() {
         syncTitlebars();
         syncTooltips();
         syncNotifications();
+        syncOsds();
         refresh();
         mirrorStyles();
         syncPreview();
@@ -185,7 +191,8 @@ function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
     for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
                                           ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS],
-                                          ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS]]) {
+                                          ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS],
+                                          ['osd', config.osdFollow, Lib.OSD_STYLE_KEYS]]) {
         if (!follow)
             continue;
         for (const key of keys) {
@@ -208,6 +215,7 @@ function disable() {
     stopTooltips();
     dropPreview();
     stopNotifications();
+    stopOsds();
     if (flashTimer)
         GLib.source_remove(flashTimer);
     flashTimer = 0;
@@ -277,8 +285,8 @@ function loadHighlights() {
         const look = Lib.styleFor(config, kind);
         return { glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, glyphShadow: look.glyphShadow };
     };
-    const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification');
-    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions]);
+    const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification'), osdOptions = floatOptions('osd');
+    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions, osdOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     if (writing) {
@@ -288,7 +296,7 @@ function loadHighlights() {
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = stylesheetPath();
     const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions)
-        + Lib.notificationCss(scope, notificationOptions);
+        + Lib.notificationCss(scope, notificationOptions) + Lib.osdCss(scope, osdOptions);
     const started = epoch;
     writing = true;
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
@@ -1101,7 +1109,44 @@ function holdBanner(bin) {
 }
 
 function floats() {
-    return banner ? [...tooltips.values(), banner] : [...tooltips.values()];
+    return [...tooltips.values(), ...osds.values(), ...banner ? [banner] : []];
+}
+
+function syncOsds() {
+    if (!config.osdEnabled)
+        return stopOsds();
+    if (osdAdded)
+        return;
+    osdAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachOsd(actor));
+    Main.uiGroup.get_children().forEach(attachOsd);
+}
+
+function stopOsds() {
+    if (osdAdded)
+        Main.uiGroup.disconnect(osdAdded);
+    osdAdded = 0;
+    osds.forEach(detachFloat);
+    osds.clear();
+}
+
+function attachOsd(win) {
+    if (!(win instanceof OsdWindow.OsdWindow) || osds.has(win))
+        return;
+    const box = win._hbox;
+    const f = { kind: 'osd', actor: box, holder: win, light: false, later: 0 };
+    f.ids = [
+        [win, win.connect('show', () => shownFloat(f))],
+        [win, win.connect('hide', () => dropFloatGlass(f))],
+        [win, win.connect('notify::allocation', () => layoutFloat(f))],
+        [box, box.connect('notify::allocation', () => layoutFloat(f))],
+        [win, win.connect('destroy', () => {
+            f.dead = true;
+            dropFloatGlass(f);
+            osds.delete(win);
+        })],
+    ];
+    osds.set(win, f);
+    win.visible ? shownFloat(f) : styleFloat(f);
 }
 
 function detachFloat(f) {

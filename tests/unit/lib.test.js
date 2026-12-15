@@ -414,6 +414,27 @@ test('notificationCss outranks the theme #notification rule, drops its border an
     assert.doesNotMatch(theme, /vitrin-notification-glass|background-color|border: none/);
 });
 
+test('styleFor gives the OSD the global style until it is uncoupled', () => {
+    const config = { ...CONFIG, osdFollow: true, osdBackground: 'theme', osdRadius: 14, osdBlur: 2 };
+    assert.deepEqual(Lib.styleFor(config, 'osd'), Lib.styleFor(config, 'panel'));
+    const own = Lib.styleFor({ ...config, osdFollow: false }, 'osd');
+    assert.equal(own.background, 'theme');
+    assert.equal(own.radius, 14);
+    assert.equal(own.blur, 2);
+});
+
+test('osdCss scopes every rule to the OSD box, drops its border and recolors the level bar in glass mode', () => {
+    const css = Lib.osdCss('vitrin-abc', { glass: true, radius: 22, shadow: 0.2, glyphShadow: 0.4 });
+    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+        assert.match(selector.trim(), /^\.media-keys-osd\.vitrin-osd\.vitrin-abc(\.vitrin-osd-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph| \.level)?)?$/);
+    assert.match(css, /^\.media-keys-osd\.vitrin-osd\.vitrin-abc \{\n    border-radius: 22px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
+    assert.match(css, /\.vitrin-osd-glass \{\n    background-color: transparent;[^}]*border: none;/);
+    assert.match(css, /\.vitrin-osd-glass \.level \{\n    -barlevel-background-color: rgba\(255, 255, 255, 0\.25\);/);
+    assert.match(css, /\.vitrin-light \.level \{\n    -barlevel-background-color: rgba\(0, 0, 0, 0\.15\);/);
+    const theme = Lib.osdCss('vitrin-abc', { glass: false, radius: 22, shadow: 0.2, glyphShadow: 0.4 });
+    assert.doesNotMatch(theme, /vitrin-osd-glass|background-color|barlevel/);
+});
+
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
     assert.equal(Lib.lensLimit(37, 1), 28);
     assert.equal(Lib.lensLimit(74, 2), 28);

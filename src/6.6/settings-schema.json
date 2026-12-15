@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-behavior"],
+        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-osd", "page-behavior"],
         "page-style": {
             "type": "page",
             "title": "Style",
@@ -31,6 +31,11 @@
             "type": "page",
             "title": "Notifications",
             "sections": ["section-notification", "section-notification-look", "section-notification-quartz"]
+        },
+        "page-osd": {
+            "type": "page",
+            "title": "On-screen display",
+            "sections": ["section-osd", "section-osd-look", "section-osd-quartz"]
         },
         "page-behavior": {
             "type": "page",
@@ -146,6 +151,23 @@
             "title": "Molten Quartz",
             "dependency": "!notification-follow",
             "keys": ["notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
+        },
+        "section-osd": {
+            "type": "section",
+            "title": "On-screen display",
+            "keys": ["osd-enabled", "osd-follow"]
+        },
+        "section-osd-look": {
+            "type": "section",
+            "title": "Background",
+            "dependency": "!osd-follow",
+            "keys": ["osd-background", "osd-radius"]
+        },
+        "section-osd-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!osd-follow",
+            "keys": ["osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
         }
     },
     "panel-enabled": {
@@ -797,6 +819,133 @@
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind notifications",
         "dependency": "notification-background=glass"
+    },
+    "osd-enabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Style the on-screen display",
+        "tooltip": "Glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys"
+    },
+    "osd-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow global style settings",
+        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for the on-screen display. Turn off to style it separately, starting from the current global values",
+        "dependency": "osd-enabled"
+    },
+    "osd-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "On-screen display background"
+    },
+    "osd-radius": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius"
+    },
+    "osd-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges",
+        "dependency": "osd-background=glass"
+    },
+    "osd-adapt-glyphs": {
+        "type": "switch",
+        "default": false,
+        "description": "Adapt icons and text to the background",
+        "tooltip": "Turns text and symbolic icons dark when the on-screen display shows over bright content",
+        "dependency": "osd-background=glass"
+    },
+    "osd-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the content behind the on-screen display is blurred",
+        "dependency": "osd-background=glass"
+    },
+    "osd-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "osd-background=glass"
+    },
+    "osd-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Color fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "osd-background=glass"
+    },
+    "osd-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight",
+        "dependency": "osd-background=glass"
+    },
+    "osd-frost": {
+        "type": "scale",
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
+        "step": 0.01,
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it",
+        "dependency": "osd-background=glass"
+    },
+    "osd-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Color saturation of the content behind the on-screen display",
+        "dependency": "osd-background=glass"
+    },
+    "osd-shadow": {
+        "type": "scale",
+        "default": 0.2,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Shadow strength",
+        "dependency": "osd-background=glass"
+    },
+    "osd-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Icon and text shadows",
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the on-screen display",
+        "dependency": "osd-background=glass"
     },
     "edge-buttons": {
         "type": "switch",

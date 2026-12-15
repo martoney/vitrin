@@ -52,6 +52,7 @@ SCENARIOS = {
     '1080p-titlebars': dict(wallpaper='dark', titlebars=True, settings={'titlebar-enabled': True, 'adapt-glyphs': False}),
     '1080p-tooltips': dict(tooltips=True, settings={'tooltip-enabled': True}),
     '1080p-notifications': dict(notifications=True, settings={'notification-enabled': True}),
+    '1080p-osd': dict(osd=True, settings={'osd-enabled': True}),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -622,6 +623,31 @@ global.__vt = {
     sounds() {
         Main.soundManager.play = global.__vtSounds.play;
         return global.__vtSounds.n;
+    },
+    showOsd() {
+        Main.osdWindowManager.show(0, imports.gi.Gio.ThemedIcon.new('audio-volume-medium-symbolic'), null, 60);
+        return true;
+    },
+    osd() {
+        const St = imports.gi.St;
+        const m = this.mod();
+        const win = Main.uiGroup.get_children().find(a => a instanceof imports.ui.osdWindow.OsdWindow && a.visible);
+        if (!win)
+            return null;
+        const box = win._hbox, f = m && m.floats ? m.floats().find(f => f.kind === 'osd' && f.holder === win) : null;
+        const children = Main.uiGroup.get_children();
+        const node = box.get_theme_node(), c = node.get_background_color();
+        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
+        const level = win._level.get_theme_node().get_color('-barlevel-active-background-color');
+        const bg = f && f.bg;
+        return {
+            classes: box.get_style_class_name() || '', box: rect(box), opacity: win.opacity, padding: node.get_padding(St.Side.TOP),
+            radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
+            border: node.get_border_width(St.Side.TOP), level: [level.red, level.green, level.blue, level.alpha],
+            glass: bg ? { below: children.indexOf(bg) === children.indexOf(win) - 1, box: rect(bg), opacity: bg.opacity,
+                          effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
+                          radius: f.effects[0].uniforms.radius } : null,
+        };
     },
     noteClasses() {
         return global.__vtNote._table.get_style_class_name() || '';
@@ -1411,6 +1437,54 @@ def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
     enable(False)
 
 
+def check_osd(cin, checks, display, tmp, home):
+    from PIL import Image
+    shot = tmp / 'osd.png'
+    wall = Image.open(tmp / 'wall.png').convert('RGB')
+
+    def enable(on):
+        write_settings(cin, home, {'osd-enabled': on})
+        cin.wait(f'global.__vt.mod().config.osdEnabled === {json.dumps(on)}', 10)
+
+    def show(name):
+        cin.wait('!global.__vt.osd()', 5)
+        cin.eval('global.__vt.showOsd()')
+        cin.wait('(o => o && o.opacity === 255)(global.__vt.osd())', 2)
+        cin.eval('global.__vt.showOsd()')
+        osd = cin.eval('global.__vt.osd()')
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        x, y, w, h = osd['box']
+        pt = (x + w // 2, y + osd['padding'] // 2 + osd['border'])
+        image = Image.open(shot).convert('RGB')
+        OUT.mkdir(exist_ok=True)
+        image.crop((max(x - 60, 0), max(y - 60, 0), min(x + w + 60, image.width), min(y + h + 60, image.height))).save(OUT / f'{name}.png')
+        return osd, image.getpixel(pt), wall.getpixel(pt)
+
+    children = cin.eval('global.__vt.uiChildren()')
+    enable(True)
+    glass_osd, glass_px, wall_px = show('1080p-osd-glass')
+    cin.wait('!global.__vt.osd()', 5)
+    left = cin.eval('global.__vt.uiChildren()')
+    enable(False)
+    theme_osd, theme_px, _ = show('1080p-osd-theme')
+    cin.wait('!global.__vt.osd()', 5)
+    theme_color = theme_osd['background'][:3]
+    g = glass_osd['glass'] or {}
+    classes = glass_osd['classes'].split()
+    checks.check('osd-glass', 'vitrin-osd' in classes and 'vitrin-osd-glass' in classes and g.get('below')
+                 and g.get('box') == glass_osd['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0 and g.get('opacity') == 255
+                 and glass_osd['radius'] == settings_value('radius', {}) and g.get('radius') == settings_value('radius', {})
+                 and glass_osd['background'][3] == 0 and glass_osd['border'] == 0
+                 and glass_osd['level'] == ([20, 20, 22, 192] if 'vitrin-light' in classes else [255, 255, 255, 229])
+                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
+                 f'{json.dumps(glass_osd)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
+    checks.check('osd-hide-drops-glass', left == children, f'{children} actors in the UI group before, {left} after the OSD hid')
+    checks.check('osd-disable-restores-theme', not theme_osd['glass'] and 'vitrin' not in theme_osd['classes']
+                 and theme_osd['radius'] != glass_osd['radius'] and theme_osd['background'][3] > 0 and theme_osd['level'] != glass_osd['level']
+                 and dist(theme_px, theme_color) < dist(theme_px, wall_px),
+                 f'{json.dumps(theme_osd)}; pixel {theme_px}')
+
+
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
     from PIL import Image
     try:
@@ -1971,6 +2045,8 @@ def run_scenario(name, tmp):
             check_tooltips(cin, checks, display, tmp, home, cin.eval('global.__vt.panels()')[0])
         if sc.get('notifications'):
             check_notifications(cin, checks, display, tmp, home, env, procs, log, cin.eval('global.__vt.panels()')[0])
+        if sc.get('osd'):
+            check_osd(cin, checks, display, tmp, home)
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')
