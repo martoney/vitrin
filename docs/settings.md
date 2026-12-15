@@ -174,7 +174,7 @@ These have the same meaning as on the Style tab, applied to tooltips only:
 | Style notifications | Off |
 | Follow global style settings | On |
 
-While this tab is open, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Style notifications** off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you switch tabs or close the settings window, and it never plays a sound or lands in the notification list.
+While this tab is open and the settings window has focus, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Style notifications** off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you switch tabs, switch to another window or close the settings window, so it never holds back a real notification. It never plays a sound or lands in the notification list.
 
 **Style notifications** puts glass behind the notification banners Cinnamon shows at the edge of the screen. The theme's background, border and accent stripe are removed, and the banner gets the corner radius and shadow of the pop-ups. Where banners appear, and for how long, stays as set in Cinnamon's Notifications settings. The notification list in the panel's pop-up belongs to the Pop-up menus tab.
 

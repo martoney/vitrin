@@ -4,7 +4,7 @@ Vitrin has two test suites and one rendering script:
 
 | What | Where | Run |
 |---|---|---|
-| Unit tests for the pure helpers in `src/6.6/lib.js`, the release script's changelog handling and the `.deb` contents | `tests/unit/lib.test.js`, `tests/unit/test_release.py`, `tests/unit/test_deb.py` | `make unit` |
+| Unit tests for the pure helpers in `src/6.6/lib.js`, the release script's changelog handling and the `.deb` contents | `tests/unit/lib.test.js`, `tests/unit/test_release.py`, `tests/unit/test_deb.py`, `tests/unit/test_preview.py` | `make unit` |
 | Integration tests on isolated virtual desktops | `tests/integration/run.py` | `make integration` |
 | The same integration tests on Cinnamon 6.8, in a container | `tests/integration/cinnamon-6.8/` | `make integration-6.8` |
 | The `.deb`, installed with apt from a signed repository in the 6.8 container | `tests/integration/cinnamon-6.8/package-test.sh` | `make integration-deb` |
@@ -20,9 +20,11 @@ Vitrin has two test suites and one rendering script:
 
 ## Unit tests
 
-`tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/6.6/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the panel/pop-up style resolution.
+`tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/6.6/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the style resolution of every surface. It also checks that each surface's settings in `settings-schema.json` match the global ones in everything but their texts.
 
-`tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, and compares versions.
+`tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, and compares versions. It also checks that the tests run without the release token and that `scripts/spices-check.sh` downloads pinned commits.
+
+`tests/unit/test_preview.py` loads the settings window's `Preview.py` widget with stand-ins for GTK and checks where it looks for translations and that it tells Cinnamon about the open tab without a blocking call.
 
 ## Integration tests
 
@@ -108,6 +110,7 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - Beside a bar with side margins (`1080p-side-margins`): a click focuses the window underneath instead of an applet, a second click on the now focused window never reaches Cinnamon, the panel doesn't count the pointer there as on it, and a click on the screen's edge row still reaches the nearest applet.
 - Raising Edge size to 6 px makes the strip 6 px tall, paints it red right away and clears it 2 seconds later, and a click 5 px above the edge in a margin then reaches the nearest applet.
 - With auto-hide and the pointer resting beside the bar, the panel hides once and stays hidden, and it still reveals from the edge under the margin and under the bar.
+- A shown panel switched to auto-hide at runtime stops reserving space right away.
 - An intelligently hidden panel hides at once, or after the hide delay, when a window covers it, and comes back.
 - While hidden, its glass pauses without changing a pixel of the strip left on screen.
 
@@ -117,18 +120,25 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - No icon is left half-faded.
 - The switch happens soon after a window first draws and as the panel slides in. Both timing checks take the best of three attempts, as a CPU-rendered desktop under load can miss once.
 
+**Fullscreen** (`1080p-glass`, with a fullscreen window over the panel)
+- No stage input rectangle is left over the panel, so the fullscreen window gets every click and hover there.
+- A notification Cinnamon suppresses under the fullscreen window gets no glass layer.
+- No backdrop is sampled while the panel isn't painted.
+- Leaving fullscreen brings back the panel's input rectangles and the sampling.
+
 **Glass**
 - Frost whitens and darkens the bar.
 - Overlapping windows behind the panel show in the right stacking order, and the glass follows a window that moves away.
 
 **Settings**
 - Changes apply live (gap, highlight radius, background switch).
-- *Restore defaults* resets every value.
+- *Restore defaults* resets every value, switches tooltips, notifications, the OSD and Alt-Tab off again, and writes the settings file at most twice.
+- Mirroring a changed corner radius into the surfaces that follow the global style writes the settings file once.
 
 **Home menu**
 - Placement one gap from the panel, inside the margins, on all four panel positions.
 - Shape, rounded corners, glass and scrollbar handle.
-- Text and every symbolic icon adapting over light backdrops.
+- Text and every symbolic icon adapting over light backdrops. With the theme color background, no icon is tagged at all.
 - It slides in from behind the bar, with the clip meeting the bar edge mid-slide.
 - It closes at once, even mid-slide.
 - Its glass is freed while closed and complete as soon as it opens.
@@ -153,7 +163,8 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
 **Disable**
 - The panel and every pop-up are restored exactly, and the `PopupMenu.open` prototype is put back.
-- Another extension's later wrapper on `PopupMenu.open` keeps working.
+- Another extension's later wrapper on `PopupMenu.open` keeps working, and so does one on a panel's `_showPanel`.
+- Calling `disable()` a second time does nothing.
 - With Vitrin enabled again, Cinnamon survives a restart the way Update Manager triggers one (`RestartCinnamon` over D-Bus): the process re-executes instead of crashing, and Vitrin loads again.
 
 **Title bars** (`1080p-titlebars`, with two Muffin-decorated windows overlapping and one GTK window with its own header bar)
@@ -172,6 +183,8 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - Drawing a copy of a window, as Alt-Tab and the panel glass do, leaves its title bar glass intact. Without Rounded Corners the copy shows the original title bar, which keeps copies from nesting; with it, Clutter reuses Rounded Corners' stored picture of the window.
 - Disabling Vitrin keeps Rounded Corners' effects, and Vitrin enabled after Rounded Corners is still clipped by its corners.
 - Cinnamon survives a restart with glass title bars, which come back.
+- A title bar's backdrop drops wallpaper actors that are gone and picks up the ones that replace them.
+- A window that opened and closed, with its close animation, is no longer watched.
 
 Culling across two monitors is covered by the unit tests only: Muffin can't drive the dummy driver's second output.
 
@@ -186,7 +199,8 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - Turning Style notifications off brings back the theme's banner: no classes, no layer, the theme's radius and background.
 - Vitrin's real settings window opened on the Notifications tab shows a glass sample notification titled Vitrin, which follows a corner radius change, and closing the window removes it and clears the flag.
 - A sample opened while another notification is up waits its turn, then shows without the notification sound and stays past the notification duration.
-- The window opened on another tab shows no sample; a killed window takes the sample with it, and the stale flag it leaves shows nothing.
+- The sample goes away while another window has focus, a real notification shows meanwhile, and the sample returns with the settings window's focus.
+- The window opened on another tab shows no sample; a killed window takes the sample with it and its flag is cleared; a stale flag shows nothing and is cleared when Vitrin starts.
 
 **On-screen display** (`1080p-osd`, shown through Cinnamon's own OSD manager; `1080p-osd-glass.png` and `1080p-osd-theme.png` show both looks)
 - The popup's box gets Vitrin's classes, the global corner radius, no theme background or border, and a level bar in Vitrin's colors (dark on a light backdrop), with a glass layer stacked right below the OSD window that matches the box, holds the backdrop and fades with it. Its padding shows the wallpaper rather than the theme color.
@@ -201,10 +215,11 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.
+- No access to an already disposed object from Vitrin, such as disconnecting from a panel Cinnamon destroyed.
 
 ### Adding a check
 
-Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it with `cin.eval(...)`, and record the result with `checks.check(name, ok, detail)`. Put the detail you'd need to debug a failure into the detail string. A check should fail on the old behavior. Confirm that by running it once against a copy of `src/` without the fix: point `FILES` at the copy in a scratch copy of `run.py`.
+Add a JavaScript helper to `JS_HELPERS` if the check needs new state, call it with `cin.eval(...)`, and record the result with `checks.check(name, ok, detail)`. Put the detail you'd need to debug a failure into the detail string. A check should fail on the old behavior. Confirm that by running it once against a copy of `src/` without the fix: run the scenario with `VITRIN_SRC` set to that copy, for example a `git archive` of the previous commit.
 
 ## Cinnamon 6.8
 

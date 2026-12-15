@@ -1,7 +1,7 @@
 UUID := vitrin
 EXT_DIR := $(HOME)/.local/share/cinnamon/extensions
 
-.PHONY: test unit integration integration-6.8 integration-deb validate install deb screenshot spice submit release
+.PHONY: test unit integration integration-6.8 integration-deb rounded-corners image-6.8 validate install deb screenshot spice submit release
 
 test: unit validate integration integration-6.8 integration-deb
 
@@ -9,21 +9,23 @@ unit:
 	node --test tests/unit/*.test.js
 	python3 -m unittest discover -s tests/unit -p 'test_*.py'
 
-integration:
-	tests/integration/rounded-corners.sh
+integration: rounded-corners
 	tests/integration/run.py
 
-integration-6.8:
-	tests/integration/rounded-corners.sh
-	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
+integration-6.8: rounded-corners image-6.8
 	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_OUT=/vitrin/tests/integration/out-6.8 vitrin-cinnamon-6.8 $(SCENARIOS)
 
-integration-deb:
+integration-deb: image-6.8
 	rm -rf build/deb-test
 	scripts/deb.sh build/deb-test >/dev/null
-	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
 	docker run --rm -v "$(CURDIR)":/vitrin -e VITRIN_SYSTEM=1 -e VITRIN_OUT=/vitrin/tests/integration/out-deb \
 		--entrypoint tests/integration/cinnamon-6.8/package-test.sh vitrin-cinnamon-6.8 build/deb-test 1080p-glass
+
+rounded-corners:
+	tests/integration/rounded-corners.sh
+
+image-6.8:
+	docker build -q -t vitrin-cinnamon-6.8 tests/integration/cinnamon-6.8 >/dev/null
 
 validate:
 	scripts/release.py check
@@ -42,8 +44,7 @@ spice:
 
 install:
 	rm -rf "$(EXT_DIR)/$(UUID)"
-	mkdir -p "$(EXT_DIR)"
-	mkdir "$(EXT_DIR)/$(UUID)"
+	mkdir -p "$(EXT_DIR)/$(UUID)"
 	tar -C src --exclude=__pycache__ -c . | tar -C "$(EXT_DIR)/$(UUID)" -x
 	gdbus call --session --dest org.Cinnamon --object-path /org/Cinnamon \
 		--method org.Cinnamon.ReloadXlet $(UUID) EXTENSION >/dev/null

@@ -8,6 +8,10 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 - Added a glass volume and brightness popup, off by default: a new On-screen display tab gives the popup that media keys show Molten Quartz or the theme color, following the global style or its own.
 - Added a glass Alt-Tab switcher, off by default: a new Alt-Tab tab gives the classic switcher styles Molten Quartz or the theme color and a matching highlight on the selected window, following the global style or their own.
 - Fixed panels that don't auto-hide no longer reserving their space since 1.2.0: maximized windows and the volume popup went under the panel.
+- Fixed clicks and hover not reaching a fullscreen app where the panel's bar would be, since 1.2.0.
+- Fixed Restore defaults leaving glass tooltips on until Cinnamon restarted.
+- Fixed title bar glass losing the wallpaper after a monitor change on Cinnamon 6.8.
+- Lighter on the system: backdrop sampling pauses under fullscreen windows, theme-colored menus open without an extra pass over their items, style changes write the settings file once, and closed windows are no longer kept watched while title bars are styled.
 
 ## 1.2.0 - 2026-12-15
 
