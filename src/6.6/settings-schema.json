@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-behavior"],
+        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-behavior"],
         "page-style": {
             "type": "page",
             "title": "Style",
@@ -26,6 +26,11 @@
             "type": "page",
             "title": "Tooltips",
             "sections": ["section-tooltip", "section-tooltip-look", "section-tooltip-quartz"]
+        },
+        "page-notification": {
+            "type": "page",
+            "title": "Notifications",
+            "sections": ["section-notification", "section-notification-look", "section-notification-quartz"]
         },
         "page-behavior": {
             "type": "page",
@@ -124,6 +129,23 @@
             "title": "Molten Quartz",
             "dependency": "!tooltip-follow",
             "keys": ["tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
+        },
+        "section-notification": {
+            "type": "section",
+            "title": "Notifications",
+            "keys": ["notification-enabled", "notification-follow", "notification-preview-note"]
+        },
+        "section-notification-look": {
+            "type": "section",
+            "title": "Background",
+            "dependency": "!notification-follow",
+            "keys": ["notification-background", "notification-radius"]
+        },
+        "section-notification-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!notification-follow",
+            "keys": ["notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
         }
     },
     "panel-enabled": {
@@ -637,6 +659,144 @@
         "description": "Text shadow",
         "tooltip": "A soft shadow that separates the text from the content behind tooltips",
         "dependency": "tooltip-background=glass"
+    },
+    "notification-enabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Style notifications",
+        "tooltip": "Glass behind the notification banners Cinnamon shows at the edge of the screen. The notification list in the panel's pop-up follows the Pop-up menus tab"
+    },
+    "notification-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow global style settings",
+        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for notifications. Turn off to style them separately, starting from the current global values",
+        "dependency": "notification-enabled"
+    },
+    "notification-preview-note": {
+        "type": "custom",
+        "file": "Preview.py",
+        "widget": "Preview",
+        "target": "notification-preview",
+        "description": "A sample notification shows while this tab is open"
+    },
+    "notification-preview": {
+        "type": "generic",
+        "default": 0
+    },
+    "notification-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Notification background"
+    },
+    "notification-radius": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius"
+    },
+    "notification-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges",
+        "dependency": "notification-background=glass"
+    },
+    "notification-adapt-glyphs": {
+        "type": "switch",
+        "default": false,
+        "description": "Adapt icons and text to the background",
+        "tooltip": "Turns text and symbolic icons dark when a notification shows over bright content",
+        "dependency": "notification-background=glass"
+    },
+    "notification-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the content behind notifications is blurred",
+        "dependency": "notification-background=glass"
+    },
+    "notification-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "notification-background=glass"
+    },
+    "notification-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Color fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "notification-background=glass"
+    },
+    "notification-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight",
+        "dependency": "notification-background=glass"
+    },
+    "notification-frost": {
+        "type": "scale",
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
+        "step": 0.01,
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it",
+        "dependency": "notification-background=glass"
+    },
+    "notification-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Color saturation of the content behind notifications",
+        "dependency": "notification-background=glass"
+    },
+    "notification-shadow": {
+        "type": "scale",
+        "default": 0.2,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Shadow strength",
+        "dependency": "notification-background=glass"
+    },
+    "notification-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Icon and text shadows",
+        "tooltip": "Soft shadows that separate text and symbolic icons from the content behind notifications",
+        "dependency": "notification-background=glass"
     },
     "edge-buttons": {
         "type": "switch",

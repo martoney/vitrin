@@ -392,6 +392,28 @@ test('tooltipCss outranks the theme #Tooltip rule and only clears the background
     assert.doesNotMatch(theme, /vitrin-tooltip-glass|background-color/);
 });
 
+test('styleFor gives notifications the global style until they are uncoupled', () => {
+    const config = { ...CONFIG, notificationFollow: true, notificationBackground: 'theme', notificationRadius: 9, notificationFrost: -0.3 };
+    assert.deepEqual(Lib.styleFor(config, 'notification'), Lib.styleFor(config, 'panel'));
+    const own = Lib.styleFor({ ...config, notificationFollow: false }, 'notification');
+    assert.equal(own.background, 'theme');
+    assert.equal(own.radius, 9);
+    assert.equal(own.frost, -0.3);
+    assert.equal(own.highlightColor, 'rgba(255,255,255,0.16)');
+});
+
+test('notificationCss outranks the theme #notification rule, drops its border and styles text only in glass mode', () => {
+    const css = Lib.notificationCss('vitrin-abc', { glass: true, radius: 18, shadow: 0.2, glyphShadow: 0.4 });
+    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+        assert.match(selector.trim(), /^#notification\.vitrin-notification\.vitrin-abc(\.vitrin-notification-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph)?)?$/);
+    assert.match(css, /^#notification\.vitrin-notification\.vitrin-abc \{\n    border-radius: 18px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
+    assert.match(css, /\.vitrin-notification-glass \{\n    background-color: transparent;[^}]*border: none;/);
+    assert.match(css, /\.vitrin-light StLabel,\n[^{]*\.vitrin-light \.vitrin-glyph \{\n    color: rgba\(20, 20, 22, 0\.9\);/);
+    const theme = Lib.notificationCss('vitrin-abc', { glass: false, radius: 18, shadow: 0.2, glyphShadow: 0.4 });
+    assert.match(theme, /border-radius: 18px/);
+    assert.doesNotMatch(theme, /vitrin-notification-glass|background-color|border: none/);
+});
+
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
     assert.equal(Lib.lensLimit(37, 1), 28);
     assert.equal(Lib.lensLimit(74, 2), 28);

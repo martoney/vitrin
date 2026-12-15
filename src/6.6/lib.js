@@ -204,6 +204,21 @@ function tooltipCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
     return css;
 }
 
+function notificationCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
+    const note = `#notification.vitrin-notification.${scope}`;
+    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
+    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
+    let css = rule(note, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
+    if (!glass)
+        return css;
+    const glassNote = `${note}.vitrin-notification-glass`;
+    css += rule(glassNote, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
+                            'border-image: none', 'border: none']);
+    css += rule(select(glassNote, GLYPHS), glyphShadow(0, glyph));
+    css += rule(select(`${glassNote}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    return css;
+}
+
 function clampRect(x, y, width, height, area, inset) {
     return [
         Math.round(clamp(x, area.x + inset.x, Math.max(area.x + inset.x, area.x + area.width - inset.x - width))),
@@ -291,13 +306,15 @@ var STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'f
 var MENU_STYLE_KEYS = STYLE_KEYS.filter(key => key !== 'highlight-radius');
 var TITLEBAR_STYLE_KEYS = ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy'];
 var TOOLTIP_STYLE_KEYS = MENU_STYLE_KEYS.filter(key => key !== 'highlight-color');
+var NOTIFICATION_STYLE_KEYS = TOOLTIP_STYLE_KEYS;
 
 function camel(key) {
     return key.replace(/-./g, m => m[1].toUpperCase());
 }
 
 function styleFor(config, target) {
-    const own = config[`${target}Follow`] === false ? { menu: MENU_STYLE_KEYS, titlebar: TITLEBAR_STYLE_KEYS, tooltip: TOOLTIP_STYLE_KEYS }[target] : [];
+    const keys = { menu: MENU_STYLE_KEYS, titlebar: TITLEBAR_STYLE_KEYS, tooltip: TOOLTIP_STYLE_KEYS, notification: NOTIFICATION_STYLE_KEYS };
+    const own = config[`${target}Follow`] === false ? keys[target] : [];
     return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
 }
 

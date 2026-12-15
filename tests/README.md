@@ -81,6 +81,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1440p-hidpi-color` | Colored wallpaper, 2× | HiDPI glass |
 | `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
 | `1080p-tooltips` | Glass tooltips on | Tooltip glass |
+| `1080p-notifications` | Glass notifications on | Notification banner glass and the settings window's sample notification |
 
 Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
@@ -176,6 +177,14 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - The tooltip gets Vitrin's classes, the global corner radius and a transparent theme background, with a glass layer stacked right below it that matches its box, holds the backdrop and keeps its lens within three quarters of its height. Its padding shows the wallpaper rather than the theme color.
 - Once the tooltip hides, its glass layer is gone.
 - Turning Style tooltips off brings back the theme's tooltip: no classes, no layer, the theme's radius and color.
+
+**Notifications** (`1080p-notifications`, with a critical notification so it stays up; `1080p-notifications-glass.png` and `1080p-notifications-theme.png` show both looks)
+- The banner gets Vitrin's classes, the global corner radius, no theme background or border, and a glass layer stacked right below its bin that matches its box, holds the backdrop, fades with it and uses the same radius. Its padding shows the wallpaper rather than the theme color.
+- Once the banner hides, its glass layer is gone and the hidden notification carries none of Vitrin's classes, so the notification list doesn't inherit them.
+- Turning Style notifications off brings back the theme's banner: no classes, no layer, the theme's radius and background.
+- Vitrin's real settings window opened on the Notifications tab shows a glass sample notification titled Vitrin, which follows a corner radius change, and closing the window removes it and clears the flag.
+- A sample opened while another notification is up waits its turn, then shows without the notification sound and stays past the notification duration.
+- The window opened on another tab shows no sample; a killed window takes the sample with it, and the stale flag it leaves shows nothing.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

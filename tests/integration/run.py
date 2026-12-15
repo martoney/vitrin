@@ -51,6 +51,7 @@ SCENARIOS = {
     '1440p-hidpi-color': dict(res=(2560, 1440), scale=2),
     '1080p-titlebars': dict(wallpaper='dark', titlebars=True, settings={'titlebar-enabled': True, 'adapt-glyphs': False}),
     '1080p-tooltips': dict(tooltips=True, settings={'tooltip-enabled': True}),
+    '1080p-notifications': dict(notifications=True, settings={'notification-enabled': True}),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -591,6 +592,59 @@ global.__vt = {
     },
     uiChildren() {
         return Main.uiGroup.get_n_children();
+    },
+    notify(title) {
+        const MessageTray = imports.ui.messageTray;
+        const source = new MessageTray.SystemNotificationSource();
+        Main.messageTray.add(source);
+        const n = new MessageTray.Notification(source, title, 'A notification body that is long enough to wrap onto a second line of text.');
+        n.setUrgency(MessageTray.Urgency.CRITICAL);
+        source.notify(n);
+        global.__vtNote = n;
+        return true;
+    },
+    dismiss() {
+        global.__vtNote.setUrgency(imports.ui.messageTray.Urgency.NORMAL);
+        Main.messageTray._updateNotificationTimeout(1);
+        return true;
+    },
+    countSounds() {
+        const sm = Main.soundManager;
+        global.__vtSounds = { n: 0, play: sm.play };
+        sm.play = function (name, ...args) {
+            if (name === 'notification')
+                global.__vtSounds.n++;
+            return global.__vtSounds.play.call(this, name, ...args);
+        };
+        return true;
+    },
+    sounds() {
+        Main.soundManager.play = global.__vtSounds.play;
+        return global.__vtSounds.n;
+    },
+    noteClasses() {
+        return global.__vtNote._table.get_style_class_name() || '';
+    },
+    banner() {
+        const St = imports.gi.St;
+        const bin = Main.messageTray._notificationBin, m = this.mod();
+        const table = bin.child && bin.child.get_child ? bin.child.get_child() : null;
+        if (!bin.visible || !table)
+            return null;
+        const f = m && m.floats ? m.floats().find(f => f.kind === 'notification') : null;
+        const children = Main.uiGroup.get_children();
+        const node = table.get_theme_node(), c = node.get_background_color();
+        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
+        const bg = f && f.bg;
+        const title = table.get_children().map(a => a.get_children ? a.get_children() : []).flat().find(a => a instanceof St.Label && a.visible);
+        return {
+            title: title ? title.text : null, classes: table.get_style_class_name() || '', box: rect(table), opacity: bin.opacity,
+            radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
+            border: node.get_border_width(St.Side.TOP), padding: node.get_padding(St.Side.TOP),
+            glass: bg ? { below: children.indexOf(bg) === children.indexOf(bin) - 1, box: rect(bg), opacity: bg.opacity,
+                          effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
+                          radius: f.effects[0].uniforms.radius } : null,
+        };
     },
     armDodge() {
         const p = this.list().find(x => x._autohideSettings === 'intel');
@@ -1239,6 +1293,123 @@ def check_tooltips(cin, checks, display, tmp, home, p):
     cin.eval('global.__vt.move(%d, %d)' % away)
 
 
+def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
+    from PIL import Image
+    shot = tmp / 'notifications.png'
+    wall = Image.open(tmp / 'wall.png').convert('RGB')
+    shown = 'global.__vt.banner()'
+
+    def enable(on):
+        write_settings(cin, home, {'notification-enabled': on})
+        cin.wait(f'global.__vt.mod().config.notificationEnabled === {json.dumps(on)}', 10)
+
+    def show(name):
+        cin.eval('global.__vt.notify("vitrin-note")')
+        note = cin.wait(f'(b => b && b.opacity === 255 ? b : null)({shown})', 5)
+        time.sleep(0.6)
+        note = cin.eval(shown)
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        x, y, w, h = note['box']
+        pt = (x + w // 2, y + note['padding'] // 2 + note['border'])
+        image = Image.open(shot).convert('RGB')
+        OUT.mkdir(exist_ok=True)
+        image.crop((max(x - 60, 0), max(y - 60, 0), min(x + w + 60, image.width), min(y + h + 60, image.height))).save(OUT / f'{name}.png')
+        return note, image.getpixel(pt), wall.getpixel(pt)
+
+    def hide():
+        cin.eval('global.__vt.dismiss()')
+        cin.wait(f'!{shown}', 5)
+
+    def settings_window(tab):
+        procs.append(subprocess.Popen(['/usr/share/cinnamon/cinnamon-settings/xlet-settings.py', 'extension', UUID, '-t', str(tab)],
+                                      env=env, stdout=log, stderr=log))
+        cin.wait('global.__vt.colorWindow("Vitrin") !== null', 30)
+        return procs[-1]
+
+    def demo(timeout=10):
+        try:
+            return cin.wait(f'(b => b && b.title === "Vitrin" ? b : null)({shown})', timeout)
+        except TimeoutError:
+            return None
+
+    children = cin.eval('global.__vt.uiChildren()')
+    enable(True)
+    glass_note, glass_px, wall_px = show('1080p-notifications-glass')
+    hide()
+    left = cin.eval('global.__vt.uiChildren()')
+    kept = cin.eval('global.__vt.noteClasses()')
+    enable(False)
+    theme_note, theme_px, _ = show('1080p-notifications-theme')
+    hide()
+    theme_color = theme_note['background'][:3]
+    g = glass_note['glass'] or {}
+    classes = glass_note['classes'].split()
+    checks.check('notification-glass', 'vitrin-notification' in classes and 'vitrin-notification-glass' in classes and g.get('below')
+                 and g.get('box') == glass_note['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0 and g.get('opacity') == 255
+                 and glass_note['radius'] == settings_value('radius', {}) and g.get('radius') == settings_value('radius', {})
+                 and glass_note['background'][3] == 0 and glass_note['border'] == 0
+                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
+                 f'{json.dumps(glass_note)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
+    checks.check('notification-hide-drops-glass-and-classes', left == children and 'vitrin' not in kept,
+                 f'{children} actors in the UI group before, {left} after the banner hid; the hidden notification keeps classes "{kept}"')
+    checks.check('notification-disable-restores-theme', not theme_note['glass'] and 'vitrin' not in theme_note['classes']
+                 and theme_note['radius'] != glass_note['radius'] and theme_note['background'][3] > 0
+                 and dist(theme_px, theme_color) < dist(theme_px, wall_px),
+                 f'{json.dumps(theme_note)}; pixel {theme_px}')
+
+    enable(True)
+    window = settings_window(5)
+    note = demo()
+    write_settings(cin, home, {'radius': 6})
+    try:
+        cin.wait(f'(b => b && b.title === "Vitrin" && b.radius === 6 && b.glass && b.glass.radius === 6)({shown})', 10)
+        live = True
+    except TimeoutError:
+        live = False
+    write_settings(cin, home, {'radius': settings_value('radius', {})})
+    time.sleep(2.5)
+    cin.eval('global.__vt.colorWindow("Vitrin").delete(global.get_current_time())')
+    window.wait(10)
+    closed = demo(2) is None and cin.eval('global.__vt.settingsData()')['notification-preview']['value'] == 0
+    checks.check('notification-demo-while-tab-open', note and note['glass'] and live and closed,
+                 f'demo {json.dumps(note)}; follows a radius change {live}; gone after closing {closed}')
+
+    cin.eval('global.__vt.countSounds()')
+    cin.eval('global.__vt.notify("vitrin-first")')
+    cin.wait(f'(b => b && b.title === "vitrin-first")({shown})', 5)
+    window = settings_window(5)
+    time.sleep(2)
+    cin.eval('global.__vt.dismiss()')
+    queued = demo()
+    time.sleep(6)
+    stays = demo(1)
+    cin.eval('global.__vt.colorWindow("Vitrin").delete(global.get_current_time())')
+    window.wait(10)
+    sounds = cin.eval('global.__vt.sounds()')
+    checks.check('notification-demo-is-silent-and-stays', queued and stays and sounds == 1,
+                 f'shown after the notification ahead of it {bool(queued)}, still up 6 s later {bool(stays)}; '
+                 f'{sounds} notification sounds, expected 1 for the real notification only')
+
+    window = settings_window(0)
+    time.sleep(2)
+    other_tab = demo(1)
+    window.terminate()
+    window.wait(10)
+    window = settings_window(5)
+    crashed = demo() is not None
+    window.kill()
+    window.wait(10)
+    pid = cin.eval('global.__vt.settingsData()')['notification-preview']['value']
+    gone = demo(3) is None
+    write_settings(cin, home, {'notification-preview': pid})
+    leftover = demo(2)
+    write_settings(cin, home, {'notification-preview': 0})
+    checks.check('notification-demo-needs-the-window', other_tab is None and crashed and pid != 0 and gone and leftover is None,
+                 f'on another tab {json.dumps(other_tab)}; shown before the window was killed {crashed}, gone after {gone}; '
+                 f'a stale flag ({pid}) shows {json.dumps(leftover)}')
+    enable(False)
+
+
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
     from PIL import Image
     try:
@@ -1789,6 +1960,8 @@ def run_scenario(name, tmp):
             check_titlebars(cin, checks, display, tmp, home, env, procs, log)
         if sc.get('tooltips'):
             check_tooltips(cin, checks, display, tmp, home, cin.eval('global.__vt.panels()')[0])
+        if sc.get('notifications'):
+            check_notifications(cin, checks, display, tmp, home, env, procs, log, cin.eval('global.__vt.panels()')[0])
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')

@@ -165,6 +165,29 @@ These have the same meaning as on the Style tab, applied to tooltips only:
 - **Corner radius** of tooltips. A radius larger than half the tooltip's height makes its ends fully round.
 - **Molten Quartz**: the same glass settings as the Style tab's. **Lens width** never exceeds three quarters of the tooltip's height. **Adapt text to the background** checks the backdrop once each time a tooltip shows.
 
+## Notifications tab
+
+### Notifications
+
+| Setting | Default |
+|---|---|
+| Style notifications | Off |
+| Follow global style settings | On |
+
+While this tab is open, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Style notifications** off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you switch tabs or close the settings window, and it never plays a sound or lands in the notification list.
+
+**Style notifications** puts glass behind the notification banners Cinnamon shows at the edge of the screen. The theme's background, border and accent stripe are removed, and the banner gets the corner radius and shadow of the pop-ups. Where banners appear, and for how long, stays as set in Cinnamon's Notifications settings. The notification list in the panel's pop-up belongs to the Pop-up menus tab.
+
+**Follow global style settings** gives notifications the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style notifications separately; their settings start as a copy of the current global ones.
+
+### Background and Molten Quartz
+
+These have the same meaning as on the Style tab, applied to notifications only:
+
+- **Notification background**: Molten Quartz or the theme color.
+- **Corner radius** of the banners.
+- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
+
 ## Behavior tab
 
 ### Panel

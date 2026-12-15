@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- Added glass notifications, off by default: a new Notifications tab gives Cinnamon's notification banners Molten Quartz or the theme color, following the global style or their own. While the tab is open, a sample notification shows.
+
 ## 1.2.0 - 2026-12-15
 
 - Added glass tooltips ([#2](https://github.com/martoney/vitrin/issues/2)), off by default: a new Tooltips tab gives Cinnamon's tooltips Molten Quartz or the theme color, following the global style or their own.

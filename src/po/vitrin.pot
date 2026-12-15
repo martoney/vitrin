@@ -5,10 +5,10 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: vitrin 1.1.0\n"
+"Project-Id-Version: vitrin 1.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-15 11:11+0200\n"
+"POT-Creation-Date: 2026-12-15 13:13+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -16,6 +16,10 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#. 6.6/extension.js:1202
+msgid "Notifications look like this with the current settings."
+msgstr ""
 
 #. metadata.json->name
 msgid "Vitrin"
@@ -52,6 +56,11 @@ msgstr ""
 msgid "Tooltips"
 msgstr ""
 
+#. 6.6->settings-schema.json->page-notification->title
+#. 6.6->settings-schema.json->section-notification->title
+msgid "Notifications"
+msgstr ""
+
 #. 6.6->settings-schema.json->page-behavior->title
 msgid "Behavior"
 msgstr ""
@@ -67,6 +76,7 @@ msgstr ""
 #. 6.6->settings-schema.json->section-background->title
 #. 6.6->settings-schema.json->section-menu-look->title
 #. 6.6->settings-schema.json->section-tooltip-look->title
+#. 6.6->settings-schema.json->section-notification-look->title
 #. 6.6->settings-schema.json->background->description
 msgid "Background"
 msgstr ""
@@ -75,9 +85,11 @@ msgstr ""
 #. 6.6->settings-schema.json->section-menu-quartz->title
 #. 6.6->settings-schema.json->section-titlebar-quartz->title
 #. 6.6->settings-schema.json->section-tooltip-quartz->title
+#. 6.6->settings-schema.json->section-notification-quartz->title
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
 #. 6.6->settings-schema.json->tooltip-background->options
+#. 6.6->settings-schema.json->notification-background->options
 msgid "Molten Quartz"
 msgstr ""
 
@@ -109,6 +121,8 @@ msgstr ""
 #. 6.6->settings-schema.json->titlebar-lens-width->units
 #. 6.6->settings-schema.json->tooltip-radius->units
 #. 6.6->settings-schema.json->tooltip-lens-width->units
+#. 6.6->settings-schema.json->notification-radius->units
+#. 6.6->settings-schema.json->notification-lens-width->units
 #. 6.6->settings-schema.json->edge-size->units
 msgid "px"
 msgstr ""
@@ -143,12 +157,14 @@ msgstr ""
 #. 6.6->settings-schema.json->highlight-radius->description
 #. 6.6->settings-schema.json->menu-radius->description
 #. 6.6->settings-schema.json->tooltip-radius->description
+#. 6.6->settings-schema.json->notification-radius->description
 msgid "Corner radius"
 msgstr ""
 
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
 #. 6.6->settings-schema.json->tooltip-background->options
+#. 6.6->settings-schema.json->notification-background->options
 msgid "Theme color"
 msgstr ""
 
@@ -156,6 +172,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-blur->description
 #. 6.6->settings-schema.json->titlebar-blur->description
 #. 6.6->settings-schema.json->tooltip-blur->description
+#. 6.6->settings-schema.json->notification-blur->description
 msgid "Blur"
 msgstr ""
 
@@ -167,6 +184,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-refraction->description
 #. 6.6->settings-schema.json->titlebar-refraction->description
 #. 6.6->settings-schema.json->tooltip-refraction->description
+#. 6.6->settings-schema.json->notification-refraction->description
 msgid "Edge refraction"
 msgstr ""
 
@@ -174,6 +192,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-refraction->tooltip
 #. 6.6->settings-schema.json->titlebar-refraction->tooltip
 #. 6.6->settings-schema.json->tooltip-refraction->tooltip
+#. 6.6->settings-schema.json->notification-refraction->tooltip
 msgid "How strongly the edges bend the content behind them"
 msgstr ""
 
@@ -181,12 +200,14 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-lens-width->description
 #. 6.6->settings-schema.json->titlebar-lens-width->description
 #. 6.6->settings-schema.json->tooltip-lens-width->description
+#. 6.6->settings-schema.json->notification-lens-width->description
 msgid "Lens width"
 msgstr ""
 
 #. 6.6->settings-schema.json->lens-width->tooltip
 #. 6.6->settings-schema.json->menu-lens-width->tooltip
 #. 6.6->settings-schema.json->titlebar-lens-width->tooltip
+#. 6.6->settings-schema.json->notification-lens-width->tooltip
 msgid "Width of the refracting band along the edges"
 msgstr ""
 
@@ -194,6 +215,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-fringe->description
 #. 6.6->settings-schema.json->titlebar-fringe->description
 #. 6.6->settings-schema.json->tooltip-fringe->description
+#. 6.6->settings-schema.json->notification-fringe->description
 msgid "Color fringing"
 msgstr ""
 
@@ -201,6 +223,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-fringe->tooltip
 #. 6.6->settings-schema.json->titlebar-fringe->tooltip
 #. 6.6->settings-schema.json->tooltip-fringe->tooltip
+#. 6.6->settings-schema.json->notification-fringe->tooltip
 msgid ""
 "How far apart the red and blue channels are bent along the edges, relative "
 "to the edge refraction"
@@ -210,6 +233,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-highlight->description
 #. 6.6->settings-schema.json->titlebar-highlight->description
 #. 6.6->settings-schema.json->tooltip-highlight->description
+#. 6.6->settings-schema.json->notification-highlight->description
 msgid "Rim highlight"
 msgstr ""
 
@@ -217,6 +241,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-frost->description
 #. 6.6->settings-schema.json->titlebar-frost->description
 #. 6.6->settings-schema.json->tooltip-frost->description
+#. 6.6->settings-schema.json->notification-frost->description
 msgid "Frost"
 msgstr ""
 
@@ -224,6 +249,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-frost->tooltip
 #. 6.6->settings-schema.json->titlebar-frost->tooltip
 #. 6.6->settings-schema.json->tooltip-frost->tooltip
+#. 6.6->settings-schema.json->notification-frost->tooltip
 msgid "Positive values whiten the glass, negative values darken it"
 msgstr ""
 
@@ -231,6 +257,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-vibrancy->description
 #. 6.6->settings-schema.json->titlebar-vibrancy->description
 #. 6.6->settings-schema.json->tooltip-vibrancy->description
+#. 6.6->settings-schema.json->notification-vibrancy->description
 msgid "Vibrancy"
 msgstr ""
 
@@ -240,6 +267,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->adapt-glyphs->description
 #. 6.6->settings-schema.json->menu-adapt-glyphs->description
+#. 6.6->settings-schema.json->notification-adapt-glyphs->description
 msgid "Adapt icons and text to the background"
 msgstr ""
 
@@ -251,6 +279,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->glyph-shadow->description
 #. 6.6->settings-schema.json->menu-glyph-shadow->description
+#. 6.6->settings-schema.json->notification-glyph-shadow->description
 msgid "Icon and text shadows"
 msgstr ""
 
@@ -263,6 +292,7 @@ msgstr ""
 #. 6.6->settings-schema.json->shadow->description
 #. 6.6->settings-schema.json->menu-shadow->description
 #. 6.6->settings-schema.json->tooltip-shadow->description
+#. 6.6->settings-schema.json->notification-shadow->description
 msgid "Shadow strength"
 msgstr ""
 
@@ -300,6 +330,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-follow->description
 #. 6.6->settings-schema.json->titlebar-follow->description
 #. 6.6->settings-schema.json->tooltip-follow->description
+#. 6.6->settings-schema.json->notification-follow->description
 msgid "Follow global style settings"
 msgstr ""
 
@@ -427,6 +458,52 @@ msgstr ""
 
 #. 6.6->settings-schema.json->tooltip-glyph-shadow->tooltip
 msgid "A soft shadow that separates the text from the content behind tooltips"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-enabled->description
+msgid "Style notifications"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-enabled->tooltip
+msgid ""
+"Glass behind the notification banners Cinnamon shows at the edge of the "
+"screen. The notification list in the panel's pop-up follows the Pop-up menus "
+"tab"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-follow->tooltip
+msgid ""
+"Use the background and glass settings from the Style tab, and the panel's "
+"corner radius, for notifications. Turn off to style them separately, "
+"starting from the current global values"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-preview-note->description
+msgid "A sample notification shows while this tab is open"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-background->description
+msgid "Notification background"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-adapt-glyphs->tooltip
+msgid ""
+"Turns text and symbolic icons dark when a notification shows over bright "
+"content"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-blur->tooltip
+msgid "How much the content behind notifications is blurred"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-vibrancy->tooltip
+msgid "Color saturation of the content behind notifications"
+msgstr ""
+
+#. 6.6->settings-schema.json->notification-glyph-shadow->tooltip
+msgid ""
+"Soft shadows that separate text and symbolic icons from the content behind "
+"notifications"
 msgstr ""
 
 #. 6.6->settings-schema.json->edge-buttons->description

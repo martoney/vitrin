@@ -4,10 +4,13 @@ const Settings = imports.ui.settings;
 const PanelModule = imports.ui.panel;
 const PopupMenu = imports.ui.popupMenu;
 const AppletManager = imports.ui.appletManager;
+const MessageTray = imports.ui.messageTray;
+const Gettext = imports.gettext;
 const Me = imports.ui.extension.getCurrentExtension?.();
 const load = name => Me ? Me.imports[name] : require(`./${name}.js`);
 const Lib = load('lib');
 const Shaders = load('shaders');
+const _ = text => Gettext.dgettext('vitrin', text);
 
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
 const EDGE_PREVIEW = new Clutter.Color({ red: 255, green: 0, blue: 0, alpha: 255 });
@@ -19,13 +22,14 @@ const MENU_APPLET = 'menu@cinnamon.org';
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
+const NOTIFICATION_KEYS = Lib.NOTIFICATION_STYLE_KEYS.map(key => `notification-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
-const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS]
+const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS,
+                   ...NOTIFICATION_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
 const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
 const MENU_CLASSES = ['vitrin-menu', 'vitrin-menu-glass', 'vitrin-light'];
-const TOOLTIP_CLASSES = ['vitrin-tooltip', 'vitrin-tooltip-glass', 'vitrin-light'];
 const ALLOCATE_FLAGS = Clutter.AllocationFlags?.ALLOCATION_NONE;
 const ATTENTION_ALPHA = 0.75;
 const SAMPLES_PER_REGION = 6;
@@ -40,6 +44,7 @@ const MEASURE_TIMEOUT = 500000;
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
+let bannerIds = [], banner = null, preview = null;
 const config = {};
 const panels = new Map();
 const menus = new Map();
@@ -49,6 +54,8 @@ const watched = new Map();
 
 function init(metadata) {
     meta = metadata;
+    if (!meta.path.startsWith('/usr/'))
+        Gettext.bindtextdomain(meta.uuid, `${GLib.get_home_dir()}/.local/share/locale`);
     BlurEffect = shaderEffect('blur');
     GlassEffect = shaderEffect('glass');
     RoundEffect = shaderEffect('round');
@@ -102,6 +109,9 @@ function enable() {
     settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
     settings.bind('tooltip-enabled', 'tooltipEnabled', syncTooltips);
     settings.bind('tooltip-follow', 'tooltipFollow', refresh);
+    settings.bind('notification-enabled', 'notificationEnabled', syncNotifications);
+    settings.bind('notification-follow', 'notificationFollow', refresh);
+    settings.bind('notification-preview', 'notificationPreview', syncPreview);
     settings.bind('edge-size', 'edgeSize', () => {
         refresh();
         flashEdges();
@@ -135,6 +145,7 @@ function enable() {
     on(global.display, 'grab-op-begin', () => drag(true));
     on(global.display, 'grab-op-end', () => drag(false));
     on(global.display, 'restacked', () => repopulate());
+    on(global.display, 'window-created', syncPreview);
     on(global.display, 'gl-video-memory-purged', loadHighlights);
     on(global.workspace_manager, 'active-workspace-changed', soon);
     on(global.settings, 'changed::panels-enabled', refresh);
@@ -150,8 +161,10 @@ function enable() {
         syncMenus();
         syncTitlebars();
         syncTooltips();
+        syncNotifications();
         refresh();
         mirrorStyles();
+        syncPreview();
     } catch (e) {
         disable();
         throw e;
@@ -170,7 +183,8 @@ function restoreDefaults() {
 function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
     for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
-                                          ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS]]) {
+                                          ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS],
+                                          ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS]]) {
         if (!follow)
             continue;
         for (const key of keys) {
@@ -191,6 +205,8 @@ function disable() {
     menus.clear();
     stopTitlebars();
     stopTooltips();
+    dropPreview();
+    stopNotifications();
     if (flashTimer)
         GLib.source_remove(flashTimer);
     flashTimer = 0;
@@ -223,12 +239,8 @@ function menuStyle() {
     return Lib.styleFor(config, 'menu');
 }
 
-function tooltipStyle() {
-    return Lib.styleFor(config, 'tooltip');
-}
-
 function surfaces() {
-    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible), ...tooltips.values()]
+    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible), ...floats()]
         .filter(s => s.scene && !s.detached);
 }
 
@@ -244,7 +256,7 @@ function attentionColor() {
 
 function loadHighlights() {
     const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-    const panelLook = panelStyle(), menuLook = menuStyle(), tooltipLook = tooltipStyle();
+    const panelLook = panelStyle(), menuLook = menuStyle();
     const panelOptions = {
         radius: panelLook.highlightRadius,
         color: panelLook.highlightColor,
@@ -260,13 +272,12 @@ function loadHighlights() {
         glyphShadow: menuLook.glyphShadow,
         assets: meta.path,
     };
-    const tooltipOptions = {
-        glass: tooltipLook.background === 'glass',
-        radius: tooltipLook.radius,
-        shadow: tooltipLook.shadow,
-        glyphShadow: tooltipLook.glyphShadow,
+    const floatOptions = kind => {
+        const look = Lib.styleFor(config, kind);
+        return { glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, glyphShadow: look.glyphShadow };
     };
-    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions]);
+    const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification');
+    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     if (writing) {
@@ -275,7 +286,8 @@ function loadHighlights() {
     }
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = stylesheetPath();
-    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions);
+    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions)
+        + Lib.notificationCss(scope, notificationOptions);
     const started = epoch;
     writing = true;
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
@@ -298,7 +310,7 @@ function loadHighlights() {
             highlights = { theme, path, key, scope };
             panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
             menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
-            tooltips.forEach(ts => ts.label.add_style_class_name(scope));
+            floats().forEach(f => f.actor.add_style_class_name(scope));
             if (rewrite) {
                 rewrite = false;
                 loadHighlights();
@@ -315,7 +327,7 @@ function unloadHighlights() {
         return;
     panels.forEach((s, panel) => panel._destroyed || panel.actor.remove_style_class_name(highlights.scope));
     menus.forEach(ms => ms.dead || ms.menu.actor.remove_style_class_name(highlights.scope));
-    tooltips.forEach(ts => ts.label.remove_style_class_name(highlights.scope));
+    floats().forEach(f => f.actor.remove_style_class_name(highlights.scope));
     highlights.theme.unload_stylesheet(highlights.path);
     highlights = null;
 }
@@ -366,7 +378,7 @@ function refresh() {
         styleMenu(ms);
         ms.menu._boxWrapper.queue_relayout();
     });
-    tooltips.forEach(styleTooltip);
+    floats().forEach(styleFloat);
     restartTicks();
     soon();
     queueTitlebars();
@@ -1021,98 +1033,188 @@ function stopTooltips() {
     if (tooltipAdded)
         Main.uiGroup.disconnect(tooltipAdded);
     tooltipAdded = 0;
-    tooltips.forEach(detachTooltip);
+    tooltips.forEach(detachFloat);
     tooltips.clear();
 }
 
 function attachTooltip(label) {
     if (!(label instanceof St.Label) || label.get_name() !== 'Tooltip' || tooltips.has(label))
         return;
-    const ts = { label, light: false, later: 0 };
-    ts.ids = [
-        label.connect('show', () => shownTooltip(ts)),
-        label.connect('hide', () => dropTooltipGlass(ts)),
-        label.connect('notify::allocation', () => layoutTooltip(ts)),
-        label.connect('destroy', () => {
-            ts.dead = true;
-            dropTooltipGlass(ts);
+    const f = { kind: 'tooltip', actor: label, holder: label, light: false, later: 0 };
+    f.ids = [
+        [label, label.connect('show', () => shownFloat(f))],
+        [label, label.connect('hide', () => dropFloatGlass(f))],
+        [label, label.connect('notify::allocation', () => layoutFloat(f))],
+        [label, label.connect('destroy', () => {
+            f.dead = true;
+            dropFloatGlass(f);
             tooltips.delete(label);
-        }),
+        })],
     ];
-    tooltips.set(label, ts);
-    label.visible ? shownTooltip(ts) : styleTooltip(ts);
+    tooltips.set(label, f);
+    label.visible ? shownFloat(f) : styleFloat(f);
 }
 
-function detachTooltip(ts) {
-    ts.detached = true;
-    if (ts.dead)
+function syncNotifications() {
+    if (!config.notificationEnabled)
+        return stopNotifications();
+    if (bannerIds.length)
         return;
-    ts.ids.forEach(id => ts.label.disconnect(id));
-    dropTooltipGlass(ts);
-    TOOLTIP_CLASSES.forEach(name => ts.label.remove_style_class_name(name));
-    if (highlights)
-        ts.label.remove_style_class_name(highlights.scope);
+    const bin = Main.messageTray._notificationBin;
+    bannerIds = [
+        [bin, bin.connect('notify::child', () => holdBanner(bin))],
+        [bin, bin.connect('show', () => banner && shownFloat(banner))],
+        [bin, bin.connect('hide', () => banner && dropFloatGlass(banner))],
+        [bin, bin.connect('notify::allocation', () => banner && layoutFloat(banner))],
+    ];
+    holdBanner(bin);
 }
 
-function styleTooltip(ts) {
-    const label = ts.label, style = tooltipStyle(), glass = style.background === 'glass';
-    label.add_style_class_name('vitrin-tooltip');
+function stopNotifications() {
+    bannerIds.forEach(([obj, id]) => obj.disconnect(id));
+    bannerIds = [];
+    if (banner)
+        detachFloat(banner);
+    banner = null;
+}
+
+function holdBanner(bin) {
+    const table = bin.child?.get_child?.() ?? null;
+    if (banner && banner.actor === table)
+        return;
+    if (banner)
+        detachFloat(banner);
+    banner = null;
+    if (!table || table.get_name() !== 'notification')
+        return;
+    const f = banner = { kind: 'notification', actor: table, holder: bin, light: false, later: 0 };
+    f.ids = [
+        [table, table.connect('notify::allocation', () => layoutFloat(f))],
+        [table, table.connect('destroy', () => {
+            f.dead = true;
+            dropFloatGlass(f);
+            if (banner === f)
+                banner = null;
+        })],
+    ];
+    bin.visible ? shownFloat(f) : styleFloat(f);
+}
+
+function floats() {
+    return banner ? [...tooltips.values(), banner] : [...tooltips.values()];
+}
+
+function detachFloat(f) {
+    f.detached = true;
+    if (f.dead)
+        return;
+    f.ids.forEach(([obj, id]) => obj.disconnect(id));
+    dropFloatGlass(f);
+    glyphs(f.actor).forEach(item => item instanceof St.Icon && untagIcon(item));
+    [`vitrin-${f.kind}`, `vitrin-${f.kind}-glass`, 'vitrin-light'].forEach(name => f.actor.remove_style_class_name(name));
     if (highlights)
-        label.add_style_class_name(highlights.scope);
-    glass ? label.add_style_class_name('vitrin-tooltip-glass') : label.remove_style_class_name('vitrin-tooltip-glass');
-    glass && style.adaptGlyphs && ts.light ? label.add_style_class_name('vitrin-light') : label.remove_style_class_name('vitrin-light');
-    if (!glass || !label.visible)
-        return dropTooltipGlass(ts);
-    if (!ts.bg) {
-        createGlass(ts);
-        label.bind_property('opacity', ts.bg, 'opacity', GObject.BindingFlags.SYNC_CREATE);
-        Main.uiGroup.insert_child_below(ts.bg, label);
+        f.actor.remove_style_class_name(highlights.scope);
+}
+
+function styleFloat(f) {
+    const actor = f.actor, style = Lib.styleFor(config, f.kind), glass = style.background === 'glass';
+    actor.add_style_class_name(`vitrin-${f.kind}`);
+    if (highlights)
+        actor.add_style_class_name(highlights.scope);
+    glass ? actor.add_style_class_name(`vitrin-${f.kind}-glass`) : actor.remove_style_class_name(`vitrin-${f.kind}-glass`);
+    glass && style.adaptGlyphs && f.light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
+    if (!glass || !f.holder.visible)
+        return dropFloatGlass(f);
+    if (!f.bg) {
+        createGlass(f);
+        f.holder.bind_property('opacity', f.bg, 'opacity', GObject.BindingFlags.SYNC_CREATE);
+        Main.uiGroup.insert_child_below(f.bg, f.holder);
     }
-    layoutTooltip(ts);
+    layoutFloat(f);
 }
 
-function layoutTooltip(ts) {
-    if (!ts.bg)
-        return;
-    const box = ts.label.get_allocation_box(), style = tooltipStyle();
-    const width = box.get_width(), height = box.get_height();
-    ts.bg.set_position(box.x1, box.y1);
-    ts.bg.set_size(width, height);
-    ts.scene.set_position(-box.x1, -box.y1);
-    setGlass(ts, width, height, { x: 0, y: 0 }, { ...style, lensWidth: Math.min(style.lensWidth, Lib.lensLimit(height, global.ui_scale)), shadow: 0 });
-    placeChild(ts.bg, box, ALLOCATE_FLAGS);
+function offsetIn(actor, holder) {
+    let x = 0, y = 0;
+    for (let item = actor; item !== holder; item = item.get_parent()) {
+        const box = item.get_allocation_box();
+        x += box.x1;
+        y += box.y1;
+    }
+    return [x, y];
 }
 
-function shownTooltip(ts) {
-    styleTooltip(ts);
-    if (!ts.bg || ts.later)
+function layoutFloat(f) {
+    if (!f.bg)
         return;
-    ts.later = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
-        ts.later = 0;
-        if (!ts.bg)
+    const style = Lib.styleFor(config, f.kind), outer = f.holder.get_allocation_box(), inner = f.actor.get_allocation_box();
+    const [dx, dy] = offsetIn(f.actor, f.holder);
+    const x = outer.x1 + dx, y = outer.y1 + dy, width = inner.get_width(), height = inner.get_height();
+    f.bg.set_position(x, y);
+    f.bg.set_size(width, height);
+    f.scene.set_position(-x, -y);
+    setGlass(f, width, height, { x: 0, y: 0 }, { ...style, lensWidth: Math.min(style.lensWidth, Lib.lensLimit(height, global.ui_scale)), shadow: 0 });
+    placeChild(f.bg, new Clutter.ActorBox({ x1: x, y1: y, x2: x + width, y2: y + height }), ALLOCATE_FLAGS);
+}
+
+function shownFloat(f) {
+    glyphs(f.actor);
+    styleFloat(f);
+    if (!f.bg || f.later)
+        return;
+    f.later = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+        f.later = 0;
+        if (!f.bg)
             return GLib.SOURCE_REMOVE;
-        Main.uiGroup.set_child_below_sibling(ts.bg, ts.label);
-        if (!tooltipStyle().adaptGlyphs)
+        Main.uiGroup.set_child_below_sibling(f.bg, f.holder);
+        if (!Lib.styleFor(config, f.kind).adaptGlyphs)
             return GLib.SOURCE_REMOVE;
-        const label = ts.label, node = label.get_theme_node();
-        const rect = { x: label.x, y: label.y, width: label.width, height: label.height };
+        const node = f.actor.get_theme_node(), [dx, dy] = offsetIn(f.actor, f.holder);
+        const rect = { x: f.holder.x + dx, y: f.holder.y + dy, width: f.actor.width, height: f.actor.height };
         const bands = [Math.floor(rect.y + node.get_padding(St.Side.TOP) / 2),
                        Math.floor(rect.y + rect.height - 1 - node.get_padding(St.Side.BOTTOM) / 2)];
         pick(Lib.samplePoints(false, rect, bands, MENU_SAMPLES), lums => {
-            if (ts.detached || ts.dead || !ts.bg)
+            if (f.detached || f.dead || !f.bg)
                 return;
-            ts.light = Lib.isLight(ts.light, average(lums));
-            styleTooltip(ts);
+            f.light = Lib.isLight(f.light, average(lums));
+            styleFloat(f);
         });
         return GLib.SOURCE_REMOVE;
     });
 }
 
-function dropTooltipGlass(ts) {
-    if (ts.later)
-        Meta.later_remove(ts.later);
-    ts.later = 0;
-    dropGlass(ts);
+function dropFloatGlass(f) {
+    if (f.later)
+        Meta.later_remove(f.later);
+    f.later = 0;
+    dropGlass(f);
+}
+
+function syncPreview() {
+    const pid = config.notificationPreview;
+    const win = pid ? global.get_window_actors().map(actor => actor.meta_window).find(w => w.get_pid() === pid) ?? null : null;
+    if (win === preview?.win)
+        return;
+    dropPreview();
+    if (!win)
+        return;
+    const source = new MessageTray.SystemNotificationSource();
+    Main.messageTray.add(source);
+    const notification = new MessageTray.Notification(source, meta.name, _('Notifications look like this with the current settings.'),
+        { silent: true });
+    notification.setTransient(true);
+    const bin = Main.messageTray._notificationBin;
+    preview = { win, source, bin, id: win.connect('unmanaged', dropPreview),
+                shown: bin.connect('show', () => bin.child === notification.actor && notification.setUrgency(MessageTray.Urgency.CRITICAL)) };
+    source.notify(notification);
+}
+
+function dropPreview() {
+    if (!preview)
+        return;
+    preview.win.disconnect(preview.id);
+    preview.bin.disconnect(preview.shown);
+    preview.source.destroy();
+    preview = null;
 }
 
 function syncTitlebars() {
