@@ -92,15 +92,32 @@ function isGlyphIcon(styleClass, iconName) {
 }
 const DARK_GLYPH = 'rgba(20, 20, 22, 0.9)';
 
+const GLASS_CLEAR = ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none', 'border-image: none'];
+
+function select(prefix, states) {
+    return states.map(state => `${prefix} ${state}`).join(',\n');
+}
+
+function rule(selector, lines) {
+    return `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
+}
+
+function shape(radius, shadow) {
+    return [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`];
+}
+
 function glyphShadow(tone, alpha) {
     const shadow = alpha > 0 ? `0 1px 3px rgba(${tone}, ${tone}, ${tone}, ${alpha})` : 'none';
     return [`text-shadow: ${shadow}`, `icon-shadow: ${shadow}`];
 }
 
+function glyphRules(dark, light, alpha, more = []) {
+    return rule(select(dark, GLYPHS.concat(more)), glyphShadow(0, alpha))
+        + rule(select(light, GLYPHS.concat(more)), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, alpha)]);
+}
+
 function highlightCss(scope, { radius, color, roundMenu, attention, shadow = 0 }) {
     const panel = `#panel.${scope}`;
-    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
     let css = rule(select(panel, HIGHLIGHT_STATES.concat(ATTENTION_STATES)), [`border-radius: ${radius}px`]);
     if (roundMenu)
         css += rule(select(panel, MENU_STATES), ['border-radius: 999px']);
@@ -111,9 +128,7 @@ function highlightCss(scope, { radius, color, roundMenu, attention, shadow = 0 }
     css += rule(select(panel, ['.applet-cornerbar', '.applet-cornerbar-box:hover > .applet-cornerbar']),
         ['background-color: transparent', 'border-color: transparent']);
     css += rule(select(panel, ['.applet-cornerbar-box:hover']), [`background-color: ${color}`]);
-    css += rule(select(`${panel}.vitrin-glass`, GLYPHS), glyphShadow(0, shadow));
-    css += rule(select(`${panel}.vitrin-glass .vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, shadow)]);
-    return css;
+    return css + glyphRules(`${panel}.vitrin-glass`, `${panel}.vitrin-glass .vitrin-light`, shadow);
 }
 
 const MENU_STATES_INNER = [
@@ -138,9 +153,7 @@ function menuPadding(radius) {
 function menuCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: glyph, assets }) {
     const menu = `.vitrin-menu.${scope}`;
     const inner = radius - menuPadding(radius);
-    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
-    let css = rule(menu, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
+    let css = rule(menu, shape(radius, shadow));
     css += rule(`${menu} .popup-menu-content`, [`padding: ${menuPadding(radius)}px`]);
     css += rule(select(menu, MENU_STATES_INNER.concat(MENU_SHAPES, ['#appmenu-search-entry', '.appmenu-sidebar', '.calendar'])),
         [`border-radius: ${inner}px`]);
@@ -150,8 +163,7 @@ function menuCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: gl
         return css;
     const glassMenu = `${menu}.vitrin-menu-glass`;
     const light = `${glassMenu}.vitrin-light`;
-    css += rule(glassMenu, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
-                            'border-image: none']);
+    css += rule(glassMenu, GLASS_CLEAR);
     css += rule(select(glassMenu, MENU_PANES), ['background-color: transparent', 'border-color: transparent', 'box-shadow: none']);
     css += rule(select(glassMenu, ['.sound-player-overlay']), ['border-color: transparent']);
     css += rule(`${glassMenu} #notification`, [`background-color: ${highlightColor}`, 'border-image: none', 'box-shadow: none',
@@ -185,74 +197,31 @@ function menuCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: gl
     css += rule(`${glassMenu}.vitrin-light .popup-separator-menu-item`, ['-gradient-start: rgba(0, 0, 0, 0)', '-gradient-end: rgba(0, 0, 0, 0.18)']);
     css += rule(select(glassMenu, ['.appmenu-system-button-lock', '.appmenu-system-button-logout']),
         [`background-color: ${highlightColor}`, 'border-color: transparent']);
-    css += rule(select(glassMenu, [...GLYPHS, 'StButton']), glyphShadow(0, glyph));
-    css += rule(select(light, [...GLYPHS, 'StButton']), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
+    css += glyphRules(glassMenu, light, glyph, ['StButton']);
     css += rule(select(light, ['.calendar-other-month-day', '.calendar-week-number']), ['color: rgba(20, 20, 22, 0.4)']);
     css += rule(`${light} .appmenu-system-button-shutdown .vitrin-glyph`, ['color: white', 'icon-shadow: none']);
     return css;
 }
 
-function tooltipCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
-    const tip = `#Tooltip.vitrin-tooltip.${scope}`;
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
-    let css = rule(tip, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
-    if (!glass)
-        return css;
-    css += rule(`${tip}.vitrin-tooltip-glass`, ['background-color: transparent', 'background-image: none',
-                                                'background-gradient-direction: none', 'border-image: none', ...glyphShadow(0, glyph)]);
-    css += rule(`${tip}.vitrin-tooltip-glass.vitrin-light`, [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
-    return css;
-}
+const FLOAT_ROOTS = { tooltip: '#Tooltip', notification: '#notification', osd: '.media-keys-osd', alttab: '.switcher-list' };
 
-function notificationCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
-    const note = `#notification.vitrin-notification.${scope}`;
-    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
-    let css = rule(note, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
+function floatCss(kind, scope, { glass, radius, shadow, highlightColor, glyphShadow: glyph }) {
+    const root = `${FLOAT_ROOTS[kind]}.vitrin-${kind}.${scope}`, clear = `${root}.vitrin-${kind}-glass`, light = `${clear}.vitrin-light`;
+    const label = kind === 'tooltip', list = kind === 'alttab';
+    let css = rule(root, shape(radius, shadow).concat(list ? [`padding: ${menuPadding(radius)}px`] : []));
+    if (list)
+        css += rule(`${root} .item-box`, [`border-radius: ${radius - menuPadding(radius)}px`]);
     if (!glass)
         return css;
-    const glassNote = `${note}.vitrin-notification-glass`;
-    css += rule(glassNote, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
-                            'border-image: none', 'border: none']);
-    css += rule(select(glassNote, GLYPHS), glyphShadow(0, glyph));
-    css += rule(select(`${glassNote}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
-    return css;
-}
-
-function osdCss(scope, { glass, radius, shadow, glyphShadow: glyph }) {
-    const osd = `.media-keys-osd.vitrin-osd.${scope}`;
-    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
-    let css = rule(osd, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`]);
-    if (!glass)
-        return css;
-    const glassOsd = `${osd}.vitrin-osd-glass`;
-    const light = `${glassOsd}.vitrin-light`;
-    css += rule(glassOsd, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
-                           'border-image: none', 'border: none']);
-    css += rule(`${glassOsd} .level`, ['-barlevel-background-color: rgba(255, 255, 255, 0.25)', '-barlevel-active-background-color: rgba(255, 255, 255, 0.9)']);
-    css += rule(`${light} .level`, ['-barlevel-background-color: rgba(0, 0, 0, 0.15)', '-barlevel-active-background-color: rgba(20, 20, 22, 0.75)']);
-    css += rule(select(glassOsd, GLYPHS), glyphShadow(0, glyph));
-    css += rule(select(light, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
-    return css;
-}
-
-function alttabCss(scope, { glass, radius, shadow, highlightColor, glyphShadow: glyph }) {
-    const list = `.switcher-list.vitrin-alttab.${scope}`;
-    const select = (prefix, states) => states.map(state => `${prefix} ${state}`).join(',\n');
-    const rule = (selector, lines) => `${selector} {\n${lines.map(line => `    ${line};\n`).join('')}}\n\n`;
-    let css = rule(list, [`border-radius: ${radius}px`, `box-shadow: 0 2px 12px rgba(0, 0, 0, ${shadow})`, `padding: ${menuPadding(radius)}px`]);
-    css += rule(`${list} .item-box`, [`border-radius: ${radius - menuPadding(radius)}px`]);
-    if (!glass)
-        return css;
-    const glassList = `${list}.vitrin-alttab-glass`;
-    css += rule(glassList, ['background-color: transparent', 'background-image: none', 'background-gradient-direction: none',
-                            'border-image: none', 'border: none']);
-    css += rule(select(glassList, ['.item-box:outlined', '.item-box:selected']),
-        [`background-color: ${highlightColor}`, 'background-image: none', 'border-color: transparent', 'box-shadow: none']);
-    css += rule(select(glassList, GLYPHS), glyphShadow(0, glyph));
-    css += rule(select(`${glassList}.vitrin-light`, GLYPHS), [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]);
-    return css;
+    css += rule(clear, GLASS_CLEAR.concat(label ? glyphShadow(0, glyph) : ['border: none']));
+    if (kind === 'osd') {
+        css += rule(`${clear} .level`, ['-barlevel-background-color: rgba(255, 255, 255, 0.25)', '-barlevel-active-background-color: rgba(255, 255, 255, 0.9)']);
+        css += rule(`${light} .level`, ['-barlevel-background-color: rgba(0, 0, 0, 0.15)', '-barlevel-active-background-color: rgba(20, 20, 22, 0.75)']);
+    }
+    if (list)
+        css += rule(select(clear, ['.item-box:outlined', '.item-box:selected']),
+            [`background-color: ${highlightColor}`, 'background-image: none', 'border-color: transparent', 'box-shadow: none']);
+    return css + (label ? rule(light, [`color: ${DARK_GLYPH}`, ...glyphShadow(255, glyph)]) : glyphRules(clear, light, glyph));
 }
 
 function clampRect(x, y, width, height, area, inset) {
@@ -339,21 +308,17 @@ function lensLimit(barHeight, scale) {
 
 var STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
     'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
-var MENU_STYLE_KEYS = STYLE_KEYS.filter(key => key !== 'highlight-radius');
-var TITLEBAR_STYLE_KEYS = ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy'];
-var TOOLTIP_STYLE_KEYS = MENU_STYLE_KEYS.filter(key => key !== 'highlight-color');
-var NOTIFICATION_STYLE_KEYS = TOOLTIP_STYLE_KEYS;
-var OSD_STYLE_KEYS = TOOLTIP_STYLE_KEYS;
-var ALTTAB_STYLE_KEYS = MENU_STYLE_KEYS;
+var FLOATS = Object.keys(FLOAT_ROOTS);
+var TARGETS = { menu: STYLE_KEYS.filter(key => key !== 'highlight-radius'), titlebar: ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy'] };
+for (const kind of FLOATS)
+    TARGETS[kind] = TARGETS.menu.filter(key => kind === 'alttab' || key !== 'highlight-color');
 
 function camel(key) {
     return key.replace(/-./g, m => m[1].toUpperCase());
 }
 
 function styleFor(config, target) {
-    const keys = { menu: MENU_STYLE_KEYS, titlebar: TITLEBAR_STYLE_KEYS, tooltip: TOOLTIP_STYLE_KEYS, notification: NOTIFICATION_STYLE_KEYS,
-                   osd: OSD_STYLE_KEYS, alttab: ALTTAB_STYLE_KEYS };
-    const own = config[`${target}Follow`] === false ? keys[target] : [];
+    const own = config[`${target}Follow`] === false ? TARGETS[target] : [];
     return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
 }
 

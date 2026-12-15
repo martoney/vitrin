@@ -20,19 +20,12 @@ const EDGE_PREVIEW_TIME = 2000;
 const MARGIN_EVENTS = [...FORWARDED, Clutter.EventType.BUTTON_RELEASE];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
-const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
-const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
-const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
-const NOTIFICATION_KEYS = Lib.NOTIFICATION_STYLE_KEYS.map(key => `notification-${key}`);
-const OSD_KEYS = Lib.OSD_STYLE_KEYS.map(key => `osd-${key}`);
-const ALTTAB_KEYS = Lib.ALTTAB_STYLE_KEYS.map(key => `alttab-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
-const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS,
-                   ...NOTIFICATION_KEYS, ...OSD_KEYS, ...ALTTAB_KEYS]
+const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS,
+                   ...Object.entries(Lib.TARGETS).flatMap(([target, keys]) => keys.map(key => `${target}-${key}`))]
     .filter(key => !REBUILD_KEYS.includes(key));
 const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
-const MENU_CLASSES = ['vitrin-menu', 'vitrin-menu-glass', 'vitrin-light'];
 const ALLOCATE_FLAGS = Clutter.AllocationFlags?.ALLOCATION_NONE;
 const ATTENTION_ALPHA = 0.75;
 const SAMPLES_PER_REGION = 6;
@@ -44,17 +37,16 @@ const FADE_FROM = 150;
 const SLIDE_TIME = 200;
 const MEASURE_TIMEOUT = 500000;
 
-let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
+let meta, settings, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
-let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
-let bannerIds = [], banner = null, preview = null, osdAdded = 0, popupAdded = 0, styles = {}, attention = null;
+let titlebarHeight = 0, closed = false, preview = null, styles = {}, attention = null;
 const config = {};
+const signals = [], titlebarSignals = [], bannerIds = [], uiIds = [];
 const panels = new Map();
 const menus = new Map();
 const titlebars = new Map();
-const tooltips = new Map();
-const osds = new Map();
-const switchers = new Map();
+const floats = new Map();
+const popups = new Map();
 const watched = new Map();
 
 function init(metadata) {
@@ -117,22 +109,17 @@ function enable() {
     bind('titlebar-follow', refresh);
     bind('panel-enabled', rebuild);
     bind('titlebar-skip-maximized', queueTitlebars);
-    bind('tooltip-enabled', syncTooltips);
-    bind('tooltip-follow', refresh);
-    bind('notification-enabled', syncNotifications);
-    bind('notification-follow', refresh);
+    for (const kind of Lib.FLOATS) {
+        bind(`${kind}-enabled`, syncFloats);
+        bind(`${kind}-follow`, refresh);
+    }
     bind('notification-preview', syncPreview);
-    bind('osd-enabled', syncOsds);
-    bind('osd-follow', refresh);
-    bind('alttab-enabled', syncSwitchers);
-    bind('alttab-follow', refresh);
     bind('edge-size', () => {
         refresh();
         flashEdges();
     });
-    signals = [];
     closed = false;
-    const on = (obj, name, fn) => signals.push([obj, obj.connect(name, fn)]);
+    const on = (obj, name, fn) => link(signals, obj, name, fn);
     const repopulate = (group, actor) => {
         const actors = backdropActors();
         surfaces().forEach(s => populate(s.scene, actors));
@@ -141,7 +128,7 @@ function enable() {
         if (actor instanceof Meta.WindowActor) {
             const id = actor.connect('first-frame', () => {
                 actor.disconnect(id);
-                if (settings)
+                if (signals.length)
                     soon();
             });
         }
@@ -153,8 +140,7 @@ function enable() {
     };
     on(global.display, 'closing', () => {
         closed = true;
-        signals.forEach(([obj, id]) => obj.disconnect(id));
-        signals = [];
+        unlink(signals);
         stopTicks();
         stopTitlebars();
     });
@@ -203,31 +189,24 @@ function restoreDefaults() {
 function syncAll() {
     syncMenus();
     syncTitlebars();
-    syncTooltips();
-    syncNotifications();
-    syncOsds();
-    syncSwitchers();
+    syncFloats();
 }
 
 function repaint() {
     panels.forEach((s, panel) => claimInput(panel, s));
-    floats().forEach(styleFloat);
+    floats.forEach(styleFloat);
     soon();
 }
 
 function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
     let changed = false;
-    for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
-                                          ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS],
-                                          ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS],
-                                          ['osd', config.osdFollow, Lib.OSD_STYLE_KEYS],
-                                          ['alttab', config.alttabFollow, Lib.ALTTAB_STYLE_KEYS]]) {
-        if (!follow)
+    for (const [target, keys] of Object.entries(Lib.TARGETS)) {
+        if (!config[`${target}Follow`])
             continue;
         for (const key of keys) {
-            const value = prefix === 'titlebar' && key === 'lens-width' ? Math.min(settings.getValue(key), limit) : settings.getValue(key);
-            const data = settings.settingsData[`${prefix}-${key}`];
+            const value = target === 'titlebar' && key === 'lens-width' ? Math.min(settings.getValue(key), limit) : settings.getValue(key);
+            const data = settings.settingsData[`${target}-${key}`];
             if (data.value === value)
                 continue;
             data.value = value;
@@ -243,36 +222,28 @@ function disable() {
         return;
     epoch++;
     rewrite = false;
-    signals.forEach(([obj, id]) => obj.disconnect(id));
-    signals = [];
+    unlink(signals);
     stopTicks();
     unpatchMenus();
-    menus.forEach(detachMenu);
-    menus.clear();
+    dropAll(menus, detachMenu);
     stopTitlebars();
-    stopTooltips();
     dropPreview();
-    stopNotifications();
-    stopOsds();
-    stopSwitchers();
+    syncFloats([]);
     if (flashTimer)
         GLib.source_remove(flashTimer);
     flashTimer = 0;
     unloadHighlights();
     deleteStylesheet();
     endRelease();
-    panels.forEach(detach);
-    panels.clear();
+    dropAll(panels, detach);
     settings.finalize();
     settings = attention = null;
 }
 
 function rebuild() {
     const open = [...menus.keys()].filter(menu => menu.isOpen);
-    menus.forEach(detachMenu);
-    menus.clear();
-    panels.forEach(detach);
-    panels.clear();
+    dropAll(menus, detachMenu);
+    dropAll(panels, detach);
     syncAll();
     refresh();
     if (menuPatch)
@@ -284,8 +255,43 @@ function styleOf(kind) {
 }
 
 function surfaces() {
-    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible), ...floats()]
+    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible), ...floats.values()]
         .filter(s => s.scene && !s.detached);
+}
+
+function link(ids, obj, name, fn) {
+    ids.push([obj, obj.connect(name, fn)]);
+}
+
+function unlink(ids) {
+    ids.splice(0).forEach(([obj, id]) => obj.is_finalized?.() || obj.disconnect(id));
+}
+
+function dropAll(map, drop) {
+    map.forEach(drop);
+    map.clear();
+}
+
+function toggleClass(actor, name, on) {
+    on ? actor.add_style_class_name(name) : actor.remove_style_class_name(name);
+}
+
+function tagSurface(actor, kind, glass, light) {
+    actor.add_style_class_name(`vitrin-${kind}`);
+    if (highlights)
+        actor.add_style_class_name(highlights.scope);
+    toggleClass(actor, `vitrin-${kind}-glass`, glass);
+    toggleClass(actor, 'vitrin-light', light);
+}
+
+function untagSurface(actor, kind) {
+    [`vitrin-${kind}`, `vitrin-${kind}-glass`, 'vitrin-light'].forEach(name => actor.remove_style_class_name(name));
+    if (highlights)
+        actor.remove_style_class_name(highlights.scope);
+}
+
+function paddingOf(panel) {
+    return Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
 }
 
 function attentionColor() {
@@ -320,14 +326,12 @@ function loadHighlights() {
         glyphShadow: menuLook.glyphShadow,
         assets: meta.path,
     };
-    const floatOptions = kind => {
+    const floatOptions = Lib.FLOATS.map(kind => {
         const look = styleOf(kind);
-        return { glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, glyphShadow: look.glyphShadow };
-    };
-    const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification'), osdOptions = floatOptions('osd');
-    const alttabLook = styleOf('alttab');
-    const alttabOptions = { ...floatOptions('alttab'), highlightColor: alttabLook.highlightColor };
-    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions, osdOptions, alttabOptions]);
+        return { kind, glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, highlightColor: look.highlightColor,
+                 glyphShadow: look.glyphShadow };
+    });
+    const key = JSON.stringify([panelOptions, menuOptions, floatOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     if (writing) {
@@ -336,9 +340,8 @@ function loadHighlights() {
     }
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = stylesheetPath();
-    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions)
-        + Lib.notificationCss(scope, notificationOptions) + Lib.osdCss(scope, osdOptions)
-        + Lib.alttabCss(scope, alttabOptions);
+    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions)
+        + floatOptions.map(options => Lib.floatCss(options.kind, scope, options)).join('');
     const started = epoch;
     writing = true;
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
@@ -365,7 +368,7 @@ function loadHighlights() {
                     highlights = { theme, path, key, scope };
                     panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
                     menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
-                    floats().forEach(f => f.actor.add_style_class_name(scope));
+                    floats.forEach(f => f.actor.add_style_class_name(scope));
                 }
             }
             if (rewrite) {
@@ -384,7 +387,7 @@ function unloadHighlights() {
         return;
     panels.forEach((s, panel) => panel._destroyed || panel.actor.remove_style_class_name(highlights.scope));
     menus.forEach(ms => ms.dead || ms.menu.actor.remove_style_class_name(highlights.scope));
-    floats().forEach(f => f.actor.remove_style_class_name(highlights.scope));
+    floats.forEach(f => f.actor.remove_style_class_name(highlights.scope));
     highlights.theme.unload_stylesheet(highlights.path);
     highlights = null;
 }
@@ -413,7 +416,7 @@ function refresh() {
             continue;
         const s = panels.get(panel) || attach(panel);
         claimInput(panel, s);
-        const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
+        const p = paddingOf(panel);
         if (!s.effects) {
             s.bg.style_class = POSITION_CLASS[panel.panelPosition];
             s.bg.style = `border-radius: ${style.radius}px; box-shadow: 0 1px 6px rgba(0,0,0,${style.shadow});`;
@@ -436,7 +439,7 @@ function refresh() {
         styleMenu(ms);
         ms.menu._boxWrapper.queue_relayout();
     });
-    floats().forEach(styleFloat);
+    floats.forEach(styleFloat);
     restartTicks();
     soon();
     queueTitlebars();
@@ -447,12 +450,11 @@ function modern(panel) {
 }
 
 function insets(panel) {
-    const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
-    return Object.fromEntries(Object.entries(p).map(([side, value]) => [side, value * global.ui_scale]));
+    return Object.fromEntries(Object.entries(paddingOf(panel)).map(([side, value]) => [side, value * global.ui_scale]));
 }
 
 function insetBoxes(panel) {
-    const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
+    const p = paddingOf(panel);
     const rtl = !panel.is_vertical && panel.get_direction() === St.TextDirection.RTL;
     const [first, , last] = rtl ? [...regions(panel)].reverse() : regions(panel);
     const along = panel.is_vertical ? ['top', 'bottom'] : ['left', 'right'];
@@ -669,7 +671,7 @@ function measure(panel, s, [dx, dy] = [0, 0], fade = true) {
 function setLight(panel, box, light, fade) {
     if (box.has_style_class_name('vitrin-light') === light)
         return;
-    light ? box.add_style_class_name('vitrin-light') : box.remove_style_class_name('vitrin-light');
+    toggleClass(box, 'vitrin-light', light);
     if (!fade || panel._hidden)
         return;
     for (const item of glyphs(box)) {
@@ -678,12 +680,12 @@ function setLight(panel, box, light, fade) {
     }
 }
 
-function createGlass(s) {
+function createGlass(s, actors) {
     s.bg = new St.Widget({ clip_to_allocation: true });
     s.scene = new Clutter.Actor();
     s.scene.set_flags(Clutter.ActorFlags.NO_LAYOUT);
     s.bg.add_child(s.scene);
-    populate(s.scene);
+    populate(s.scene, actors);
     s.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
     s.effects.forEach(effect => s.bg.add_effect(effect));
 }
@@ -714,11 +716,12 @@ function attach(panel) {
             if (adapting(s))
                 soon();
         };
-        s.ids.push(panel.actor.connect('notify::x', follow), panel.actor.connect('notify::y', follow),
-                   panel.actor.connect('transitions-completed', () => {
-                       syncScene(panel, s);
-                       soon();
-                   }));
+        link(s.ids, panel.actor, 'notify::x', follow);
+        link(s.ids, panel.actor, 'notify::y', follow);
+        link(s.ids, panel.actor, 'transitions-completed', () => {
+            syncScene(panel, s);
+            soon();
+        });
         follow();
     } else {
         s.bg = new St.Widget();
@@ -733,12 +736,12 @@ function attach(panel) {
         panel.actor.add_style_class_name('vitrin-glass');
     if (modern(panel)) {
         s.boxStyles = regions(panel).map(box => box.get_style());
-        s.ids.push(panel.connect('notify::allocation', () => allocate(panel, s)));
+        link(s.ids, panel.actor, 'notify::allocation', () => allocate(panel, s));
     } else {
-        s.ids.push(panel.actor.connect('allocate', (actor, box, flags) => allocate(panel, s, flags)));
+        link(s.ids, panel.actor, 'allocate', (actor, box, flags) => allocate(panel, s, flags));
     }
-    s.ids.push(panel.actor.connect('captured-event', (actor, event) => captured(panel, s, event)),
-               panel.actor.connect('transitions-completed', () => claimInput(panel, s)));
+    link(s.ids, panel.actor, 'captured-event', (actor, event) => captured(panel, s, event));
+    link(s.ids, panel.actor, 'transitions-completed', () => claimInput(panel, s));
 
     const plain = override(s, panel, '_getScaledPanelHeight',
         base => base() + Lib.extraThickness(config.gap, config.innerPadding, global.ui_scale));
@@ -823,8 +826,7 @@ function claimInput(panel, s) {
 
 function detach(s, panel) {
     s.detached = true;
-    if (!panel.actor.is_finalized())
-        s.ids.forEach(id => panel.actor.disconnect(id));
+    unlink(s.ids);
     restore(s);
     if (panel._destroyed) {
         s.bg.destroy();
@@ -883,8 +885,7 @@ function syncMenus() {
         return;
     }
     unpatchMenus();
-    menus.forEach(detachMenu);
-    menus.clear();
+    dropAll(menus, detachMenu);
 }
 
 function patchMenus() {
@@ -923,7 +924,7 @@ function attachMenu(menu) {
     const ms = { menu, ids: [], light: false, home: isHome(menu), glass: styleOf('menu').background === 'glass',
                  previews: menu.customStyleClass === 'grouped-window-list-thumbnail-menu' };
     menus.set(menu, ms);
-    const on = (obj, name, fn) => ms.ids.push([obj, obj.connect(name, fn)]);
+    const on = (obj, name, fn) => link(ms.ids, obj, name, fn);
     on(menu.actor, 'destroy', () => {
         ms.dead = true;
         menus.delete(menu);
@@ -1002,14 +1003,12 @@ function detachMenu(ms) {
     if (ms.dead)
         return;
     const menu = ms.menu;
-    ms.ids.forEach(([obj, id]) => obj.disconnect(id));
+    unlink(ms.ids);
     dropGlass(ms);
     ms.follow = null;
     stopSlide(ms);
     restore(ms);
-    MENU_CLASSES.forEach(name => menu.actor.remove_style_class_name(name));
-    if (highlights)
-        menu.actor.remove_style_class_name(highlights.scope);
+    untagSurface(menu.actor, 'menu');
     previews(ms).forEach(bin => {
         bin.remove_effect_by_name('vitrin-round');
         bin.clip_to_allocation = false;
@@ -1018,16 +1017,8 @@ function detachMenu(ms) {
 }
 
 function styleMenu(ms) {
-    if (ms.dead)
-        return;
-    const actor = ms.menu.actor;
-    const glass = ms.glass;
-    actor.add_style_class_name('vitrin-menu');
-    if (highlights)
-        actor.add_style_class_name(highlights.scope);
-    glass ? actor.add_style_class_name('vitrin-menu-glass') : actor.remove_style_class_name('vitrin-menu-glass');
-    const light = glass && styleOf('menu').adaptGlyphs && ms.light;
-    light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
+    if (!ms.dead)
+        tagSurface(ms.menu.actor, 'menu', ms.glass, ms.glass && styleOf('menu').adaptGlyphs && ms.light);
 }
 
 function allocateMenu(ms, box, flags) {
@@ -1105,149 +1096,75 @@ function openedMenu(ms) {
     });
 }
 
-function syncTooltips() {
-    if (!config.tooltipEnabled)
-        return stopTooltips();
-    if (tooltipAdded)
-        return;
-    tooltipAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachTooltip(actor));
-    Main.uiGroup.get_children().forEach(attachTooltip);
-}
-
-function stopTooltips() {
-    if (tooltipAdded)
-        Main.uiGroup.disconnect(tooltipAdded);
-    tooltipAdded = 0;
-    tooltips.forEach(detachFloat);
-    tooltips.clear();
-}
-
-function attachTooltip(label) {
-    if (!(label instanceof St.Label) || label.get_name() !== 'Tooltip' || tooltips.has(label))
-        return;
-    const f = { kind: 'tooltip', actor: label, holder: label, light: false, later: 0 };
-    f.ids = [
-        [label, label.connect('show', () => shownFloat(f))],
-        [label, label.connect('hide', () => dropFloatGlass(f))],
-        [label, label.connect('notify::allocation', () => layoutFloat(f))],
-        [label, label.connect('destroy', () => {
-            f.dead = true;
-            dropFloatGlass(f);
-            tooltips.delete(label);
-        })],
-    ];
-    tooltips.set(label, f);
-    label.visible ? shownFloat(f) : styleFloat(f);
-}
-
-function syncNotifications() {
-    if (!config.notificationEnabled)
-        return stopNotifications();
-    if (bannerIds.length)
-        return;
+function syncFloats(kinds = Lib.FLOATS.filter(kind => config[`${kind}Enabled`])) {
+    const on = kind => kinds.includes(kind);
+    for (const f of [...floats.values()])
+        if (!on(f.kind))
+            detachFloat(f);
+    if (!on('alttab'))
+        dropAll(popups, unlink);
     const bin = Main.messageTray._notificationBin;
-    bannerIds = [
-        [bin, bin.connect('notify::child', () => holdBanner(bin))],
-        [bin, bin.connect('show', () => banner && shownFloat(banner))],
-        [bin, bin.connect('hide', () => banner && dropFloatGlass(banner))],
-        [bin, bin.connect('notify::allocation', () => banner && layoutFloat(banner))],
-    ];
-    holdBanner(bin);
+    if (!on('notification'))
+        unlink(bannerIds);
+    else if (!bannerIds.length)
+        link(bannerIds, bin, 'notify::child', () => holdBanner(bin));
+    if (on('notification'))
+        holdBanner(bin);
+    if (!['tooltip', 'osd', 'alttab'].some(on))
+        return unlink(uiIds);
+    if (!uiIds.length)
+        link(uiIds, Main.uiGroup, 'actor-added', (group, actor) => adopt(actor));
+    Main.uiGroup.get_children().forEach(adopt);
 }
 
-function stopNotifications() {
-    bannerIds.forEach(([obj, id]) => obj.disconnect(id));
-    bannerIds = [];
-    if (banner)
-        detachFloat(banner);
-    banner = null;
+function adopt(actor) {
+    if (config.tooltipEnabled && actor instanceof St.Label && actor.get_name() === 'Tooltip')
+        attachFloat('tooltip', actor);
+    else if (config.osdEnabled && actor instanceof OsdWindow.OsdWindow)
+        attachFloat('osd', actor._hbox, actor);
+    else if (config.alttabEnabled && actor.get_name() === 'altTabPopup' && !popups.has(actor))
+        watchSwitcher(actor);
+}
+
+function watchSwitcher(popup) {
+    const ids = [];
+    const adoptList = actor => actor.has_style_class_name?.('switcher-list') && attachFloat('alttab', actor);
+    link(ids, popup, 'actor-added', (container, actor) => {
+        adoptList(actor);
+        floats.forEach(f => f.holder.get_parent() === popup && restackFloat(f));
+    });
+    link(ids, popup, 'destroy', () => popups.delete(popup));
+    popups.set(popup, ids);
+    popup.get_children().forEach(adoptList);
 }
 
 function holdBanner(bin) {
     const table = bin.child?.get_child?.() ?? null;
-    if (banner && banner.actor === table)
+    for (const f of [...floats.values()])
+        if (f.kind === 'notification' && f.actor !== table)
+            detachFloat(f);
+    if (table?.get_name() === 'notification')
+        attachFloat('notification', table, bin);
+}
+
+function attachFloat(kind, actor, holder = actor) {
+    if (floats.has(actor))
         return;
-    if (banner)
-        detachFloat(banner);
-    banner = null;
-    if (!table || table.get_name() !== 'notification')
-        return;
-    const f = banner = { kind: 'notification', actor: table, holder: bin, light: false, later: 0 };
-    f.ids = [
-        [table, table.connect('notify::allocation', () => layoutFloat(f))],
-        [table, table.connect('destroy', () => {
-            f.dead = true;
-            dropFloatGlass(f);
-            if (banner === f)
-                banner = null;
-        })],
-    ];
-    bin.visible ? shownFloat(f) : styleFloat(f);
-}
-
-function floats() {
-    return [...tooltips.values(), ...osds.values(), ...[...switchers.values()].flatMap(s => [...s.lists.values()]), ...banner ? [banner] : []];
-}
-
-function syncSwitchers() {
-    if (!config.alttabEnabled)
-        return stopSwitchers();
-    if (popupAdded)
-        return;
-    popupAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachSwitcher(actor));
-    Main.uiGroup.get_children().forEach(attachSwitcher);
-}
-
-function stopSwitchers() {
-    if (popupAdded)
-        Main.uiGroup.disconnect(popupAdded);
-    popupAdded = 0;
-    switchers.forEach(detachSwitcher);
-    switchers.clear();
-}
-
-function attachSwitcher(popup) {
-    if (popup.get_name() !== 'altTabPopup' || switchers.has(popup))
-        return;
-    const s = { lists: new Map() };
-    s.ids = [
-        popup.connect('actor-added', (container, actor) => {
-            attachList(s, actor);
-            s.lists.forEach(restackFloat);
-        }),
-        popup.connect('destroy', () => {
-            s.dead = true;
-            s.lists.forEach(f => f.dead = true);
-            switchers.delete(popup);
-        }),
-    ];
-    s.popup = popup;
-    switchers.set(popup, s);
-    popup.get_children().forEach(actor => attachList(s, actor));
-}
-
-function detachSwitcher(s) {
-    if (!s.dead)
-        s.ids.forEach(id => s.popup.disconnect(id));
-    s.lists.forEach(detachFloat);
-}
-
-function attachList(s, list) {
-    if (!list.has_style_class_name?.('switcher-list') || s.lists.has(list))
-        return;
-    const f = { kind: 'alttab', actor: list, holder: list, light: false, later: 0 };
-    f.ids = [
-        [list, list.connect('show', () => shownFloat(f))],
-        [list, list.connect('hide', () => dropFloatGlass(f))],
-        [list, list.connect('notify::allocation', () => layoutFloat(f))],
-        [list, list.connect('destroy', () => {
-            f.dead = true;
-            dropFloatGlass(f);
-            s.lists.delete(list);
-        })],
-    ];
-    s.lists.set(list, f);
-    list.visible ? shownFloat(f) : styleFloat(f);
+    const f = { kind, actor, holder, ids: [], light: false, later: 0 };
+    const forget = () => {
+        f.detached = true;
+        unlink(f.ids);
+        dropFloatGlass(f);
+        floats.delete(actor);
+    };
+    link(f.ids, holder, 'show', () => shownFloat(f));
+    link(f.ids, holder, 'hide', () => dropFloatGlass(f));
+    for (const item of new Set([actor, holder])) {
+        link(f.ids, item, 'notify::allocation', () => layoutFloat(f));
+        link(f.ids, item, 'destroy', forget);
+    }
+    floats.set(actor, f);
+    holder.visible ? shownFloat(f) : styleFloat(f);
 }
 
 function restackFloat(f) {
@@ -1255,68 +1172,24 @@ function restackFloat(f) {
         return;
     f.restack = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
         f.restack = 0;
-        if (f.bg && !f.dead)
+        if (f.bg)
             f.holder.get_parent().set_child_below_sibling(f.bg, f.holder);
         return GLib.SOURCE_REMOVE;
     });
 }
 
-function syncOsds() {
-    if (!config.osdEnabled)
-        return stopOsds();
-    if (osdAdded)
-        return;
-    osdAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachOsd(actor));
-    Main.uiGroup.get_children().forEach(attachOsd);
-}
-
-function stopOsds() {
-    if (osdAdded)
-        Main.uiGroup.disconnect(osdAdded);
-    osdAdded = 0;
-    osds.forEach(detachFloat);
-    osds.clear();
-}
-
-function attachOsd(win) {
-    if (!(win instanceof OsdWindow.OsdWindow) || osds.has(win))
-        return;
-    const box = win._hbox;
-    const f = { kind: 'osd', actor: box, holder: win, light: false, later: 0 };
-    f.ids = [
-        [win, win.connect('show', () => shownFloat(f))],
-        [win, win.connect('hide', () => dropFloatGlass(f))],
-        [win, win.connect('notify::allocation', () => layoutFloat(f))],
-        [box, box.connect('notify::allocation', () => layoutFloat(f))],
-        [win, win.connect('destroy', () => {
-            f.dead = true;
-            dropFloatGlass(f);
-            osds.delete(win);
-        })],
-    ];
-    osds.set(win, f);
-    win.visible ? shownFloat(f) : styleFloat(f);
-}
-
 function detachFloat(f) {
     f.detached = true;
-    if (f.dead)
-        return;
-    f.ids.forEach(([obj, id]) => obj.disconnect(id));
+    floats.delete(f.actor);
+    unlink(f.ids);
     dropFloatGlass(f);
     untag(f.actor, false);
-    [`vitrin-${f.kind}`, `vitrin-${f.kind}-glass`, 'vitrin-light'].forEach(name => f.actor.remove_style_class_name(name));
-    if (highlights)
-        f.actor.remove_style_class_name(highlights.scope);
+    untagSurface(f.actor, f.kind);
 }
 
 function styleFloat(f) {
-    const actor = f.actor, style = styleOf(f.kind), glass = style.background === 'glass';
-    actor.add_style_class_name(`vitrin-${f.kind}`);
-    if (highlights)
-        actor.add_style_class_name(highlights.scope);
-    glass ? actor.add_style_class_name(`vitrin-${f.kind}-glass`) : actor.remove_style_class_name(`vitrin-${f.kind}-glass`);
-    glass && style.adaptGlyphs && f.light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
+    const style = styleOf(f.kind), glass = style.background === 'glass';
+    tagSurface(f.actor, f.kind, glass, glass && style.adaptGlyphs && f.light);
     if (!glass || !f.holder.visible || Main.uiGroup.get_skip_paint(f.holder))
         return dropFloatGlass(f);
     if (!f.bg) {
@@ -1376,7 +1249,7 @@ function shownFloat(f) {
         const bands = [Math.floor(rect.y + node.get_padding(St.Side.TOP) / 2),
                        Math.floor(rect.y + rect.height - 1 - node.get_padding(St.Side.BOTTOM) / 2)];
         pick(Lib.samplePoints(false, rect, bands, MENU_SAMPLES), lums => {
-            if (f.detached || f.dead || !f.bg)
+            if (f.detached || !f.bg)
                 return;
             f.light = Lib.isLight(f.light, average(lums));
             styleFloat(f);
@@ -1432,7 +1305,7 @@ function syncTitlebars() {
     if (!config.titlebarEnabled || closed)
         return stopTitlebars();
     if (!titlebarSignals.length) {
-        const on = (obj, name, fn) => titlebarSignals.push([obj, obj.connect(name, fn)]);
+        const on = (obj, name, fn) => link(titlebarSignals, obj, name, fn);
         on(global.display, 'window-created', queueTitlebars);
         on(global.display, 'restacked', queueTitlebars);
         on(global.workspace_manager, 'active-workspace-changed', queueTitlebars);
@@ -1442,33 +1315,28 @@ function syncTitlebars() {
 }
 
 function stopTitlebars() {
-    titlebarSignals.forEach(([obj, id]) => obj.disconnect(id));
-    titlebarSignals = [];
-    watched.forEach(unwatch);
-    watched.clear();
+    unlink(titlebarSignals);
+    dropAll(watched, unlink);
     if (titlebarTimer)
         GLib.source_remove(titlebarTimer);
     titlebarTimer = 0;
-    titlebars.forEach(detachTitlebar);
-    titlebars.clear();
+    dropAll(titlebars, detachTitlebar);
     titlebarHeight = 0;
-}
-
-function unwatch(ids) {
-    ids.forEach(([obj, id]) => obj.is_finalized?.() || obj.disconnect(id));
 }
 
 function watchWindow(win, actor) {
     if (watched.has(win) || actor.is_destroyed())
         return;
-    const ids = [[actor, actor.connect('notify::visible', queueTitlebars)], [actor, actor.connect('transitions-completed', queueTitlebars)]];
+    const ids = [];
+    for (const name of ['notify::visible', 'transitions-completed'])
+        link(ids, actor, name, queueTitlebars);
     for (const name of ['position-changed', 'size-changed', 'notify::fullscreen', 'notify::maximized-horizontally', 'notify::maximized-vertically'])
-        ids.push([win, win.connect(name, queueTitlebars)]);
-    ids.push([win, win.connect('unmanaged', () => {
-        unwatch(watched.get(win) ?? []);
+        link(ids, win, name, queueTitlebars);
+    link(ids, win, 'unmanaged', () => {
+        unlink(ids);
         watched.delete(win);
         queueTitlebars();
-    })]);
+    });
     watched.set(win, ids);
 }
 
@@ -1548,27 +1416,23 @@ function attachTitlebar(actor) {
     const surface = surfaceOf(actor);
     if (!surface)
         return null;
-    const t = { actor, surface, win: actor.meta_window, layer: new TitlebarLayer() };
+    const t = { actor, surface, win: actor.meta_window, layer: new TitlebarLayer(), ids: [] };
     t.box = new St.Widget({ clip_to_allocation: true });
-    t.glass = new St.Widget({ clip_to_allocation: true });
-    t.scene = new Clutter.Actor();
-    t.scene.set_flags(Clutter.ActorFlags.NO_LAYOUT);
-    t.glass.add_child(t.scene);
-    t.effects = [new GlassEffect(), new BlurEffect(), new BlurEffect()];
-    t.effects.forEach(effect => t.glass.add_effect(effect));
+    createGlass(t, []);
     t.copy = new Clutter.Actor({ content: surface.get_content() });
     t.composite = new TitlebarEffect();
-    t.box.add_child(t.glass);
+    t.box.add_child(t.bg);
     t.box.add_child(t.copy);
     t.box.add_effect(t.composite);
     t.layer.add_child(t.box);
     surface.add_child(t.layer);
     t.follow = () => t.scene.set_position(-(actor.x + t.box.x), -(actor.y + t.box.y));
-    t.ids = ['notify::x', 'notify::y'].map(name => actor.connect(name, t.follow));
-    t.ids.push(actor.connect('destroy', () => {
+    link(t.ids, actor, 'notify::x', t.follow);
+    link(t.ids, actor, 'notify::y', t.follow);
+    link(t.ids, actor, 'destroy', () => {
         t.dead = true;
         titlebars.delete(t.win);
-    }));
+    });
     titlebars.set(t.win, t);
     return t;
 }
@@ -1584,7 +1448,7 @@ function layoutTitlebar(t, entry, backdrop, style) {
     t.backdrop = backdrop;
     t.box.set_position(x, y);
     t.box.set_size(width, 2 * height);
-    t.glass.set_size(width, height);
+    t.bg.set_size(width, height);
     t.copy.set_position(-x, height - y);
     t.copy.set_size(t.surface.width, t.surface.height);
     t.copy.set_clip(x, y, width, height);
@@ -1596,10 +1460,9 @@ function layoutTitlebar(t, entry, backdrop, style) {
 }
 
 function detachTitlebar(t) {
-    if (t.dead)
-        return;
-    t.ids.forEach(id => t.actor.disconnect(id));
-    t.layer.destroy();
+    unlink(t.ids);
+    if (!t.dead)
+        t.layer.destroy();
 }
 
 function backgroundActors() {

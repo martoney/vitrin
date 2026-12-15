@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const file = path.join(__dirname, '../../src/6.6/lib.js');
 vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
 const Lib = globalThis;
+const selectors = css => css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')).map(selector => selector.trim());
 
 test('barPadding puts the gap across the panel and the side margin along it', () => {
     assert.deepEqual(Lib.barPadding(false, 10, 20, 0), { top: 10, right: 20, bottom: 10, left: 20 });
@@ -74,7 +75,7 @@ test('highlightCss scopes every rule to the given panel class', () => {
     assert.match(css, /#panel\.vitrin-abc\.vitrin-glass \.grouped-window-list-item-box:focus,/);
     assert.match(css, /border-radius: 10px;/);
     assert.match(css, /background-color: rgba\(255,255,255,0\.16\);/);
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+    for (const selector of selectors(css))
         assert.match(selector.trim(), /^#panel\.vitrin-abc[ .]/);
     assert.equal(css.split('{').length, css.split('}').length);
 });
@@ -202,9 +203,9 @@ test('menuPadding keeps square content inside a rounded corner', () => {
 });
 
 test('menuCss scopes every rule to the menu and only styles the glass in glass mode', () => {
-    const options = { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
+    const options = { glass: true, radius: 25, shadow: 0.2, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
     const css = Lib.menuCss('vitrin-abc', options);
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+    for (const selector of selectors(css))
         assert.match(selector.trim(), /^\.vitrin-menu\.vitrin-abc[ .]|^\.vitrin-menu\.vitrin-abc$/);
     assert.match(css, /^\.vitrin-menu\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/m);
     assert.match(css, /\.popup-menu-content \{\n    padding: 13px;/);
@@ -262,17 +263,17 @@ test('slideClip shows only the part of the menu that has left the bar', () => {
 });
 
 test('menuCss turns lock and log-out into glass but keeps the power button', () => {
-    const css = Lib.menuCss('s', { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 });
+    const css = Lib.menuCss('s', { glass: true, radius: 25, shadow: 0.2, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 });
     assert.match(css, /\.appmenu-system-button-lock,\n[^{]*\.appmenu-system-button-logout \{\n    background-color: rgba\(255,255,255,0\.16\);/);
     assert.doesNotMatch(css, /\.appmenu-system-button-shutdown \{\n    background-color/);
     assert.match(css, /\.vitrin-light \.appmenu-system-button-shutdown \.vitrin-glyph \{\n    color: white;/);
 });
 
 test('menuCss skins sliders, calendar arrows and window previews for every pop-up', () => {
-    const options = { glass: true, radius: 25, shadow: 0.2, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4,
+    const options = { glass: true, radius: 25, shadow: 0.2, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4,
                       assets: '/ext' };
     const css = Lib.menuCss('s', options);
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
+    for (const selector of selectors(css))
         assert.match(selector.trim(), /^\.vitrin-menu\.s[ .]|^\.vitrin-menu\.s$/);
     assert.match(css, /\.vitrin-menu-glass \.popup-slider-menu-item,\n[^{]*\{\n    -slider-background-color: rgba\(255, 255, 255, 0\.25\);/);
     assert.match(css, /\.vitrin-light \.popup-slider-menu-item,\n[^{]*\{\n    -slider-background-color: rgba\(0, 0, 0, 0\.15\);/);
@@ -368,92 +369,64 @@ test('styleFor gives title bars the panel style until they are uncoupled', () =>
     assert.equal(own.shadow, 0.2);
 });
 
-test('styleFor gives tooltips the global style until they are uncoupled, without a highlight color', () => {
-    const config = { ...CONFIG, tooltipFollow: true, tooltipBackground: 'theme', tooltipRadius: 6, tooltipLensWidth: 12,
-                     tooltipAdaptGlyphs: false, tooltipHighlightColor: 'red' };
-    assert.deepEqual(Lib.styleFor(config, 'tooltip'), Lib.styleFor(config, 'panel'));
-    const own = Lib.styleFor({ ...config, tooltipFollow: false }, 'tooltip');
-    assert.equal(own.background, 'theme');
-    assert.equal(own.radius, 6);
-    assert.equal(own.lensWidth, 12);
-    assert.equal(own.adaptGlyphs, false);
-    assert.equal(own.highlightColor, 'rgba(255,255,255,0.16)');
+test('styleFor gives every float the global style until it is uncoupled, with its own highlight color only for Alt-Tab', () => {
+    for (const kind of Lib.FLOATS) {
+        const config = { ...CONFIG, [`${kind}Follow`]: true, [`${kind}Background`]: 'theme', [`${kind}Radius`]: 6, [`${kind}LensWidth`]: 12,
+                         [`${kind}AdaptGlyphs`]: false, [`${kind}Frost`]: -0.3, [`${kind}HighlightColor`]: 'red' };
+        assert.deepEqual(Lib.styleFor(config, kind), Lib.styleFor(config, 'panel'), kind);
+        const own = Lib.styleFor({ ...config, [`${kind}Follow`]: false }, kind);
+        assert.deepEqual([own.background, own.radius, own.lensWidth, own.adaptGlyphs, own.frost], ['theme', 6, 12, false, -0.3], kind);
+        assert.equal(own.highlightColor, kind === 'alttab' ? 'red' : 'rgba(255,255,255,0.16)', kind);
+        assert.equal(own.highlightRadius, 10, kind);
+    }
 });
 
-test('tooltipCss outranks the theme #Tooltip rule and only clears the background in glass mode', () => {
-    const css = Lib.tooltipCss('vitrin-abc', { glass: true, radius: 12, shadow: 0.2, glyphShadow: 0.4 });
-    for (const selector of css.split('{').slice(0, -1).map(block => block.split('}').pop().trim()))
-        assert.match(selector, /^#Tooltip\.vitrin-tooltip\.vitrin-abc(\.vitrin-tooltip-glass(\.vitrin-light)?)?$/);
-    assert.match(css, /^#Tooltip\.vitrin-tooltip\.vitrin-abc \{\n    border-radius: 12px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
-    assert.match(css, /\.vitrin-tooltip-glass \{\n    background-color: transparent;[^}]*text-shadow: 0 1px 3px rgba\(0, 0, 0, 0\.4\);/);
-    assert.match(css, /\.vitrin-tooltip-glass\.vitrin-light \{\n    color: rgba\(20, 20, 22, 0\.9\);/);
-    const theme = Lib.tooltipCss('vitrin-abc', { glass: false, radius: 12, shadow: 0.2, glyphShadow: 0.4 });
-    assert.match(theme, /border-radius: 12px/);
-    assert.doesNotMatch(theme, /vitrin-tooltip-glass|background-color/);
-});
+const FLOAT_CSS = {
+    tooltip: {
+        selector: /^#Tooltip\.vitrin-tooltip\.vitrin-abc(\.vitrin-tooltip-glass(\.vitrin-light)?)?$/,
+        glass: [/\.vitrin-tooltip-glass \{\n    background-color: transparent;[^}]*text-shadow: 0 1px 3px rgba\(0, 0, 0, 0\.4\);/,
+                /\.vitrin-tooltip-glass\.vitrin-light \{\n    color: rgba\(20, 20, 22, 0\.9\);/],
+    },
+    notification: {
+        selector: /^#notification\.vitrin-notification\.vitrin-abc(\.vitrin-notification-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph)?)?$/,
+        glass: [/\.vitrin-notification-glass \{\n    background-color: transparent;[^}]*border: none;/,
+                /\.vitrin-light StLabel,\n[^{]*\.vitrin-light \.vitrin-glyph \{\n    color: rgba\(20, 20, 22, 0\.9\);/],
+    },
+    osd: {
+        selector: /^\.media-keys-osd\.vitrin-osd\.vitrin-abc(\.vitrin-osd-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph| \.level)?)?$/,
+        glass: [/\.vitrin-osd-glass \{\n    background-color: transparent;[^}]*border: none;/,
+                /\.vitrin-osd-glass \.level \{\n    -barlevel-background-color: rgba\(255, 255, 255, 0\.25\);/,
+                /\.vitrin-light \.level \{\n    -barlevel-background-color: rgba\(0, 0, 0, 0\.15\);/],
+    },
+    alttab: {
+        selector: /^\.switcher-list\.vitrin-alttab\.vitrin-abc(\.vitrin-alttab-glass(\.vitrin-light)?)?( \.item-box(:outlined|:selected)?| StLabel| \.vitrin-glyph)?$/,
+        always: [/\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: [^;]+;\n    padding: 13px;/, /\.vitrin-abc \.item-box \{\n    border-radius: 12px;/],
+        glass: [/\.item-box:selected \{\n    background-color: rgba\(255,255,255,0\.16\);/],
+    },
+};
 
-test('styleFor gives notifications the global style until they are uncoupled', () => {
-    const config = { ...CONFIG, notificationFollow: true, notificationBackground: 'theme', notificationRadius: 9, notificationFrost: -0.3 };
-    assert.deepEqual(Lib.styleFor(config, 'notification'), Lib.styleFor(config, 'panel'));
-    const own = Lib.styleFor({ ...config, notificationFollow: false }, 'notification');
-    assert.equal(own.background, 'theme');
-    assert.equal(own.radius, 9);
-    assert.equal(own.frost, -0.3);
-    assert.equal(own.highlightColor, 'rgba(255,255,255,0.16)');
-});
-
-test('notificationCss outranks the theme #notification rule, drops its border and styles text only in glass mode', () => {
-    const css = Lib.notificationCss('vitrin-abc', { glass: true, radius: 18, shadow: 0.2, glyphShadow: 0.4 });
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
-        assert.match(selector.trim(), /^#notification\.vitrin-notification\.vitrin-abc(\.vitrin-notification-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph)?)?$/);
-    assert.match(css, /^#notification\.vitrin-notification\.vitrin-abc \{\n    border-radius: 18px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
-    assert.match(css, /\.vitrin-notification-glass \{\n    background-color: transparent;[^}]*border: none;/);
-    assert.match(css, /\.vitrin-light StLabel,\n[^{]*\.vitrin-light \.vitrin-glyph \{\n    color: rgba\(20, 20, 22, 0\.9\);/);
-    const theme = Lib.notificationCss('vitrin-abc', { glass: false, radius: 18, shadow: 0.2, glyphShadow: 0.4 });
-    assert.match(theme, /border-radius: 18px/);
-    assert.doesNotMatch(theme, /vitrin-notification-glass|background-color|border: none/);
-});
-
-test('styleFor gives the OSD the global style until it is uncoupled', () => {
-    const config = { ...CONFIG, osdFollow: true, osdBackground: 'theme', osdRadius: 14, osdBlur: 2 };
-    assert.deepEqual(Lib.styleFor(config, 'osd'), Lib.styleFor(config, 'panel'));
-    const own = Lib.styleFor({ ...config, osdFollow: false }, 'osd');
-    assert.equal(own.background, 'theme');
-    assert.equal(own.radius, 14);
-    assert.equal(own.blur, 2);
-});
-
-test('osdCss scopes every rule to the OSD box, drops its border and recolors the level bar in glass mode', () => {
-    const css = Lib.osdCss('vitrin-abc', { glass: true, radius: 22, shadow: 0.2, glyphShadow: 0.4 });
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
-        assert.match(selector.trim(), /^\.media-keys-osd\.vitrin-osd\.vitrin-abc(\.vitrin-osd-glass(\.vitrin-light)?( StLabel| \.vitrin-glyph| \.level)?)?$/);
-    assert.match(css, /^\.media-keys-osd\.vitrin-osd\.vitrin-abc \{\n    border-radius: 22px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
-    assert.match(css, /\.vitrin-osd-glass \{\n    background-color: transparent;[^}]*border: none;/);
-    assert.match(css, /\.vitrin-osd-glass \.level \{\n    -barlevel-background-color: rgba\(255, 255, 255, 0\.25\);/);
-    assert.match(css, /\.vitrin-light \.level \{\n    -barlevel-background-color: rgba\(0, 0, 0, 0\.15\);/);
-    const theme = Lib.osdCss('vitrin-abc', { glass: false, radius: 22, shadow: 0.2, glyphShadow: 0.4 });
-    assert.doesNotMatch(theme, /vitrin-osd-glass|background-color|barlevel/);
-});
-
-test('styleFor gives the Alt-Tab switcher the global style, highlight color included, until it is uncoupled', () => {
-    const config = { ...CONFIG, alttabFollow: true, alttabRadius: 12, alttabHighlightColor: 'red' };
-    assert.deepEqual(Lib.styleFor(config, 'alttab'), Lib.styleFor(config, 'panel'));
-    const own = Lib.styleFor({ ...config, alttabFollow: false }, 'alttab');
-    assert.equal(own.radius, 12);
-    assert.equal(own.highlightColor, 'red');
-});
-
-test('alttabCss nests item corners inside the list and highlights items only in glass mode', () => {
+test('floatCss scopes every rule to its surface and only styles the glass in glass mode', () => {
     const options = { glass: true, radius: 25, shadow: 0.2, highlightColor: 'rgba(255,255,255,0.16)', glyphShadow: 0.4 };
-    const css = Lib.alttabCss('vitrin-abc', options);
-    for (const selector of css.split('{').slice(0, -1).flatMap(block => block.split('}').pop().split(',')))
-        assert.match(selector.trim(), /^\.switcher-list\.vitrin-alttab\.vitrin-abc(\.vitrin-alttab-glass(\.vitrin-light)?)?( \.item-box(:outlined|:selected)?| StLabel| \.vitrin-glyph)?$/);
-    assert.match(css, /^\.switcher-list\.vitrin-alttab\.vitrin-abc \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);\n    padding: 13px;/);
-    assert.match(css, /\.vitrin-abc \.item-box \{\n    border-radius: 12px;/);
-    assert.match(css, /\.item-box:selected \{\n    background-color: rgba\(255,255,255,0\.16\);/);
-    const theme = Lib.alttabCss('vitrin-abc', { ...options, glass: false });
-    assert.match(theme, /padding: 13px/);
-    assert.doesNotMatch(theme, /vitrin-alttab-glass|background-color/);
+    assert.deepEqual(Object.keys(FLOAT_CSS), Lib.FLOATS);
+    for (const [kind, { selector, always = [], glass }] of Object.entries(FLOAT_CSS)) {
+        const css = Lib.floatCss(kind, 'vitrin-abc', options), theme = Lib.floatCss(kind, 'vitrin-abc', { ...options, glass: false });
+        selectors(css).forEach(found => assert.match(found, selector));
+        glass.forEach(pattern => assert.match(css, pattern));
+        for (const text of [css, theme]) {
+            assert.match(text, /^[^{]+ \{\n    border-radius: 25px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/, kind);
+            always.forEach(pattern => assert.match(text, pattern));
+            assert.equal(text.split('{').length, text.split('}').length, kind);
+        }
+        assert.doesNotMatch(theme, /-glass|background-color|border: none|barlevel/, kind);
+    }
+});
+
+test('each surface setting matches its global setting in everything but its texts', () => {
+    const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/6.6/settings-schema.json'), 'utf8'));
+    const shape = ({ description, tooltip, dependency, ...rest }) => rest;
+    for (const [target, keys] of Object.entries(Lib.TARGETS))
+        for (const key of keys)
+            assert.deepEqual(shape(schema[`${target}-${key}`]), shape(schema[key]), `${target}-${key}`);
 });
 
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {

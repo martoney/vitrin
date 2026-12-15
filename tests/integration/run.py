@@ -10,6 +10,7 @@ python3-pil.
     tests/integration/run.py --list       list scenarios
 """
 import argparse
+import functools
 import json
 import math
 import os
@@ -21,6 +22,9 @@ import tempfile
 import time
 import traceback
 from pathlib import Path
+
+from gi.repository import Gio, GLib
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -476,19 +480,19 @@ global.__vt = {
     },
     wrappedPanelAfterDisable() {
         const panel = this.list()[0], foreign = global.__foreignPanel;
-        const out = { kept: panel._showPanel === foreign.show, error: null, again: null };
+        const out = { kept: panel._showPanel === foreign.show, error: null, again: null, calls: -foreign.calls };
         try {
             panel._showPanel();
         } catch (e) {
             out.error = e.message;
         }
+        out.calls += foreign.calls;
         delete panel._showPanel;
         try {
             foreign.mod.disable();
         } catch (e) {
             out.again = e.message;
         }
-        out.calls = foreign.calls;
         return out;
     },
     wrappedOpenAfterDisable() {
@@ -600,31 +604,35 @@ global.__vt = {
                         delete c._applet.on_applet_clicked;
         return global.__hits;
     },
-    tooltips() {
+    rect(actor) {
+        actor.get_allocation_box();
+        return [...actor.get_transformed_position(), ...actor.get_transformed_size()].map(Math.round);
+    },
+    rgba(color) {
+        return [color.red, color.green, color.blue, color.alpha];
+    },
+    floatState(actor, holder = actor) {
         const St = imports.gi.St;
-        const m = this.mod();
-        const children = Main.uiGroup.get_children();
-        return children.filter(a => a instanceof St.Label && a.get_name() === 'Tooltip' && a.visible).map(a => {
-            const ts = m && m.tooltips.get(a);
-            const box = a.get_allocation_box(), node = a.get_theme_node(), c = node.get_background_color();
-            const bg = ts && ts.bg;
-            const g = bg ? bg.get_allocation_box() : null;
-            return {
-                text: a.text, classes: a.get_style_class_name() || '',
-                box: [box.x1, box.y1, box.get_width(), box.get_height()], opacity: a.opacity,
-                radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
-                padding: node.get_padding(St.Side.TOP),
-                glass: bg ? { below: children.indexOf(bg) === children.indexOf(a) - 1, box: [g.x1, g.y1, g.get_width(), g.get_height()],
-                              effects: bg.get_effects().filter(e => e.enabled).length, clones: ts.scene.get_n_children(),
-                              lens: ts.effects[0].uniforms.bezel, radius: ts.effects[0].uniforms.radius, opacity: bg.opacity } : null,
-            };
-        });
+        const m = this.mod(), f = m && m.floats.get(actor), bg = f && f.bg;
+        const node = actor.get_theme_node(), siblings = holder.get_parent().get_children();
+        return {
+            classes: actor.get_style_class_name() || '', box: this.rect(actor), opacity: holder.opacity,
+            radius: node.get_border_radius(St.Corner.TOPLEFT), background: this.rgba(node.get_background_color()),
+            border: node.get_border_width(St.Side.TOP), padding: node.get_padding(St.Side.TOP),
+            glass: bg ? { below: siblings.indexOf(bg) === siblings.indexOf(holder) - 1, box: this.rect(bg), opacity: bg.opacity,
+                          effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
+                          lens: f.effects[0].uniforms.bezel, radius: f.effects[0].uniforms.radius } : null,
+        };
+    },
+    tooltips() {
+        return Main.uiGroup.get_children().filter(a => a instanceof imports.gi.St.Label && a.get_name() === 'Tooltip' && a.visible)
+            .map(a => ({ text: a.text, ...this.floatState(a) }));
     },
     uiChildren() {
         return Main.uiGroup.get_n_children();
     },
     floatCount() {
-        return this.mod().floats().length;
+        return this.mod().floats.size;
     },
     vitrinSettings() {
         return imports.ui.main.settingsManager.uuids['%(uuid)s']['%(uuid)s'];
@@ -723,25 +731,11 @@ global.__vt = {
         return true;
     },
     osd() {
-        const St = imports.gi.St;
-        const m = this.mod();
         const win = Main.uiGroup.get_children().find(a => a instanceof imports.ui.osdWindow.OsdWindow && a.visible);
         if (!win)
             return null;
-        const box = win._hbox, f = m && m.floats ? m.floats().find(f => f.kind === 'osd' && f.holder === win) : null;
-        const children = Main.uiGroup.get_children();
-        const node = box.get_theme_node(), c = node.get_background_color();
-        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
         const level = win._level.get_theme_node().get_color('-barlevel-active-background-color');
-        const bg = f && f.bg;
-        return {
-            classes: box.get_style_class_name() || '', box: rect(box), opacity: win.opacity, padding: node.get_padding(St.Side.TOP),
-            radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
-            border: node.get_border_width(St.Side.TOP), level: [level.red, level.green, level.blue, level.alpha],
-            glass: bg ? { below: children.indexOf(bg) === children.indexOf(win) - 1, box: rect(bg), opacity: bg.opacity,
-                          effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
-                          radius: f.effects[0].uniforms.radius } : null,
-        };
+        return { ...this.floatState(win._hbox, win), level: this.rgba(level) };
     },
     key(name, down) {
         const C = imports.gi.Clutter;
@@ -755,22 +749,13 @@ global.__vt = {
         const popup = Main.uiGroup.get_children().find(a => a.get_name() === 'altTabPopup');
         if (!popup)
             return null;
-        const m = this.mod(), floats = m && m.floats ? m.floats() : [];
         const children = popup.get_children();
-        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
         const find = (actor, test) => test(actor) ? actor : actor.get_children().map(c => find(c, test)).find(Boolean);
-        const rgba = c => [c.red, c.green, c.blue, c.alpha];
         const lists = children.filter(a => a.has_style_class_name && a.has_style_class_name('switcher-list') && a.visible).map(list => {
-            const f = floats.find(f => f.kind === 'alttab' && f.actor === list), bg = f && f.bg, node = list.get_theme_node();
             const item = find(list, a => a.has_style_class_name && a.has_style_class_name('item-box') && a.has_style_pseudo_class('selected') && a.visible);
-            return {
-                classes: list.get_style_class_name() || '', box: rect(list), padding: node.get_padding(St.Side.TOP),
-                radius: node.get_border_radius(St.Corner.TOPLEFT), background: rgba(node.get_background_color()),
-                border: node.get_border_width(St.Side.TOP),
-                item: item ? { background: rgba(item.get_theme_node().get_background_color()), radius: item.get_theme_node().get_border_radius(St.Corner.TOPLEFT) } : null,
-                glass: bg ? { below: children.indexOf(bg) === children.indexOf(list) - 1, box: rect(bg), effects: bg.get_effects().filter(e => e.enabled).length,
-                              clones: f.scene.get_n_children(), radius: f.effects[0].uniforms.radius } : null,
-            };
+            const node = item && item.get_theme_node();
+            return { ...this.floatState(list),
+                     item: item ? { background: this.rgba(node.get_background_color()), radius: node.get_border_radius(St.Corner.TOPLEFT) } : null };
         });
         return { lists, opacity: popup.opacity, children: children.length,
                  backdrop: children.some(a => a.has_style_class_name && a.has_style_class_name('switcher-preview-backdrop')) };
@@ -779,26 +764,12 @@ global.__vt = {
         return global.__vtNote._table.get_style_class_name() || '';
     },
     banner() {
-        const St = imports.gi.St;
-        const bin = Main.messageTray._notificationBin, m = this.mod();
+        const bin = Main.messageTray._notificationBin;
         const table = bin.child && bin.child.get_child ? bin.child.get_child() : null;
         if (!bin.visible || !table)
             return null;
-        const f = m && m.floats ? m.floats().find(f => f.kind === 'notification') : null;
-        const children = Main.uiGroup.get_children();
-        const node = table.get_theme_node(), c = node.get_background_color();
-        const rect = a => [...a.get_transformed_position(), ...a.get_transformed_size()].map(Math.round);
-        const bg = f && f.bg;
-        const title = table.get_children().map(a => a.get_children ? a.get_children() : []).flat().find(a => a instanceof St.Label && a.visible);
-        return {
-            title: title ? title.text : null, classes: table.get_style_class_name() || '', box: rect(table), opacity: bin.opacity,
-            skipped: Main.uiGroup.get_skip_paint(bin),
-            radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
-            border: node.get_border_width(St.Side.TOP), padding: node.get_padding(St.Side.TOP),
-            glass: bg ? { below: children.indexOf(bg) === children.indexOf(bin) - 1, box: rect(bg), opacity: bg.opacity,
-                          effects: bg.get_effects().filter(e => e.enabled).length, clones: f.scene.get_n_children(),
-                          radius: f.effects[0].uniforms.radius } : null,
-        };
+        const title = table.get_children().flatMap(a => a.get_children()).find(a => a instanceof imports.gi.St.Label && a.visible);
+        return { title: title ? title.text : null, skipped: Main.uiGroup.get_skip_paint(bin), ...this.floatState(table, bin) };
     },
     armDodge() {
         const p = this.list().find(x => x._autohideSettings === 'intel');
@@ -899,7 +870,7 @@ def free_display():
 
 
 def make_wallpaper(path, w, h, kind):
-    from PIL import Image, ImageDraw, ImageFilter
+    from PIL import ImageDraw, ImageFilter
     import showcase
     if kind in showcase.WALLPAPERS:
         showcase.WALLPAPERS[kind](path, w, h)
@@ -969,31 +940,26 @@ EndSection
 
 class Cinnamon:
     def __init__(self):
-        from gi.repository import Gio
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 
+    def call(self, method, signature, args, reply=None):
+        return self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', method, GLib.Variant(signature, args),
+                                  reply and GLib.VariantType(reply), 0, 10000, None)
+
     def eval(self, code):
-        from gi.repository import GLib
-        ok, out = self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'Eval',
-                                     GLib.Variant('(s)', (code,)), GLib.VariantType('(bs)'), 0, 10000, None).unpack()
+        ok, out = self.call('Eval', '(s)', (code,), '(bs)').unpack()
         if not ok:
             raise RuntimeError(f'Eval failed: {out}\n{code}')
         return json.loads(out) if out else None
 
     def update_setting(self, key, value, uuid=UUID):
-        from gi.repository import GLib
-        self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
-                           GLib.Variant('(ssss)', (uuid, uuid, key, json.dumps(value))), None, 0, 10000, None)
+        self.call('updateSetting', '(ssss)', (uuid, uuid, key, json.dumps(value)))
 
     def restart(self):
-        from gi.repository import GLib
-        self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'RestartCinnamon',
-                           GLib.Variant('(b)', (False,)), None, 0, 10000, None)
+        self.call('RestartCinnamon', '(b)', (False,))
 
     def activate_callback(self, name):
-        from gi.repository import GLib
-        self.bus.call_sync('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'activateCallback',
-                           GLib.Variant('(sss)', (name, UUID, UUID)), None, 0, 10000, None)
+        self.call('activateCallback', '(sss)', (name, UUID, UUID))
 
     def wait(self, code, timeout=20.0):
         end = time.time() + timeout
@@ -1007,6 +973,12 @@ class Cinnamon:
             time.sleep(0.2)
         raise TimeoutError(code)
 
+    def try_wait(self, code, timeout=20.0):
+        try:
+            return self.wait(code, timeout)
+        except TimeoutError:
+            return None
+
 
 class Checks:
     def __init__(self):
@@ -1019,6 +991,57 @@ class Checks:
 
 def dist(a, b):
     return max(abs(int(x) - int(y)) for x, y in zip(a[:3], b[:3]))
+
+
+def screenshot(display, path):
+    subprocess.run(['import', '-display', display, '-window', 'root', str(path)], check=True)
+    return Image.open(path).convert('RGB')
+
+
+def open_window(cin, env, procs, log, title, color, kind='ssd'):
+    procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color, kind], env=env, stdout=log, stderr=log))
+    cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+    return procs[-1]
+
+
+def click_at(cin, point, settle=0.4):
+    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % point)
+    time.sleep(0.4)
+    cin.eval('global.__vt.click()')
+    time.sleep(settle)
+    return cin.eval('global.__vt.disarm()')
+
+
+def setting(cin, home, key, value):
+    write_settings(cin, home, {key: value})
+    prop = key.split('-')[0] + ''.join(part.title() for part in key.split('-')[1:])
+    cin.wait(f'JSON.stringify(global.__vt.mod().config["{prop}"]) === {json.dumps(json.dumps(value))}', 10)
+
+
+def capture_float(display, tmp, wall, name, state, margin, bottom=None):
+    image = screenshot(display, tmp / 'float.png')
+    x, y, w, h = state['box']
+    point = (x + w // 2, y + state['padding'] // 2 + state['border'])
+    OUT.mkdir(exist_ok=True)
+    image.crop((max(x - margin, 0), max(y - margin, 0), min(x + w + margin, image.width),
+                bottom or min(y + h + margin, image.height))).save(OUT / f'{name}.png')
+    return state, image.getpixel(point), wall.getpixel(point)
+
+
+def check_float(checks, kind, glass, theme, children, left, extra=True, hidden=True, note=''):
+    state, px, wall_px = glass
+    plain, plain_px, _ = theme
+    color, radius = plain['background'][:3], settings_value('radius', {})
+    g, classes = state['glass'] or {}, state['classes'].split()
+    checks.check(f'{kind}-glass', f'vitrin-{kind}' in classes and f'vitrin-{kind}-glass' in classes and g.get('below')
+                 and g.get('box') == state['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0 and g.get('opacity') == 255
+                 and g.get('radius') == radius and g.get('lens', 99) <= math.ceil(state['box'][3] * 0.75) and state['radius'] == radius
+                 and state['background'][3] == 0 and state['border'] == 0 and dist(px, wall_px) < dist(px, color) and extra,
+                 f'{json.dumps(state)}; pixel {px}, wallpaper {wall_px}, theme {color}')
+    checks.check(f'{kind}-hide-drops-glass', left == children and hidden,
+                 f'{children} actors in the UI group before, {left} after it hid{note}')
+    checks.check(f'{kind}-disable-restores-theme', not plain['glass'] and 'vitrin' not in plain['classes'] and plain['radius'] != state['radius']
+                 and plain['background'][3] > 0 and dist(plain_px, color) < dist(plain_px, wall_px), f'{json.dumps(plain)}; pixel {plain_px}')
 
 
 def write_settings(cin, home, values, uuid=UUID):
@@ -1040,7 +1063,6 @@ def write_settings(cin, home, values, uuid=UUID):
 
 
 def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
-    from PIL import Image
     scale = sc['scale']
     gap = settings_value('gap', sc['settings']) * scale
     side = settings_value('side-margin', sc['settings']) * scale
@@ -1063,26 +1085,19 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
     checks.check('menu-floats', inside and (abs(edge) <= 1 if fits else edge >= -1),
                  f'menu {x},{y} {w}x{h}, panel {p["x"]},{p["y"]} {p["width"]}x{p["height"]}, distance to panel actor {edge}')
     shot = tmp / 'menu.png'
-    subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+    image = screenshot(display, shot)
     shutil.copy(shot, OUT / f'{shot_name}.png')
-    image = Image.open(shot).convert('RGB')
     wall = Image.open(tmp / 'wall.png').convert('RGB')
     corner = (x + 1, y + 1)
     inner = (x + w // 2, y + max(2, round(radius * scale * 0.3)))
     checks.check('menu-rounded-corner', dist(image.getpixel(corner), wall.getpixel(corner)) <= 60,
                  f'corner {image.getpixel(corner)} vs wallpaper {wall.getpixel(corner)}')
-    if not glass:
-        tagged = [i['name'] for i in st['icons'] if i['tagged']]
-        checks.check('theme-menu-icons-untouched', st['icons'] and not tagged, f'{len(st["icons"])} symbolic icons, tagged: {tagged[:6]}')
     if glass and sc['wallpaper'] != 'white':
         tone, alpha = ([0, 0, 0], (55, 75)) if st['light'] else ([255, 255, 255], (80, 100))
         checks.check('menu-scrollbar-glass', st['handle'] and st['handle'][:3] == tone and alpha[0] <= st['handle'][3] <= alpha[1],
                      f'handle {st["handle"]}, menu light {st["light"]}')
     if glass and sc['wallpaper'] == 'white':
-        try:
-            cin.wait('global.__vt.menuState().light', 5)
-        except TimeoutError:
-            pass
+        cin.try_wait('global.__vt.menuState().light', 5)
         st = cin.eval('global.__vt.menuState()')
         checks.check('menu-adapts-to-light', st['light'] and st['labelFg'] and max(st['labelFg']) < 60, json.dumps(st))
         wrong = [i for i in st['icons'] if not i['tagged'] or (max(i['fg']) >= 60) != i['power']]
@@ -1143,10 +1158,8 @@ def check_menu(cin, checks, sc, display, tmp, p, glass, shot_name):
 def check_fullscreen(cin, checks, home, env, procs, log):
     title = 'vitrin-full'
     covered = 'Main.uiGroup.get_skip_paint(global.__vt.list()[0].actor)'
-    procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, '#103050', 'ssd'], env=env, stdout=log, stderr=log))
-    cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
-    write_settings(cin, home, {'notification-enabled': True})
-    cin.wait('global.__vt.mod().config.notificationEnabled === true', 10)
+    open_window(cin, env, procs, log, title, '#103050', 'ssd')
+    setting(cin, home, 'notification-enabled', True)
     p = cin.eval('global.__vt.panels()')[0]
     on_panel = lambda rects: [r for r in rects or [] if r[0] < p['x'] + p['width'] and p['x'] < r[0] + r[2]
                               and r[1] < p['y'] + p['height'] and p['y'] < r[1] + r[3]]
@@ -1158,10 +1171,7 @@ def check_fullscreen(cin, checks, home, env, procs, log):
     checks.check('fullscreen-window-gets-the-panel-area', state['rects'] is not None and not on_panel(state['rects']),
                  f'input rectangles over the panel {p["x"], p["y"], p["width"], p["height"]} under a fullscreen window: {on_panel(state["rects"])}')
     cin.eval('global.__vt.notify("vitrin-quiet", false)')
-    try:
-        note = cin.wait('(b => b && b.opacity === 255 ? b : null)(global.__vt.banner())', 5)
-    except TimeoutError:
-        note = cin.eval('global.__vt.banner()')
+    note = cin.try_wait('(b => b && b.opacity === 255 ? b : null)(global.__vt.banner())', 5) or cin.eval('global.__vt.banner()')
     checks.check('fullscreen-hides-notification-glass', note and note['skipped'] and not note['glass'], json.dumps(note))
     cin.eval('global.__vt.inputState(true)')
     time.sleep(2.5)
@@ -1175,28 +1185,24 @@ def check_fullscreen(cin, checks, home, env, procs, log):
                  f'input rectangles over the panel {on_panel(back["rects"])}, {back["picks"]} backdrop samples in 2.5 s')
     cin.eval('global.__vt.unwatchInput()')
     cin.wait('!global.__vt.banner()', 10)
-    write_settings(cin, home, {'notification-enabled': False})
-    cin.wait('global.__vt.mod().config.notificationEnabled === false', 10)
+    cin.eval('global.__vtNote.destroy()')
+    setting(cin, home, 'notification-enabled', False)
     cin.eval(f'global.__vt.colorWindow({json.dumps(title)}).delete(global.get_current_time())')
     cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) === null', 10)
 
 
 def check_stacking(cin, checks, display, tmp, p, env, procs, log):
-    from PIL import Image
     point = bar_samples(p)[1]
     shot = tmp / 'stacking.png'
 
     def sample():
         time.sleep(0.8)
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        return Image.open(shot).convert('RGB').getpixel(point)
+        return screenshot(display, shot).getpixel(point)
 
     before = sample()
     windows = []
     for title, color in (('vitrin-red', '#d02020'), ('vitrin-blue', '#2020d0')):
-        windows.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color], env=env, stdout=log, stderr=log))
-        procs.append(windows[-1])
-        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+        windows.append(open_window(cin, env, procs, log, title, color))
     time.sleep(1)
     under = (point[0] - 200, point[1] - 250, 400, 270)
     rects = [cin.eval('global.__vt.placeWindow(%s, %d, %d, %d, %d)' % (json.dumps(t), *under)) for t in ('vitrin-red', 'vitrin-blue')]
@@ -1221,15 +1227,13 @@ def check_stacking(cin, checks, display, tmp, p, env, procs, log):
 
 
 def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
-    from PIL import Image
     shot = tmp / 'titlebars.png'
     lum = lambda px: 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]
     green = lambda px: px[1] - max(px[0], px[2])
 
     def capture(name=None):
         time.sleep(0.8)
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        image = Image.open(shot).convert('RGB')
+        image = screenshot(display, shot)
         if name:
             OUT.mkdir(exist_ok=True)
             image.save(OUT / f'{name}.png')
@@ -1254,8 +1258,7 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
         time.sleep(1)
 
     def glass(enabled):
-        write_settings(cin, home, {'titlebar-enabled': enabled})
-        cin.wait(f'global.__vt.mod().config.titlebarEnabled === {json.dumps(enabled)}', 10)
+        setting(cin, home, 'titlebar-enabled', enabled)
         time.sleep(0.5)
 
     def corners(f):
@@ -1274,8 +1277,7 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
     write_settings(cin, home, {'auto-include': True}, ROUNDED_CORNERS)
     glass(True)
     for title, color, kind in (('vitrin-lower', '#00c000', 'ssd'), ('vitrin-upper', '#c000c0', 'ssd'), ('vitrin-csd', '#4060ff', 'csd')):
-        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color, kind], env=env, stdout=log, stderr=log))
-        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+        open_window(cin, env, procs, log, title, color, kind)
     time.sleep(1)
     place('vitrin-lower', 300, 200)
     place('vitrin-upper', 600, 350)
@@ -1296,8 +1298,7 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
     mirrored = cin.eval("(() => { const s = imports.ui.main.settingsManager.uuids['vitrin']['vitrin']; "
                         "return [s.getValue('titlebar-blur'), s.getValue('menu-blur'), s.getValue('titlebar-lens-width')]; })()")
     checks.check('followed-values-are-mirrored', mirrored == [3, 3, limit], f'title bar blur, menu blur, title bar lens: {mirrored}')
-    write_settings(cin, home, {'titlebar-follow': False})
-    cin.wait('global.__vt.mod().config.titlebarFollow === false', 10)
+    setting(cin, home, 'titlebar-follow', False)
     time.sleep(0.5)
     own = cin.eval("(() => { const d = imports.ui.main.settingsManager.uuids['vitrin']['vitrin'].settingsData['titlebar-lens-width']; "
                    "return { max: d.max, value: d.value }; })()")
@@ -1445,8 +1446,8 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
     checks.check('title-bars-follow-replaced-wallpaper-actors', 'background' not in without and 'background' in again,
                  f'backdrop with the wallpaper actors gone {without}, and back {again}')
     watched = cin.eval('global.__vt.mod().watched.size')
-    procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, 'vitrin-brief', '#808000', 'ssd'], env=env, stdout=log, stderr=log))
-    cin.wait(f'global.__vt.colorWindow("vitrin-brief") !== null && global.__vt.mod().watched.size === {watched + 1}', 10)
+    open_window(cin, env, procs, log, 'vitrin-brief', '#808000')
+    cin.wait(f'global.__vt.mod().watched.size === {watched + 1}', 10)
     cin.eval('global.__vt.closeAnimated("vitrin-brief")')
     cin.wait('global.__vt.colorWindow("vitrin-brief") === null', 10)
     time.sleep(1.5)
@@ -1455,78 +1456,43 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
 
 
 def check_tooltips(cin, checks, display, tmp, home, p):
-    from PIL import Image
-    shot = tmp / 'tooltips.png'
     wall = Image.open(tmp / 'wall.png').convert('RGB')
     calendar = next(a for a in p['applets'] if a['uuid'] == 'calendar@cinnamon.org')
     spot = (calendar['x'] + calendar['width'] // 2, calendar['y'] + calendar['height'] // 2)
     away = (p['monitor']['width'] // 2, p['monitor']['height'] // 2)
     shown = '(() => { const t = global.__vt.tooltips(); return t.length ? t : null; })()'
 
-    def enable(on):
-        write_settings(cin, home, {'tooltip-enabled': on})
-        cin.wait(f'global.__vt.mod().config.tooltipEnabled === {json.dumps(on)}', 10)
-
-    def hover(name):
+    def leave():
         cin.eval('global.__vt.move(%d, %d)' % away)
         cin.wait(f'!{shown}', 5)
+
+    def hover(name):
+        leave()
         cin.eval('global.__vt.move(%d, %d)' % spot)
-        tip = cin.wait(shown, 5)[0]
+        cin.wait(shown, 5)
         time.sleep(0.6)
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        x, y, w, h = tip['box']
-        pt = (int(x + w / 2), int(y + tip['padding'] / 2))
-        image = Image.open(shot).convert('RGB')
-        OUT.mkdir(exist_ok=True)
-        image.crop((int(x) - 40, int(y) - 40, int(x + w) + 40, p['monitor']['height'])).save(OUT / f'{name}.png')
-        return tip, image.getpixel(pt), wall.getpixel(pt)
+        return capture_float(display, tmp, wall, name, cin.eval(shown)[0], 40, p['monitor']['height'])
 
     children = cin.eval('global.__vt.uiChildren()')
-    enable(True)
-    glass_tip, glass_px, wall_px = hover('1080p-tooltips-glass')
-    cin.eval('global.__vt.move(%d, %d)' % away)
-    cin.wait(f'!{shown}', 5)
+    setting(cin, home, 'tooltip-enabled', True)
+    glass = hover('1080p-tooltips-glass')
+    leave()
     left = cin.eval('global.__vt.uiChildren()')
-    enable(False)
-    theme_tip, theme_px, _ = hover('1080p-tooltips-theme')
-    theme_color = theme_tip['background'][:3]
-    g = glass_tip['glass'] or {}
-    classes = glass_tip['classes'].split()
-    checks.check('tooltip-glass', 'vitrin-tooltip' in classes and 'vitrin-tooltip-glass' in classes and g.get('below')
-                 and g.get('box') == glass_tip['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0
-                 and glass_tip['radius'] == settings_value('radius', {}) and glass_tip['background'][3] == 0
-                 and g.get('lens', 99) <= math.ceil(glass_tip['box'][3] * 0.75)
-                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
-                 f'{json.dumps(glass_tip)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
-    checks.check('tooltip-hide-drops-glass', left == children, f'{children} actors in the UI group before, {left} after the tooltip hid')
-    checks.check('tooltip-disable-restores-theme', not theme_tip['glass'] and 'vitrin' not in theme_tip['classes']
-                 and theme_tip['radius'] != glass_tip['radius'] and dist(theme_px, theme_color) < dist(theme_px, wall_px),
-                 f'{json.dumps(theme_tip)}; pixel {theme_px}')
+    setting(cin, home, 'tooltip-enabled', False)
+    check_float(checks, 'tooltip', glass, hover('1080p-tooltips-theme'), children, left)
     cin.eval('global.__vt.move(%d, %d)' % away)
 
 
-def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
-    from PIL import Image
-    shot = tmp / 'notifications.png'
+def check_notifications(cin, checks, display, tmp, home, env, procs, log):
     wall = Image.open(tmp / 'wall.png').convert('RGB')
     shown = 'global.__vt.banner()'
-
-    def enable(on):
-        write_settings(cin, home, {'notification-enabled': on})
-        cin.wait(f'global.__vt.mod().config.notificationEnabled === {json.dumps(on)}', 10)
+    enable = lambda on: setting(cin, home, 'notification-enabled', on)
 
     def show(name):
         cin.eval('global.__vt.notify("vitrin-note")')
-        note = cin.wait(f'(b => b && b.opacity === 255 ? b : null)({shown})', 5)
+        cin.wait(f'(b => b && b.opacity === 255 ? b : null)({shown})', 5)
         time.sleep(0.6)
-        note = cin.eval(shown)
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        x, y, w, h = note['box']
-        pt = (x + w // 2, y + note['padding'] // 2 + note['border'])
-        image = Image.open(shot).convert('RGB')
-        OUT.mkdir(exist_ok=True)
-        image.crop((max(x - 60, 0), max(y - 60, 0), min(x + w + 60, image.width), min(y + h + 60, image.height))).save(OUT / f'{name}.png')
-        return note, image.getpixel(pt), wall.getpixel(pt)
+        return capture_float(display, tmp, wall, name, cin.eval(shown), 60)
 
     def hide():
         cin.eval('global.__vt.dismiss()')
@@ -1539,45 +1505,25 @@ def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
         return procs[-1]
 
     def demo(timeout=10):
-        try:
-            return cin.wait(f'(b => b && b.title === "Vitrin" ? b : null)({shown})', timeout)
-        except TimeoutError:
-            return None
+        return cin.try_wait(f'(b => b && b.title === "Vitrin" ? b : null)({shown})', timeout)
 
     children = cin.eval('global.__vt.uiChildren()')
     enable(True)
-    glass_note, glass_px, wall_px = show('1080p-notifications-glass')
+    glass = show('1080p-notifications-glass')
     hide()
     left = cin.eval('global.__vt.uiChildren()')
     kept = cin.eval('global.__vt.noteClasses()')
     enable(False)
-    theme_note, theme_px, _ = show('1080p-notifications-theme')
+    theme = show('1080p-notifications-theme')
     hide()
-    theme_color = theme_note['background'][:3]
-    g = glass_note['glass'] or {}
-    classes = glass_note['classes'].split()
-    checks.check('notification-glass', 'vitrin-notification' in classes and 'vitrin-notification-glass' in classes and g.get('below')
-                 and g.get('box') == glass_note['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0 and g.get('opacity') == 255
-                 and glass_note['radius'] == settings_value('radius', {}) and g.get('radius') == settings_value('radius', {})
-                 and glass_note['background'][3] == 0 and glass_note['border'] == 0
-                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
-                 f'{json.dumps(glass_note)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
-    checks.check('notification-hide-drops-glass-and-classes', left == children and 'vitrin' not in kept,
-                 f'{children} actors in the UI group before, {left} after the banner hid; the hidden notification keeps classes "{kept}"')
-    checks.check('notification-disable-restores-theme', not theme_note['glass'] and 'vitrin' not in theme_note['classes']
-                 and theme_note['radius'] != glass_note['radius'] and theme_note['background'][3] > 0
-                 and dist(theme_px, theme_color) < dist(theme_px, wall_px),
-                 f'{json.dumps(theme_note)}; pixel {theme_px}')
+    check_float(checks, 'notification', glass, theme, children, left, hidden='vitrin' not in kept,
+                note=f'; the hidden notification keeps classes "{kept}"')
 
     enable(True)
     window = settings_window(5)
     note = demo()
     write_settings(cin, home, {'radius': 6})
-    try:
-        cin.wait(f'(b => b && b.title === "Vitrin" && b.radius === 6 && b.glass && b.glass.radius === 6)({shown})', 10)
-        live = True
-    except TimeoutError:
-        live = False
+    live = bool(cin.try_wait(f'(b => b && b.title === "Vitrin" && b.radius === 6 && b.glass && b.glass.radius === 6)({shown})', 10))
     write_settings(cin, home, {'radius': settings_value('radius', {})})
     time.sleep(2.5)
     cin.eval('global.__vt.colorWindow("Vitrin").delete(global.get_current_time())')
@@ -1605,18 +1551,11 @@ def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
     flag = "global.__vt.settingsData()['notification-preview'].value"
     window = settings_window(5)
     first = demo() is not None
-    procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, 'vitrin-away', '#206020', 'ssd'], env=env, stdout=log, stderr=log))
-    cin.wait('global.__vt.colorWindow("vitrin-away") !== null', 10)
+    open_window(cin, env, procs, log, 'vitrin-away', '#206020')
     cin.eval('global.__vt.raiseWindow("vitrin-away")')
-    try:
-        away = bool(cin.wait(f'(b => !b || b.title !== "Vitrin")({shown})', 5))
-    except TimeoutError:
-        away = False
+    away = bool(cin.try_wait(f'(b => !b || b.title !== "Vitrin")({shown})', 5))
     cin.eval('global.__vt.notify("vitrin-real")')
-    try:
-        real = bool(cin.wait(f'(b => b && b.title === "vitrin-real")({shown})', 5))
-    except TimeoutError:
-        real = False
+    real = bool(cin.try_wait(f'(b => b && b.title === "vitrin-real")({shown})', 5))
     cin.eval('global.__vt.dismiss()')
     cin.eval('global.__vt.raiseWindow("Vitrin")')
     returned = demo() is not None
@@ -1637,10 +1576,7 @@ def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
     window.kill()
     window.wait(10)
     gone = demo(3) is None
-    try:
-        cleared = bool(cin.wait(f'{flag} === 0', 5))
-    except TimeoutError:
-        cleared = False
+    cleared = bool(cin.try_wait(f'{flag} === 0', 5))
     write_settings(cin, home, {'notification-preview': window.pid})
     leftover = demo(2)
     gset('org.cinnamon', 'enabled-extensions', '[]')
@@ -1655,66 +1591,36 @@ def check_notifications(cin, checks, display, tmp, home, env, procs, log, p):
 
 
 def check_osd(cin, checks, display, tmp, home):
-    from PIL import Image
-    shot = tmp / 'osd.png'
     wall = Image.open(tmp / 'wall.png').convert('RGB')
-
-    def enable(on):
-        write_settings(cin, home, {'osd-enabled': on})
-        cin.wait(f'global.__vt.mod().config.osdEnabled === {json.dumps(on)}', 10)
 
     def show(name):
         cin.wait('!global.__vt.osd()', 5)
         cin.eval('global.__vt.showOsd()')
         cin.wait('(o => o && o.opacity === 255)(global.__vt.osd())', 2)
         cin.eval('global.__vt.showOsd()')
-        osd = cin.eval('global.__vt.osd()')
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        x, y, w, h = osd['box']
-        pt = (x + w // 2, y + osd['padding'] // 2 + osd['border'])
-        image = Image.open(shot).convert('RGB')
-        OUT.mkdir(exist_ok=True)
-        image.crop((max(x - 60, 0), max(y - 60, 0), min(x + w + 60, image.width), min(y + h + 60, image.height))).save(OUT / f'{name}.png')
-        return osd, image.getpixel(pt), wall.getpixel(pt)
+        return capture_float(display, tmp, wall, name, cin.eval('global.__vt.osd()'), 60)
 
     children = cin.eval('global.__vt.uiChildren()')
-    enable(True)
-    glass_osd, glass_px, wall_px = show('1080p-osd-glass')
+    setting(cin, home, 'osd-enabled', True)
+    glass = show('1080p-osd-glass')
     cin.wait('!global.__vt.osd()', 5)
     left = cin.eval('global.__vt.uiChildren()')
-    enable(False)
-    theme_osd, theme_px, _ = show('1080p-osd-theme')
+    setting(cin, home, 'osd-enabled', False)
+    theme = show('1080p-osd-theme')
     cin.wait('!global.__vt.osd()', 5)
-    theme_color = theme_osd['background'][:3]
-    g = glass_osd['glass'] or {}
-    classes = glass_osd['classes'].split()
-    checks.check('osd-glass', 'vitrin-osd' in classes and 'vitrin-osd-glass' in classes and g.get('below')
-                 and g.get('box') == glass_osd['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0 and g.get('opacity') == 255
-                 and glass_osd['radius'] == settings_value('radius', {}) and g.get('radius') == settings_value('radius', {})
-                 and glass_osd['background'][3] == 0 and glass_osd['border'] == 0
-                 and glass_osd['level'] == ([20, 20, 22, 192] if 'vitrin-light' in classes else [255, 255, 255, 229])
-                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
-                 f'{json.dumps(glass_osd)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
-    checks.check('osd-hide-drops-glass', left == children, f'{children} actors in the UI group before, {left} after the OSD hid')
-    checks.check('osd-disable-restores-theme', not theme_osd['glass'] and 'vitrin' not in theme_osd['classes']
-                 and theme_osd['radius'] != glass_osd['radius'] and theme_osd['background'][3] > 0 and theme_osd['level'] != glass_osd['level']
-                 and dist(theme_px, theme_color) < dist(theme_px, wall_px),
-                 f'{json.dumps(theme_osd)}; pixel {theme_px}')
+    level = [20, 20, 22, 192] if 'vitrin-light' in glass[0]['classes'].split() else [255, 255, 255, 229]
+    check_float(checks, 'osd', glass, theme, children, left, extra=glass[0]['level'] == level and theme[0]['level'] != level)
 
 
 def check_alttab(cin, checks, display, tmp, home, env, procs, log):
-    from PIL import Image
     shot = tmp / 'alttab.png'
     wall = Image.open(tmp / 'wall.png').convert('RGB')
     for title, color in (('vitrin-one', '#c03030'), ('vitrin-two', '#3030c0')):
-        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color, 'ssd'], env=env, stdout=log, stderr=log))
-        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+        open_window(cin, env, procs, log, title, color, 'ssd')
     cin.eval('global.__vt.placeWindow("vitrin-one", 100, 100, 400, 300)')
     cin.eval('global.__vt.placeWindow("vitrin-two", 1400, 600, 400, 300)')
 
-    def enable(on):
-        write_settings(cin, home, {'alttab-enabled': on})
-        cin.wait(f'global.__vt.mod().config.alttabEnabled === {json.dumps(on)}', 10)
+    enable = lambda on: setting(cin, home, 'alttab-enabled', on)
 
     def hold(style, name, ready):
         gset('org.cinnamon', 'alttab-switcher-style', f"'{style}'")
@@ -1722,14 +1628,10 @@ def check_alttab(cin, checks, display, tmp, home, env, procs, log):
         cin.eval('global.__vt.key("Alt_L", true)')
         time.sleep(0.1)
         cin.eval('global.__vt.key("Tab", true); global.__vt.key("Tab", false)')
-        try:
-            state = cin.wait(f'(s => s && s.opacity === 255 && {ready} ? s : null)(global.__vt.alttab())', 5)
-        except TimeoutError:
-            state = cin.eval('global.__vt.alttab()')
+        state = cin.try_wait(f'(s => s && s.opacity === 255 && {ready} ? s : null)(global.__vt.alttab())', 5) or cin.eval('global.__vt.alttab()')
         time.sleep(0.5)
         state = cin.eval('global.__vt.alttab()') or state
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-        image = Image.open(shot).convert('RGB')
+        image = screenshot(display, shot)
         OUT.mkdir(exist_ok=True)
         image.save(OUT / f'{name}.png')
         cin.eval('global.__vt.key("Alt_L", false)')
@@ -1776,10 +1678,7 @@ def check_alttab(cin, checks, display, tmp, home, env, procs, log):
 
 
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
-    from PIL import Image
-    try:
-        cin.wait('(s => s.hidden && !s.moving)(global.__vt.sceneState())', 5)
-    except TimeoutError:
+    if not cin.try_wait('(s => s.hidden && !s.moving)(global.__vt.sceneState())', 5):
         checks.check('hidden-panel-pauses-glass', False, json.dumps(cin.eval('global.__vt.sceneState()')))
         return
     time.sleep(0.5)
@@ -1792,15 +1691,12 @@ def check_hidden_strip(cin, checks, display, tmp, home, gap):
     for visible in ('false', 'true'):
         cin.eval(f'global.__vt.forceScene({visible})')
         time.sleep(0.5)
-        subprocess.run(['import', '-display', display, '-window', 'root', str(tmp / 'strip.png')], check=True)
-        shots.append(Image.open(tmp / 'strip.png').convert('RGB').crop(box).tobytes())
+        shots.append(screenshot(display, tmp / 'strip.png').crop(box).tobytes())
     cin.eval('global.__vt.forceScene(false)')
-    write_settings(cin, home, {'gap': 0})
-    cin.wait('global.__vt.mod().config.gap === 0', 5)
+    setting(cin, home, 'gap', 0)
     time.sleep(0.5)
     flush = cin.eval('global.__vt.sceneState()')
-    write_settings(cin, home, {'gap': gap})
-    cin.wait(f'global.__vt.mod().config.gap === {gap}', 5)
+    setting(cin, home, 'gap', gap)
     time.sleep(0.5)
     checks.check('hidden-panel-pauses-glass', box[2] > box[0] and box[3] > box[1] and paused['scene'] is False
                  and shots[0] == shots[1] and flush['scene'] is True,
@@ -1819,9 +1715,7 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
             button = cin.wait('global.__vt.previewButton()', 10)
             time.sleep(1)
             cin.eval('global.__vt.move(%d, %d)' % tuple(button))
-            try:
-                cin.wait('global.__vt.popup("preview") !== null && global.__vt.popup("preview").isOpen', 5)
-            except TimeoutError:
+            if not cin.try_wait('global.__vt.popup("preview") !== null && global.__vt.popup("preview").isOpen', 5):
                 checks.check(f'popup-{short}', False, 'did not open on hover')
                 continue
             time.sleep(0.8)
@@ -1834,7 +1728,7 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
             time.sleep(0.8)
         st = cin.eval(f'global.__vt.popupState({json.dumps(name)})')
         if name in ('calendar@cinnamon.org', 'sound@cinnamon.org', 'preview'):
-            subprocess.run(['import', '-display', display, '-window', 'root', str(tmp / 'popup.png')], check=True)
+            screenshot(display, tmp / 'popup.png')
             shutil.copy(tmp / 'popup.png', OUT / f'{shot_name}-{short}.png')
         cin.eval(f'global.__vt.closePopup({json.dumps(name)})')
         time.sleep(0.3)
@@ -1862,15 +1756,18 @@ def check_popups(cin, checks, sc, display, tmp, p, glass, shot_name, env, procs,
         checks.check(f'popup-{short}', ok, f'opened {opened}, {json.dumps(st)}')
 
 
+@functools.cache
+def schema():
+    return json.loads((FILES / '6.6' / 'settings-schema.json').read_text())
+
+
 def settings_value(key, values):
-    schema = json.loads((FILES / '6.6' / 'settings-schema.json').read_text())
-    return values.get(key, schema[key]['default'])
+    return values.get(key, schema()[key]['default'])
 
 
 def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
     for title, color in (('vitrin-margin', '#20a040'), ('vitrin-other', '#4040c0')):
-        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color], env=env, stdout=log, stderr=log))
-        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+        open_window(cin, env, procs, log, title, color)
     time.sleep(1)
     bottom = p['y'] + p['height']
     frame = cin.eval('global.__vt.placeWindow("vitrin-margin", %d, %d, 200, %d)' % (p['x'] + 40, bottom - 250, 250))
@@ -1879,11 +1776,7 @@ def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
     time.sleep(0.5)
     focused = 'global.display.focus_window ? global.display.focus_window.get_title() : null'
     inside = (p['x'] + 120, p['y'] + p['height'] // 2)
-    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % inside)
-    time.sleep(0.4)
-    cin.eval('global.__vt.click()')
-    time.sleep(0.6)
-    hits, focus = cin.eval('global.__vt.disarm()'), cin.eval(focused)
+    hits, focus = click_at(cin, inside, 0.6), cin.eval(focused)
     hover = '(() => { const P = global.__vt.list()[0]; return [P._mouseOnPanel(), P._mouseEntered]; })()'
     margin_hover = cin.eval(hover)
     applet = p['applets'][0]
@@ -1906,29 +1799,17 @@ def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
                  f'{seen} presses reached Cinnamon, focused {cin.eval(focused)}')
     cin.eval('global.__vt.raiseWindow("vitrin-other")')
     edge = (p['x'] + 120, bottom - 1)
-    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % edge)
-    time.sleep(0.4)
-    cin.eval('global.__vt.click()')
-    time.sleep(0.6)
-    hits = cin.eval('global.__vt.disarm()')
+    hits = click_at(cin, edge, 0.6)
     expected = [p['applets'][0]['uuid']] if edge_buttons else []
     checks.check('margin-edge-row-reaches-nearest-applet', hits == expected, f'click at {edge}, hits {hits}, expected {expected}')
     strip = '''(() => { const s = global.__vt.mod().panels.get(global.__vt.list()[0]); const z = s.zones[1];
         return [Math.round(z.get_height()), z.background_color.alpha]; })()'''
-    write_settings(cin, home, {'edge-size': 6})
-    cin.wait('global.__vt.mod().config.edgeSize === 6', 10)
-    try:
-        flashing = cin.wait(f'(s => s[0] === 6 ? s : null)({strip})', 1)
-    except TimeoutError:
-        flashing = cin.eval(strip)
+    setting(cin, home, 'edge-size', 6)
+    flashing = cin.try_wait(f'(s => s[0] === 6 ? s : null)({strip})', 1) or cin.eval(strip)
     time.sleep(2.5)
     settled = cin.eval(strip)
     deep = (p['x'] + 120, bottom - 5)
-    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % deep)
-    time.sleep(0.4)
-    cin.eval('global.__vt.click()')
-    time.sleep(0.6)
-    hits = cin.eval('global.__vt.disarm()')
+    hits = click_at(cin, deep, 0.6)
     write_settings(cin, home, {'edge-size': settings_value('edge-size', {})})
     cin.wait(f"global.__vt.mod().config.edgeSize === {settings_value('edge-size', {})}", 10)
     time.sleep(2.5)
@@ -1940,27 +1821,22 @@ def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
     counted = '''(() => { const P = global.__vt.list()[0]; [P._hidePanel, P._showPanel] = global.__vtCount.base;
         return [global.__vtCount.hide, global.__vtCount.show, P._hidden]; })()'''
     hidden = 'global.__vt.list()[0]._hidden'
-    cin.eval('global.__vt.move(%d, %d)' % inside)
-    cin.eval(count)
+    cin.eval('global.__vt.move(%d, %d)' % (p['x'] + p['width'] // 2, p['y'] + p['height'] // 2))
     gset('org.cinnamon', 'panels-autohide', strv([f'{p["id"]}:true']))
+    time.sleep(0.8)
+    area, m = cin.eval('global.__vt.panels()')[0]['workArea'], p['monitor']
+    checks.check('autohide-panel-reserves-no-space', area == [m['x'], m['y'], m['width'], m['height']],
+                 f'work area {area} on monitor {m} right after the shown panel was switched to auto-hide')
+    cin.eval(count)
+    cin.eval('global.__vt.move(%d, %d)' % inside)
     time.sleep(HIDE_DELAY / 1000 * 4)
     hides, shows, parked = cin.eval(counted)
     reveals = {}
     for name, point in (('margin edge', (p['x'] + 120, bottom - 1)), ('bar edge', (p['x'] + p['width'] // 2, bottom - 1))):
         cin.eval('global.__vt.move(%d, %d)' % inside)
-        try:
-            cin.wait(hidden, HIDE_DELAY / 1000 * 3)
-        except TimeoutError:
-            pass
+        cin.try_wait(hidden, HIDE_DELAY / 1000 * 3)
         cin.eval('global.__vt.move(%d, %d)' % point)
-        try:
-            reveals[name] = bool(cin.wait(f'!{hidden}', 3))
-        except TimeoutError:
-            reveals[name] = False
-    time.sleep(0.5)
-    area, m = cin.eval('global.__vt.panels()')[0]['workArea'], p['monitor']
-    checks.check('autohide-panel-reserves-no-space', area == [m['x'], m['y'], m['width'], m['height']],
-                 f'work area {area} on monitor {m} while the auto-hiding panel is shown')
+        reveals[name] = bool(cin.try_wait(f'!{hidden}', 3))
     gset('org.cinnamon', 'panels-autohide', strv([f'{p["id"]}:false']))
     cin.wait(f'!{hidden}', 5)
     checks.check('autohide-stays-hidden-beside-the-bar', hides == 1 and shows == 0 and parked and all(reveals.values()),
@@ -2070,7 +1946,6 @@ def boot(sc, tmp, procs):
 
 
 def run_scenario(name, tmp):
-    from PIL import Image
     sc = scenario(name)
     w, h = sc['res']
     home = Path(os.environ['HOME'])
@@ -2112,10 +1987,9 @@ def run_scenario(name, tmp):
                          and (p['bg']['clones'] > 0) == glass, json.dumps(p['bg']))
 
         shot = tmp / 'shot.png'
-        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        image = screenshot(display, shot)
         OUT.mkdir(exist_ok=True)
         shutil.copy(shot, OUT / f'{name}.png')
-        image = Image.open(shot).convert('RGB')
         wall = Image.open(tmp / 'wall.png').convert('RGB')
         for p in after:
             tag = f'panel{p["id"]}'
@@ -2165,11 +2039,7 @@ def run_scenario(name, tmp):
             if p['hidden'] or not p['applets']:
                 continue
             for corner, applet in zip(edge_corners(p), (p['applets'][0], p['applets'][-1])):
-                cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % corner)
-                time.sleep(0.4)
-                cin.eval('global.__vt.click()')
-                time.sleep(0.4)
-                hits = cin.eval('global.__vt.disarm()')
+                hits = click_at(cin, corner)
                 expected = [applet['uuid']] if edge_buttons else []
                 checks.check(f'{tag}-corner-click-{corner[0]}x{corner[1]}', hits == expected, f'hits {hits}, expected {expected}')
             if sc.get('margin_clicks'):
@@ -2194,10 +2064,7 @@ def run_scenario(name, tmp):
         expected_light = EXPECTED_LIGHT.get(sc['wallpaper']) if glass else [False, False]
         if expected_light is not None and sc['panels'][min(sc['panels'])] in ('bottom', 'top'):
             code = f'JSON.stringify(global.__vt.glyphs(global.__vt.list()[0]).light) === {json.dumps(json.dumps(expected_light))}'
-            try:
-                cin.wait(code, 5)
-            except TimeoutError:
-                pass
+            cin.try_wait(code, 5)
             glyphs = cin.eval('global.__vt.glyphs(global.__vt.list()[0])')
             ok = glyphs['light'] == expected_light
             if glyphs['clock']:
@@ -2282,10 +2149,7 @@ def run_scenario(name, tmp):
         new_gap = gap + 6
         write_settings(cin, home, {'gap': new_gap})
         expected = [b['thickness'] + 2 * (new_gap + pad) * scale for b in before]
-        try:
-            cin.wait(f'JSON.stringify(global.__vt.panels().map(p => p.thickness)) === {json.dumps(json.dumps(expected))}', 10)
-        except TimeoutError:
-            pass
+        cin.try_wait(f'JSON.stringify(global.__vt.panels().map(p => p.thickness)) === {json.dumps(json.dumps(expected))}', 10)
         actual = [p['thickness'] for p in cin.eval('global.__vt.panels()')]
         checks.check('live-gap-change', actual == expected, f'thickness {actual}, expected {expected}')
 
@@ -2307,8 +2171,7 @@ def run_scenario(name, tmp):
             for frost in (0.5, -0.5):
                 write_settings(cin, home, {'frost': frost})
                 time.sleep(0.8)
-                subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
-                image = Image.open(shot).convert('RGB')
+                image = screenshot(display, shot)
                 levels[frost] = [round(lum(image.getpixel(pt)) - lum(wall.getpixel(pt))) for pt in bar_samples(p)]
             checks.check('frost-whitens-and-darkens', all(d > 20 for d in levels[0.5]) and all(d < -20 for d in levels[-0.5]),
                          f'bar minus wallpaper luminance: {levels}')
@@ -2322,10 +2185,7 @@ def run_scenario(name, tmp):
         cin.eval('global.__vt.countSaves()')
         cin.activate_callback('restoreDefaults')
         expected = [b['thickness'] + 2 * (settings_value('gap', {}) + settings_value('inner-padding', {})) * scale for b in before]
-        try:
-            cin.wait(f'JSON.stringify(global.__vt.panels().map(p => p.thickness)) === {json.dumps(json.dumps(expected))}', 10)
-        except TimeoutError:
-            pass
+        cin.try_wait(f'JSON.stringify(global.__vt.panels().map(p => p.thickness)) === {json.dumps(json.dumps(expected))}', 10)
         restored_panels = cin.eval('global.__vt.panels()')
         saved = cin.eval('global.__vt.settingsData()')
         saves, floats = cin.eval('global.__vt.saves()'), cin.eval('global.__vt.floatCount()')
@@ -2346,7 +2206,7 @@ def run_scenario(name, tmp):
         if sc.get('tooltips'):
             check_tooltips(cin, checks, display, tmp, home, cin.eval('global.__vt.panels()')[0])
         if sc.get('notifications'):
-            check_notifications(cin, checks, display, tmp, home, env, procs, log, cin.eval('global.__vt.panels()')[0])
+            check_notifications(cin, checks, display, tmp, home, env, procs, log)
         if sc.get('osd'):
             check_osd(cin, checks, display, tmp, home)
         if sc.get('alttab'):
@@ -2355,13 +2215,21 @@ def run_scenario(name, tmp):
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')
             check_menu(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass', f'{name}-menu')
+            setting(cin, home, 'background', 'theme')
+            cin.eval('global.__vt.openMenu()')
+            time.sleep(0.8)
+            icons = cin.eval('global.__vt.menuState()')['icons']
+            cin.eval('global.__vt.closeMenu()')
+            tagged = [i['name'] for i in icons if i['tagged']]
+            checks.check('theme-menu-icons-untouched', icons and not tagged, f'{len(icons)} symbolic icons, tagged: {tagged[:6]}')
+            setting(cin, home, 'background', saved['background']['value'])
+            time.sleep(0.5)
         if sc.get('popups'):
             saved = cin.eval('global.__vt.settingsData()')
             check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
                          name, env, procs, log)
         if sc.get('menu_independent'):
-            write_settings(cin, home, {'menu-follow': False})
-            cin.wait('global.__vt.mod().config.menuFollow === false', 10)
+            setting(cin, home, 'menu-follow', False)
             time.sleep(0.5)
             saved = cin.eval('global.__vt.settingsData()')
             styled = [k for k in saved if f'menu-{k}' in saved]
@@ -2388,8 +2256,7 @@ def run_scenario(name, tmp):
 
         if sc.get('lifecycle') and sc.get('popups'):
             untouched = lambda st: st and 'vitrin' not in st['classes'] and not st['effects'] and not st['own']
-            write_settings(cin, home, {'menu-enabled': False})
-            cin.wait('global.__vt.mod().config.menuEnabled === false', 10)
+            setting(cin, home, 'menu-enabled', False)
             states = {}
             for which in ('home', 'calendar@cinnamon.org'):
                 if which == 'home':
@@ -2406,8 +2273,7 @@ def run_scenario(name, tmp):
             tracked = cin.eval('global.__vt.mod().menus.size')
             checks.check('menus-switch-off-leaves-popups-alone', cin.eval('global.__vt.protoRestored()') and tracked == 0
                          and all(untouched(st) for st in states.values()), json.dumps({'tracked': tracked, **states})[:600])
-            write_settings(cin, home, {'menu-enabled': True})
-            cin.wait('global.__vt.mod().config.menuEnabled === true', 10)
+            setting(cin, home, 'menu-enabled', True)
             cin.eval('global.__vt.openPopup("calendar@cinnamon.org")')
             time.sleep(0.6)
             st = cin.eval('global.__vt.popupState("calendar@cinnamon.org")')
@@ -2497,10 +2363,7 @@ def run_scenario(name, tmp):
                 ready = 'global.__vt.mod() !== null && global.__vt.mod().panels.size > 0'
                 if sc.get('titlebars'):
                     ready += ' && global.__vt.mod().titlebars.size === 2'
-                try:
-                    loaded = bool(cin.wait(ready, 15))
-                except TimeoutError:
-                    pass
+                loaded = bool(cin.try_wait(ready, 15))
             checks.check('survives-cinnamon-restart', cinnamon.poll() is None and loaded,
                          f'cinnamon exit code {cinnamon.returncode}, Vitrin loaded again: {loaded}')
     except Exception as e:
@@ -2515,8 +2378,13 @@ def run_scenario(name, tmp):
                 proc.kill()
     log_path = tmp / 'cinnamon.log'
     if log_path.exists():
-        ours = [line.strip() for line in log_path.read_text(errors='replace').splitlines() if f'extensions/{UUID}/' in line]
+        lines = log_path.read_text(errors='replace').splitlines()
+        ours = [line.strip() for line in lines if f'extensions/{UUID}/' in line]
         checks.check('no-js-errors-in-log', not ours, ' | '.join(ours[:6]))
+        from_extension = re.compile(rf'extensions/{UUID}/|fileUtils\.js line \d+ > Function')
+        disposed = [' | '.join(lines[i:i + 3]) for i, line in enumerate(lines)
+                    if 'already disposed' in line and any(from_extension.search(next_line) for next_line in lines[i + 1:i + 4])]
+        checks.check('no-disposed-object-access', not disposed, ' || '.join(disposed[:3])[:600])
     return checks.results
 
 
@@ -2540,6 +2408,7 @@ def session(tmp, argv):
         'XDG_SESSION_TYPE': 'x11',
         'CINNAMON_2D': '1',
         'VITRIN_OUT': str(OUT),
+        'VITRIN_SRC': str(FILES),
         'VITRIN_SYSTEM': os.environ.get('VITRIN_SYSTEM', ''),
     }
     subprocess.run(['dbus-run-session', '--', sys.executable, *argv], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
