@@ -20,7 +20,6 @@ const EDGE_PREVIEW_TIME = 2000;
 const MARGIN_EVENTS = [...FORWARDED, Clutter.EventType.BUTTON_RELEASE];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
-const PANEL_OVERRIDES = ['_getScaledPanelHeight', '_setPanelHeight', '_queueShowHidePanel', '_showPanel', '_hidePanel', '_mouseOnPanel'];
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
@@ -48,7 +47,7 @@ const MEASURE_TIMEOUT = 500000;
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
-let bannerIds = [], banner = null, preview = null, osdAdded = 0, popupAdded = 0;
+let bannerIds = [], banner = null, preview = null, osdAdded = 0, popupAdded = 0, styles = {}, attention = null;
 const config = {};
 const panels = new Map();
 const menus = new Map();
@@ -105,24 +104,29 @@ function shaderEffect(name) {
 
 function enable() {
     settings = new Settings.ExtensionSettings(config, meta.uuid);
-    LIVE_KEYS.forEach(key => settings.bind(key, Lib.camel(key), refresh));
-    REBUILD_KEYS.forEach(key => settings.bind(key, Lib.camel(key), rebuild));
-    settings.bind('menu-enabled', 'menuEnabled', syncMenus);
-    settings.bind('menu-follow', 'menuFollow', rebuild);
-    settings.bind('titlebar-enabled', 'titlebarEnabled', syncTitlebars);
-    settings.bind('titlebar-follow', 'titlebarFollow', refresh);
-    settings.bind('panel-enabled', 'panelEnabled', rebuild);
-    settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
-    settings.bind('tooltip-enabled', 'tooltipEnabled', syncTooltips);
-    settings.bind('tooltip-follow', 'tooltipFollow', refresh);
-    settings.bind('notification-enabled', 'notificationEnabled', syncNotifications);
-    settings.bind('notification-follow', 'notificationFollow', refresh);
-    settings.bind('notification-preview', 'notificationPreview', syncPreview);
-    settings.bind('osd-enabled', 'osdEnabled', syncOsds);
-    settings.bind('osd-follow', 'osdFollow', refresh);
-    settings.bind('alttab-enabled', 'alttabEnabled', syncSwitchers);
-    settings.bind('alttab-follow', 'alttabFollow', refresh);
-    settings.bind('edge-size', 'edgeSize', () => {
+    styles = {};
+    const bind = (key, changed) => settings.bind(key, Lib.camel(key), () => {
+        styles = {};
+        changed();
+    });
+    LIVE_KEYS.forEach(key => bind(key, refresh));
+    REBUILD_KEYS.forEach(key => bind(key, rebuild));
+    bind('menu-enabled', syncMenus);
+    bind('menu-follow', rebuild);
+    bind('titlebar-enabled', syncTitlebars);
+    bind('titlebar-follow', refresh);
+    bind('panel-enabled', rebuild);
+    bind('titlebar-skip-maximized', queueTitlebars);
+    bind('tooltip-enabled', syncTooltips);
+    bind('tooltip-follow', refresh);
+    bind('notification-enabled', syncNotifications);
+    bind('notification-follow', refresh);
+    bind('notification-preview', syncPreview);
+    bind('osd-enabled', syncOsds);
+    bind('osd-follow', refresh);
+    bind('alttab-enabled', syncSwitchers);
+    bind('alttab-follow', refresh);
+    bind('edge-size', () => {
         refresh();
         flashEdges();
     });
@@ -130,13 +134,15 @@ function enable() {
     closed = false;
     const on = (obj, name, fn) => signals.push([obj, obj.connect(name, fn)]);
     const repopulate = (group, actor) => {
-        surfaces().forEach(s => populate(s.scene));
+        const actors = backdropActors();
+        surfaces().forEach(s => populate(s.scene, actors));
         soon();
         queueTitlebars();
         if (actor instanceof Meta.WindowActor) {
             const id = actor.connect('first-frame', () => {
                 actor.disconnect(id);
-                soon();
+                if (settings)
+                    soon();
             });
         }
     };
@@ -188,6 +194,7 @@ function restoreDefaults() {
     for (const data of Object.values(settings.settingsData))
         if (data?.default !== undefined)
             data.value = data.default;
+    styles = {};
     settings._saveToFile();
     rebuild();
     mirrorStyles();
@@ -232,9 +239,12 @@ function mirrorStyles() {
 }
 
 function disable() {
+    if (!settings)
+        return;
     epoch++;
     rewrite = false;
     signals.forEach(([obj, id]) => obj.disconnect(id));
+    signals = [];
     stopTicks();
     unpatchMenus();
     menus.forEach(detachMenu);
@@ -254,6 +264,7 @@ function disable() {
     panels.forEach(detach);
     panels.clear();
     settings.finalize();
+    settings = attention = null;
 }
 
 function rebuild() {
@@ -268,12 +279,8 @@ function rebuild() {
         open.forEach(menu => buildMenuGlass(attachMenu(menu)));
 }
 
-function panelStyle() {
-    return Lib.styleFor(config, 'panel');
-}
-
-function menuStyle() {
-    return Lib.styleFor(config, 'menu');
+function styleOf(kind) {
+    return styles[kind] ??= Lib.styleFor(config, kind);
 }
 
 function surfaces() {
@@ -282,18 +289,22 @@ function surfaces() {
 }
 
 function attentionColor() {
+    const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+    if (attention?.theme === theme)
+        return attention.color;
     const probe = new St.Widget({ style_class: 'grouped-window-list-item-demands-attention', visible: false });
     Main.uiGroup.add_child(probe);
     const node = probe.get_theme_node();
     const [type, start] = node.get_background_gradient();
     const color = type === St.GradientType.NONE ? node.get_background_color() : start;
     probe.destroy();
-    return color.alpha ? `rgba(${color.red}, ${color.green}, ${color.blue}, ${ATTENTION_ALPHA})` : null;
+    attention = { theme, color: color.alpha ? `rgba(${color.red}, ${color.green}, ${color.blue}, ${ATTENTION_ALPHA})` : null };
+    return attention.color;
 }
 
 function loadHighlights() {
     const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-    const panelLook = panelStyle(), menuLook = menuStyle();
+    const panelLook = styleOf('panel'), menuLook = styleOf('menu');
     const panelOptions = {
         radius: panelLook.highlightRadius,
         color: panelLook.highlightColor,
@@ -310,11 +321,11 @@ function loadHighlights() {
         assets: meta.path,
     };
     const floatOptions = kind => {
-        const look = Lib.styleFor(config, kind);
+        const look = styleOf(kind);
         return { glass: look.background === 'glass', radius: look.radius, shadow: look.shadow, glyphShadow: look.glyphShadow };
     };
     const tooltipOptions = floatOptions('tooltip'), notificationOptions = floatOptions('notification'), osdOptions = floatOptions('osd');
-    const alttabLook = Lib.styleFor(config, 'alttab');
+    const alttabLook = styleOf('alttab');
     const alttabOptions = { ...floatOptions('alttab'), highlightColor: alttabLook.highlightColor };
     const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions, notificationOptions, osdOptions, alttabOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
@@ -333,11 +344,12 @@ function loadHighlights() {
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
         Gio.FileCreateFlags.NONE, null, (file, result) => {
             writing = false;
+            let written = true;
             try {
                 file.replace_contents_finish(result);
             } catch (e) {
+                written = false;
                 global.logError(`${meta.uuid}: could not write ${path}: ${e.message}`);
-                return;
             }
             if (started !== epoch) {
                 if (!rewrite)
@@ -345,12 +357,17 @@ function loadHighlights() {
                 rewrite = false;
                 return loadHighlights();
             }
-            unloadHighlights();
-            theme.load_stylesheet(path);
-            highlights = { theme, path, key, scope };
-            panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
-            menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
-            floats().forEach(f => f.actor.add_style_class_name(scope));
+            if (written) {
+                unloadHighlights();
+                if (theme.load_stylesheet(path) === false) {
+                    global.logError(`${meta.uuid}: could not load ${path}`);
+                } else {
+                    highlights = { theme, path, key, scope };
+                    panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
+                    menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
+                    floats().forEach(f => f.actor.add_style_class_name(scope));
+                }
+            }
             if (rewrite) {
                 rewrite = false;
                 loadHighlights();
@@ -384,7 +401,7 @@ function deleteStylesheet() {
 
 function refresh() {
     loadHighlights();
-    const style = panelStyle();
+    const style = styleOf('panel');
     for (const [panel, s] of panels) {
         if (panel._destroyed || !config.panelEnabled) {
             detach(s, panel);
@@ -453,7 +470,7 @@ function placeChild(actor, box, flags) {
 }
 
 function adapting(s) {
-    return panelStyle().adaptGlyphs && !!s.effects;
+    return styleOf('panel').adaptGlyphs && !!s.effects;
 }
 
 function regions(panel) {
@@ -533,13 +550,44 @@ function untagIcon(icon) {
     }
 }
 
-function untag(actor) {
-    glyphs(actor).forEach(item => {
-        item.remove_transition('opacity');
-        item.opacity = 255;
+function tagged(actor, out = []) {
+    if (actor instanceof St.Label || actor instanceof St.Icon && actor.has_style_class_name('vitrin-glyph'))
+        out.push(actor);
+    for (const child of actor.get_children())
+        tagged(child, out);
+    return out;
+}
+
+function untag(actor, faded = true) {
+    for (const item of tagged(actor)) {
+        if (faded) {
+            item.remove_transition('opacity');
+            item.opacity = 255;
+        }
         if (item instanceof St.Icon)
             untagIcon(item);
+    }
+}
+
+function override(s, target, name, body) {
+    const own = Object.prototype.hasOwnProperty.call(target, name), original = target[name];
+    const base = (...args) => original.apply(target, args);
+    const patched = (...args) => s.detached ? base(...args) : body(base, ...args);
+    target[name] = patched;
+    (s.undo ??= []).push(() => {
+        if (target[name] !== patched)
+            return;
+        if (own)
+            target[name] = original;
+        else
+            delete target[name];
     });
+    return base;
+}
+
+function restore(s) {
+    s.undo?.forEach(undo => undo());
+    s.undo = null;
 }
 
 function measureAll() {
@@ -656,7 +704,7 @@ function setGlass(s, width, height, inset, style) {
 
 function attach(panel) {
     const s = { ids: [], orig: panel.actor.get_style(), mouse: false, leftAt: 0 };
-    const glass = panelStyle().background === 'glass';
+    const glass = styleOf('panel').background === 'glass';
     if (glass) {
         createGlass(s);
         const follow = () => {
@@ -692,19 +740,19 @@ function attach(panel) {
     s.ids.push(panel.actor.connect('captured-event', (actor, event) => captured(panel, s, event)),
                panel.actor.connect('transitions-completed', () => claimInput(panel, s)));
 
-    const base = () => PanelModule.Panel.prototype._getScaledPanelHeight.call(panel);
-    panel._getScaledPanelHeight = () => base() + Lib.extraThickness(config.gap, config.innerPadding, global.ui_scale);
+    const plain = override(s, panel, '_getScaledPanelHeight',
+        base => base() + Lib.extraThickness(config.gap, config.innerPadding, global.ui_scale));
     const size = modern(panel) ? 'heightForZones' : 'height';
-    panel._setPanelHeight = () => {
-        const height = base();
+    override(s, panel, '_setPanelHeight', () => {
+        const height = plain();
         if (height === panel[size])
             return;
         panel[size] = height;
         panel._onPanelZoneSizesChanged();
         panel.emit('size-changed', height);
-    };
+    });
     if (config.instantHide) {
-        panel._queueShowHidePanel = () => {
+        override(s, panel, '_queueShowHidePanel', base => {
             const d = Lib.dodge(s, {
                 shouldShow: panel._shouldShow,
                 mouseEntered: panel._mouseEntered,
@@ -714,35 +762,32 @@ function attach(panel) {
             s.mouse = d.mouse;
             s.leftAt = d.leftAt;
             if (!d.hideNow)
-                return PanelModule.Panel.prototype._queueShowHidePanel.call(panel);
+                return base();
             if (panel._showHideTimer) {
                 GLib.source_remove(panel._showHideTimer);
                 panel._showHideTimer = 0;
             }
             panel._hidePanel();
-        };
+        });
     }
-
-    panel._showPanel = () => {
-        if (s.detached)
-            return PanelModule.Panel.prototype._showPanel.call(panel);
+    override(s, panel, '_showPanel', base => {
         s.scene?.show();
         if (panel._hidden && adapting(s))
             measure(panel, s, shownOffset(panel), false);
-        PanelModule.Panel.prototype._showPanel.call(panel);
+        base();
         claimInput(panel, s);
-    };
-    panel._hidePanel = () => {
-        PanelModule.Panel.prototype._hidePanel.call(panel);
+    });
+    override(s, panel, '_hidePanel', base => {
+        base();
         claimInput(panel, s);
-    };
-    panel._mouseOnPanel = () => {
-        if (!s.narrow || s.detached)
-            return PanelModule.Panel.prototype._mouseOnPanel.call(panel);
+    });
+    override(s, panel, '_mouseOnPanel', base => {
+        if (!s.narrow)
+            return base();
         panel.actor.sync_hover();
         const [x, y] = global.get_pointer();
         return s.zones.some(zone => inside(zone, x, y));
-    };
+    });
 
     panels.set(panel, s);
     claimInput(panel, s);
@@ -780,8 +825,8 @@ function detach(s, panel) {
     s.detached = true;
     if (!panel.actor.is_finalized())
         s.ids.forEach(id => panel.actor.disconnect(id));
+    restore(s);
     if (panel._destroyed) {
-        PANEL_OVERRIDES.forEach(name => delete panel[name]);
         s.bg.destroy();
         s.zones.forEach(zone => zone.destroy());
         return;
@@ -800,7 +845,6 @@ function detach(s, panel) {
     panel.actor.set_style(s.orig);
     if (s.boxStyles)
         regions(panel).forEach((box, i) => box.set_style(s.boxStyles[i]));
-    PANEL_OVERRIDES.forEach(name => delete panel[name]);
     panel._moveResizePanel();
 }
 
@@ -815,7 +859,7 @@ function allocate(panel, s, flags) {
         placeChild(zone, new Clutter.ActorBox({ x1: r.x, y1: r.y, x2: r.x + r.width, y2: r.y + r.height }), flags);
     });
     if (s.effects) {
-        setGlass(s, width, height, { x: box.x1, y: box.y1 }, panelStyle());
+        setGlass(s, width, height, { x: box.x1, y: box.y1 }, styleOf('panel'));
         placeChild(s.bg, new Clutter.ActorBox({ x1: 0, y1: 0, x2: width, y2: height }), flags);
     } else {
         placeChild(s.bg, new Clutter.ActorBox(box), flags);
@@ -876,7 +920,7 @@ function openMenu(menu, animate, open) {
 }
 
 function attachMenu(menu) {
-    const ms = { menu, ids: [], light: false, home: isHome(menu), glass: menuStyle().background === 'glass',
+    const ms = { menu, ids: [], light: false, home: isHome(menu), glass: styleOf('menu').background === 'glass',
                  previews: menu.customStyleClass === 'grouped-window-list-thumbnail-menu' };
     menus.set(menu, ms);
     const on = (obj, name, fn) => ms.ids.push([obj, obj.connect(name, fn)]);
@@ -894,13 +938,11 @@ function attachMenu(menu) {
     on(menu, 'open-state-changed', (m, open) => open ? openedMenu(ms) : stopSlide(ms));
     for (const axis of ['translation-x', 'translation-y'])
         on(menu.actor, `notify::${axis}`, () => ms.slideUpdate?.());
-    const classes = menu._updateStyleClassName;
-    menu._updateStyleClassName = (...args) => {
-        classes.apply(menu, args);
+    override(ms, menu, '_updateStyleClassName', (base, ...args) => {
+        base(...args);
         styleMenu(ms);
-    };
-    const position = menu._calculatePosition;
-    menu._calculatePosition = (...args) => placeMenu(ms, position.apply(menu, args));
+    });
+    override(ms, menu, '_calculatePosition', (base, ...args) => placeMenu(ms, base(...args)));
     styleMenu(ms);
     return ms;
 }
@@ -964,8 +1006,7 @@ function detachMenu(ms) {
     dropGlass(ms);
     ms.follow = null;
     stopSlide(ms);
-    delete menu._updateStyleClassName;
-    delete menu._calculatePosition;
+    restore(ms);
     MENU_CLASSES.forEach(name => menu.actor.remove_style_class_name(name));
     if (highlights)
         menu.actor.remove_style_class_name(highlights.scope);
@@ -985,7 +1026,7 @@ function styleMenu(ms) {
     if (highlights)
         actor.add_style_class_name(highlights.scope);
     glass ? actor.add_style_class_name('vitrin-menu-glass') : actor.remove_style_class_name('vitrin-menu-glass');
-    const light = glass && menuStyle().adaptGlyphs && ms.light;
+    const light = glass && styleOf('menu').adaptGlyphs && ms.light;
     light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
 }
 
@@ -995,7 +1036,7 @@ function allocateMenu(ms, box, flags) {
         const inset = side => node.get_padding(side) + node.get_border_width(side);
         const [left, top, right, bottom] = [St.Side.LEFT, St.Side.TOP, St.Side.RIGHT, St.Side.BOTTOM].map(inset);
         const width = box.get_width() + left + right, height = box.get_height() + top + bottom;
-        setGlass(ms, width, height, { x: 0, y: 0 }, { ...menuStyle(), shadow: 0 });
+        setGlass(ms, width, height, { x: 0, y: 0 }, { ...styleOf('menu'), shadow: 0 });
         placeChild(ms.bg, new Clutter.ActorBox({ x1: -left, y1: -top, x2: box.get_width() + right, y2: box.get_height() + bottom }), flags);
     }
     if (ms.previews)
@@ -1012,7 +1053,7 @@ function previews(ms) {
 
 function roundPreviews(ms) {
     const [mx, my] = ms.menu.actor.get_transformed_position();
-    const outer = menuStyle().radius * global.ui_scale;
+    const outer = styleOf('menu').radius * global.ui_scale;
     for (const bin of previews(ms)) {
         const clone = bin.get_child();
         if (!clone)
@@ -1048,7 +1089,7 @@ function openedMenu(ms) {
     if (!ms.glass)
         return styleMenu(ms);
     glyphs(ms.menu.actor);
-    if (!menuStyle().adaptGlyphs)
+    if (!styleOf('menu').adaptGlyphs)
         return styleMenu(ms);
     const actor = ms.menu.actor;
     const [, , width, height] = actor.get_preferred_size();
@@ -1263,14 +1304,14 @@ function detachFloat(f) {
         return;
     f.ids.forEach(([obj, id]) => obj.disconnect(id));
     dropFloatGlass(f);
-    glyphs(f.actor).forEach(item => item instanceof St.Icon && untagIcon(item));
+    untag(f.actor, false);
     [`vitrin-${f.kind}`, `vitrin-${f.kind}-glass`, 'vitrin-light'].forEach(name => f.actor.remove_style_class_name(name));
     if (highlights)
         f.actor.remove_style_class_name(highlights.scope);
 }
 
 function styleFloat(f) {
-    const actor = f.actor, style = Lib.styleFor(config, f.kind), glass = style.background === 'glass';
+    const actor = f.actor, style = styleOf(f.kind), glass = style.background === 'glass';
     actor.add_style_class_name(`vitrin-${f.kind}`);
     if (highlights)
         actor.add_style_class_name(highlights.scope);
@@ -1304,7 +1345,7 @@ function offsetIn(actor, holder) {
 function layoutFloat(f) {
     if (!f.bg)
         return;
-    const style = Lib.styleFor(config, f.kind), outer = f.holder.get_allocation_box(), inner = f.actor.get_allocation_box();
+    const style = styleOf(f.kind), outer = f.holder.get_allocation_box(), inner = f.actor.get_allocation_box();
     const [dx, dy] = offsetIn(f.actor, f.holder);
     const x = outer.x1 + dx, y = outer.y1 + dy, width = inner.get_width(), height = inner.get_height();
     const [px, py] = f.holder.get_parent().get_transformed_position();
@@ -1316,16 +1357,18 @@ function layoutFloat(f) {
 }
 
 function shownFloat(f) {
-    glyphs(f.actor);
     styleFloat(f);
-    if (!f.bg || f.later)
+    if (!f.bg)
+        return;
+    glyphs(f.actor);
+    if (f.later)
         return;
     f.later = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
         f.later = 0;
         if (!f.bg)
             return GLib.SOURCE_REMOVE;
         f.holder.get_parent().set_child_below_sibling(f.bg, f.holder);
-        if (!Lib.styleFor(config, f.kind).adaptGlyphs)
+        if (!styleOf(f.kind).adaptGlyphs)
             return GLib.SOURCE_REMOVE;
         const node = f.actor.get_theme_node(), [dx, dy] = offsetIn(f.actor, f.holder);
         const [px, py] = f.holder.get_parent().get_transformed_position();
@@ -1455,7 +1498,7 @@ function updateTitlebars() {
             fullscreen: win.is_fullscreen(),
         };
     });
-    const style = Lib.styleFor(config, 'titlebar');
+    const style = styleOf('titlebar');
     const margin = Math.ceil((style.blur * 3 + style.lensWidth) * global.ui_scale);
     const plan = new Map(Lib.titlebarPlan(windows, margin).map(entry => [entry.id, entry]));
     for (const [win, t] of titlebars) {
@@ -1485,6 +1528,7 @@ function limitTitlebarLens() {
     const max = Lib.lensLimit(titlebarHeight, global.ui_scale);
     const changed = data.max !== max;
     data.max = max;
+    styles = {};
     if (settings.getValue('titlebar-lens-width') > max)
         return settings.setValue('titlebar-lens-width', max);
     if (changed)
@@ -1532,10 +1576,11 @@ function attachTitlebar(actor) {
 function layoutTitlebar(t, entry, backdrop, style) {
     const buffer = t.win.get_buffer_rect();
     const x = entry.bar.x - buffer.x, y = entry.bar.y - buffer.y, { width, height } = entry.bar;
-    const key = JSON.stringify([x, y, width, height, t.surface.width, t.surface.height, style, global.ui_scale]);
-    if (key === t.key && backdrop.length === t.backdrop.length && backdrop.every((actor, i) => actor === t.backdrop[i]))
+    const key = [x, y, width, height, t.surface.width, t.surface.height, global.ui_scale].join();
+    if (key === t.key && style === t.style && backdrop.length === t.backdrop.length && backdrop.every((actor, i) => actor === t.backdrop[i]))
         return t.follow();
     t.key = key;
+    t.style = style;
     t.backdrop = backdrop;
     t.box.set_position(x, y);
     t.box.set_size(width, 2 * height);
@@ -1591,13 +1636,15 @@ function populate(scene, actors = backdropActors()) {
 
 function captured(panel, s, event) {
     const type = event.type();
-    const [x, y] = event.get_coords();
-    if (s.narrow && MARGIN_EVENTS.includes(type) && !s.zones.some(zone => inside(zone, x, y))) {
-        if (type === Clutter.EventType.BUTTON_PRESS) {
-            windowAt(x, y)?.activate(event.get_time());
-            panel._leavePanel();
+    if (s.narrow && MARGIN_EVENTS.includes(type)) {
+        const [x, y] = event.get_coords();
+        if (!s.zones.some(zone => inside(zone, x, y))) {
+            if (type === Clutter.EventType.BUTTON_PRESS) {
+                windowAt(x, y)?.activate(event.get_time());
+                panel._leavePanel();
+            }
+            return Clutter.EVENT_STOP;
         }
-        return Clutter.EVENT_STOP;
     }
     return config.edgeButtons ? forward(panel, event) : Clutter.EVENT_PROPAGATE;
 }

@@ -464,6 +464,33 @@ global.__vt = {
         P.open = global.__foreign.open;
         return true;
     },
+    wrapPanel() {
+        const panel = this.list()[0], inner = panel._showPanel;
+        const foreign = global.__foreignPanel = { calls: 0, mod: this.mod() };
+        foreign.show = function () {
+            foreign.calls++;
+            return inner.apply(this, arguments);
+        };
+        panel._showPanel = foreign.show;
+        return true;
+    },
+    wrappedPanelAfterDisable() {
+        const panel = this.list()[0], foreign = global.__foreignPanel;
+        const out = { kept: panel._showPanel === foreign.show, error: null, again: null };
+        try {
+            panel._showPanel();
+        } catch (e) {
+            out.error = e.message;
+        }
+        delete panel._showPanel;
+        try {
+            foreign.mod.disable();
+        } catch (e) {
+            out.again = e.message;
+        }
+        out.calls = foreign.calls;
+        return out;
+    },
     wrappedOpenAfterDisable() {
         const P = imports.ui.popupMenu.PopupMenu.prototype;
         const kept = P.open === global.__foreign.open;
@@ -2423,6 +2450,7 @@ def run_scenario(name, tmp):
 
         if sc.get('lifecycle'):
             cin.eval('global.__vt.wrapOpen()')
+            cin.eval('global.__vt.wrapPanel()')
         gset('org.cinnamon', 'enabled-extensions', '[]')
         cin.wait('global.__vt.mod() === null || global.__vt.mod().panels.size === 0', 10)
         time.sleep(1)
@@ -2430,6 +2458,10 @@ def run_scenario(name, tmp):
             wrapped = cin.eval('global.__vt.wrappedOpenAfterDisable()')
             checks.check('disable-keeps-later-menu-patch', wrapped['kept'] and wrapped['calls'] == 1 and wrapped['open']
                          and 'vitrin' not in wrapped['classes'], json.dumps(wrapped))
+            wrapped = cin.eval('global.__vt.wrappedPanelAfterDisable()')
+            checks.check('disable-keeps-later-panel-override', wrapped['kept'] and wrapped['calls'] == 1 and not wrapped['error'],
+                         json.dumps(wrapped))
+            checks.check('disable-twice-is-harmless', not wrapped['again'], f'a second disable() threw: {wrapped["again"]}')
         restored = cin.eval('global.__vt.panels()')
         menu_after = cin.eval('global.__vt.menuSnapshot()')
         checks.check('menu-disable-restores', menu_after == menu_before and cin.eval('global.__vt.protoRestored()'),
