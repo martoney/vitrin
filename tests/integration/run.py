@@ -94,6 +94,7 @@ global.__vt = {
                 thickness: p.is_vertical ? p.actor.get_width() : p.actor.get_height(),
                 content: p.heightForZones ?? p.height, style: p.actor.get_style(), children: p.actor.get_n_children(),
                 classes: p.actor.get_style_class_name(),
+                workArea: (r => [r.x, r.y, r.width, r.height])(global.workspace_manager.get_active_workspace().get_work_area_for_monitor(p.monitorIndex)),
                 hidden: p._hidden, scale: global.ui_scale,
                 monitor: { x: mon.x, y: mon.y, width: mon.width, height: mon.height },
                 applets: this.applets(p),
@@ -1552,7 +1553,10 @@ def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
         return [Math.round(z.get_height()), z.background_color.alpha]; })()'''
     write_settings(cin, home, {'edge-size': 6})
     cin.wait('global.__vt.mod().config.edgeSize === 6', 10)
-    flashing = cin.eval(strip)
+    try:
+        flashing = cin.wait(f'(s => s[0] === 6 ? s : null)({strip})', 1)
+    except TimeoutError:
+        flashing = cin.eval(strip)
     time.sleep(2.5)
     settled = cin.eval(strip)
     deep = (p['x'] + 120, bottom - 5)
@@ -1731,6 +1735,11 @@ def run_scenario(name, tmp):
             at_edge = {0: p['y'] == m['y'], 1: p['y'] + p['height'] == m['y'] + m['height'],
                        2: p['x'] == m['x'], 3: p['x'] + p['width'] == m['x'] + m['width']}[p['position']]
             checks.check(f'{tag}-at-edge', at_edge or p['hidden'], f'x={p["x"]} y={p["y"]}')
+            if sc['autohide'] == 'false':
+                wx, wy, ww, wh = p['workArea']
+                reserved = {0: wy - m['y'], 1: m['y'] + m['height'] - wy - wh, 2: wx - m['x'], 3: m['x'] + m['width'] - wx - ww}[p['position']]
+                checks.check(f'{tag}-reserves-its-space', reserved == p['thickness'],
+                             f'work area {p["workArea"]} on monitor {m} leaves {reserved} px for a panel {p["thickness"]} px thick')
             checks.check(f'{tag}-background', p['bg']['effects'] == (3 if glass and settings_value('blur', sc['settings']) > 0 else 1 if glass else 0)
                          and (p['bg']['clones'] > 0) == glass, json.dumps(p['bg']))
 

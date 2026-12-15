@@ -19,6 +19,7 @@ const EDGE_PREVIEW_TIME = 2000;
 const MARGIN_EVENTS = [...FORWARDED, Clutter.EventType.BUTTON_RELEASE];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
+const PANEL_OVERRIDES = ['_getScaledPanelHeight', '_setPanelHeight', '_queueShowHidePanel', '_showPanel', '_hidePanel', '_mouseOnPanel'];
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
 const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
@@ -683,6 +684,8 @@ function attach(panel) {
     }
 
     panel._showPanel = () => {
+        if (s.detached)
+            return PanelModule.Panel.prototype._showPanel.call(panel);
         s.scene?.show();
         if (panel._hidden && adapting(s))
             measure(panel, s, shownOffset(panel), false);
@@ -694,7 +697,7 @@ function attach(panel) {
         claimInput(panel, s);
     };
     panel._mouseOnPanel = () => {
-        if (!s.narrow)
+        if (!s.narrow || s.detached)
             return PanelModule.Panel.prototype._mouseOnPanel.call(panel);
         panel.actor.sync_hover();
         const [x, y] = global.get_pointer();
@@ -721,13 +724,14 @@ function flashEdges() {
 }
 
 function claimInput(panel, s) {
+    if (panel._destroyed)
+        return;
     const moving = panel.actor.get_transition('x') || panel.actor.get_transition('y');
     const narrow = !s.detached && !(panel._hidden && !moving);
     if (s.narrow === narrow)
         return;
     s.narrow = narrow;
-    Main.layoutManager.untrackChrome(panel.actor);
-    Main.layoutManager.trackChrome(panel.actor, { affectsInputRegion: !narrow });
+    Main.layoutManager._chrome.modifyActorParams(panel.actor, { affectsInputRegion: !narrow });
     s.zones.forEach(zone => narrow ? Main.layoutManager.trackChrome(zone, { affectsInputRegion: true }) : Main.layoutManager.untrackChrome(zone));
 }
 
@@ -735,6 +739,7 @@ function detach(s, panel) {
     s.detached = true;
     s.ids.forEach(id => panel.actor.disconnect(id));
     if (panel._destroyed) {
+        PANEL_OVERRIDES.forEach(name => delete panel[name]);
         s.bg.destroy();
         s.zones.forEach(zone => zone.destroy());
         return;
@@ -753,12 +758,7 @@ function detach(s, panel) {
     panel.actor.set_style(s.orig);
     if (s.boxStyles)
         regions(panel).forEach((box, i) => box.set_style(s.boxStyles[i]));
-    delete panel._getScaledPanelHeight;
-    delete panel._setPanelHeight;
-    delete panel._queueShowHidePanel;
-    delete panel._showPanel;
-    delete panel._hidePanel;
-    delete panel._mouseOnPanel;
+    PANEL_OVERRIDES.forEach(name => delete panel[name]);
     panel._moveResizePanel();
 }
 

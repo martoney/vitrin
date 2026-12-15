@@ -92,7 +92,7 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 ### What is checked
 
 **Panels**
-- The panel grows by the gap and inner padding without changing its icon size, carries Vitrin's style classes, and stays attached to its edge.
+- The panel grows by the gap and inner padding without changing its icon size, carries Vitrin's style classes, and stays attached to its edge. A panel that doesn't auto-hide reserves its full thickness, so maximized windows stop at its edge.
 - Screen corners show the wallpaper.
 - The bar tints the backdrop (or shows the theme color), with no colored lines on the rim and no bright outline. On a dark wallpaper the glass edges sit exactly where configured.
 - Changing the corner radius doesn't move any button.
