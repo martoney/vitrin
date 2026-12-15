@@ -5,10 +5,10 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: vitrin 1.0.1\n"
+"Project-Id-Version: vitrin 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-14 13:13+0200\n"
+"POT-Creation-Date: 2026-12-15 10:40+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -99,6 +99,7 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-radius->units
 #. 6.6->settings-schema.json->menu-lens-width->units
 #. 6.6->settings-schema.json->titlebar-lens-width->units
+#. 6.6->settings-schema.json->edge-size->units
 msgid "px"
 msgstr ""
 
@@ -361,6 +362,16 @@ msgstr ""
 msgid ""
 "Clicks in the empty space around the panel go to the nearest button, so the "
 "screen corners keep working"
+msgstr ""
+
+#. 6.6->settings-schema.json->edge-size->description
+msgid "Edge size"
+msgstr ""
+
+#. 6.6->settings-schema.json->edge-size->tooltip
+msgid ""
+"How far the edge buttons reach in from the screen edge beside the bar. Shown "
+"in red for a moment while you change it"
 msgstr ""
 
 #. 6.6->settings-schema.json->instant-hide->description

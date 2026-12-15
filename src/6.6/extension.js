@@ -10,6 +10,10 @@ const Lib = load('lib');
 const Shaders = load('shaders');
 
 const FORWARDED = [Clutter.EventType.BUTTON_PRESS, Clutter.EventType.SCROLL];
+const EDGE_PREVIEW = new Clutter.Color({ red: 255, green: 0, blue: 0, alpha: 255 });
+const EDGE_CLEAR = new Clutter.Color({ red: 0, green: 0, blue: 0, alpha: 0 });
+const EDGE_PREVIEW_TIME = 2000;
+const MARGIN_EVENTS = [...FORWARDED, Clutter.EventType.BUTTON_RELEASE];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
@@ -31,7 +35,7 @@ const SLIDE_TIME = 200;
 const MEASURE_TIMEOUT = 500000;
 
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
-let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
+let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
 let titlebarSignals = [], titlebarHeight = 0, closed = false;
 const config = {};
 const panels = new Map();
@@ -92,6 +96,10 @@ function enable() {
     settings.bind('titlebar-follow', 'titlebarFollow', refresh);
     settings.bind('panel-enabled', 'panelEnabled', rebuild);
     settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
+    settings.bind('edge-size', 'edgeSize', () => {
+        refresh();
+        flashEdges();
+    });
     signals = [];
     closed = false;
     const on = (obj, name, fn) => signals.push([obj, obj.connect(name, fn)]);
@@ -174,6 +182,9 @@ function disable() {
     menus.forEach(detachMenu);
     menus.clear();
     stopTitlebars();
+    if (flashTimer)
+        GLib.source_remove(flashTimer);
+    flashTimer = 0;
     unloadHighlights();
     deleteStylesheet();
     endRelease();
@@ -589,6 +600,8 @@ function attach(panel) {
         s.bg = new St.Widget();
     }
     panel.actor.insert_child_at_index(s.bg, 0);
+    s.zones = [new Clutter.Actor(), new Clutter.Actor()];
+    s.zones.forEach(zone => panel.actor.add_child(zone));
     panel.actor.add_style_class_name('vitrin');
     if (highlights)
         panel.actor.add_style_class_name(highlights.scope);
@@ -600,8 +613,8 @@ function attach(panel) {
     } else {
         s.ids.push(panel.actor.connect('allocate', (actor, box, flags) => allocate(panel, s, flags)));
     }
-    if (config.edgeButtons)
-        s.ids.push(panel.actor.connect('captured-event', (actor, event) => forward(panel, event)));
+    s.ids.push(panel.actor.connect('captured-event', (actor, event) => captured(panel, s, event)),
+               panel.actor.connect('transitions-completed', () => claimInput(panel, s)));
 
     const base = () => PanelModule.Panel.prototype._getScaledPanelHeight.call(panel);
     panel._getScaledPanelHeight = () => base() + Lib.extraThickness(config.gap, config.innerPadding, global.ui_scale);
@@ -638,11 +651,49 @@ function attach(panel) {
         s.scene?.show();
         if (panel._hidden && adapting(s))
             measure(panel, s, shownOffset(panel), false);
-        return PanelModule.Panel.prototype._showPanel.call(panel);
+        PanelModule.Panel.prototype._showPanel.call(panel);
+        claimInput(panel, s);
+    };
+    panel._hidePanel = () => {
+        PanelModule.Panel.prototype._hidePanel.call(panel);
+        claimInput(panel, s);
+    };
+    panel._mouseOnPanel = () => {
+        if (!s.narrow)
+            return PanelModule.Panel.prototype._mouseOnPanel.call(panel);
+        panel.actor.sync_hover();
+        const [x, y] = global.get_pointer();
+        return s.zones.some(zone => inside(zone, x, y));
     };
 
     panels.set(panel, s);
+    claimInput(panel, s);
     return s;
+}
+
+function flashEdges() {
+    if (flashTimer)
+        GLib.source_remove(flashTimer);
+    panels.forEach((s, panel) => {
+        s.zones[1].set_background_color(EDGE_PREVIEW);
+        panel.peekPanel();
+    });
+    flashTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, EDGE_PREVIEW_TIME, () => {
+        flashTimer = 0;
+        panels.forEach(s => s.zones[1].set_background_color(EDGE_CLEAR));
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+function claimInput(panel, s) {
+    const moving = panel.actor.get_transition('x') || panel.actor.get_transition('y');
+    const narrow = !s.detached && !(panel._hidden && !moving);
+    if (s.narrow === narrow)
+        return;
+    s.narrow = narrow;
+    Main.layoutManager.untrackChrome(panel.actor);
+    Main.layoutManager.trackChrome(panel.actor, { affectsInputRegion: !narrow });
+    s.zones.forEach(zone => narrow ? Main.layoutManager.trackChrome(zone, { affectsInputRegion: true }) : Main.layoutManager.untrackChrome(zone));
 }
 
 function detach(s, panel) {
@@ -650,8 +701,11 @@ function detach(s, panel) {
     s.ids.forEach(id => panel.actor.disconnect(id));
     if (panel._destroyed) {
         s.bg.destroy();
+        s.zones.forEach(zone => zone.destroy());
         return;
     }
+    claimInput(panel, s);
+    s.zones.forEach(zone => zone.destroy());
     for (const box of regions(panel)) {
         untag(box);
         setLight(panel, box, false, false);
@@ -668,6 +722,8 @@ function detach(s, panel) {
     delete panel._setPanelHeight;
     delete panel._queueShowHidePanel;
     delete panel._showPanel;
+    delete panel._hidePanel;
+    delete panel._mouseOnPanel;
     panel._moveResizePanel();
 }
 
@@ -675,6 +731,12 @@ function allocate(panel, s, flags) {
     const b = panel.actor.get_allocation_box();
     const width = b.get_width(), height = b.get_height(), scale = global.ui_scale;
     const box = Lib.barBox(panel.is_vertical, width, height, config.gap, config.sideMargin, scale);
+    const edge = config.edgeButtons ? Math.max(1, Math.round(config.edgeSize * scale)) : 0;
+    const zones = Lib.inputZones(panel.panelPosition, width, height, box, edge);
+    s.zones.forEach((zone, i) => {
+        const r = zones[i] ?? { x: 0, y: 0, width: 0, height: 0 };
+        placeChild(zone, new Clutter.ActorBox({ x1: r.x, y1: r.y, x2: r.x + r.width, y2: r.y + r.height }), flags);
+    });
     if (s.effects) {
         setGlass(s, width, height, { x: box.x1, y: box.y1 }, panelStyle());
         placeChild(s.bg, new Clutter.ActorBox({ x1: 0, y1: 0, x2: width, y2: height }), flags);
@@ -1124,6 +1186,30 @@ function populate(scene, actors = backdropActors()) {
             scene.set_child_at_index(clone, i);
         }
     });
+}
+
+function captured(panel, s, event) {
+    const type = event.type();
+    const [x, y] = event.get_coords();
+    if (s.narrow && MARGIN_EVENTS.includes(type) && !s.zones.some(zone => inside(zone, x, y))) {
+        if (type === Clutter.EventType.BUTTON_PRESS) {
+            windowAt(x, y)?.activate(event.get_time());
+            panel._leavePanel();
+        }
+        return Clutter.EVENT_STOP;
+    }
+    return config.edgeButtons ? forward(panel, event) : Clutter.EVENT_PROPAGATE;
+}
+
+function inside(actor, x, y) {
+    const [ax, ay] = actor.get_transformed_position().map(Math.round);
+    const [width, height] = actor.get_transformed_size().map(Math.round);
+    return x >= ax && x < ax + width && y >= ay && y < ay + height;
+}
+
+function windowAt(x, y) {
+    return global.get_window_actors().reverse().map(actor => actor.visible && actor.meta_window)
+        .find(win => win && Lib.intersects(win.get_frame_rect(), { x, y, width: 1, height: 1 })) ?? null;
 }
 
 function forward(panel, event) {

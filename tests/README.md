@@ -71,7 +71,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `4k-hidpi-autohide` | 3840×2160 at 2×, intelligent hide | HiDPI, instant hide, the glass pausing while the panel is hidden |
 | `1080p-left-vertical` | Left panel | Vertical panel, home menu and pop-ups |
 | `1080p-right-vertical` | Right panel | Vertical panel and home menu |
-| `1080p-side-margins` | Gap 16, side margins 300, radius 20 | Custom shape |
+| `1080p-side-margins` | Gap 16, side margins 300, radius 20 | Custom shape, clicks beside the bar |
 | `1080p-two-panels` | Bottom and top panels | Several panels at once |
 | `1080p-features-off` | Intelligent hide, edge buttons, instant hide and the round menu button off | Every behavior switched off |
 | `1080p-dark-no-padding` | Near-black wallpaper, inner padding 0 | Exact glass edge positions, no bright outline |
@@ -101,6 +101,9 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
 **Edge buttons and auto-hide**
 - Clicks in the screen corners reach the first and last applet, or nothing when the option is off.
+- Beside a bar with side margins (`1080p-side-margins`): a click focuses the window underneath instead of an applet, a second click on the now focused window never reaches Cinnamon, the panel doesn't count the pointer there as on it, and a click on the screen's edge row still reaches the nearest applet.
+- Raising Edge size to 6 px makes the strip 6 px tall, paints it red right away and clears it 2 seconds later, and a click 5 px above the edge in a margin then reaches the nearest applet.
+- With auto-hide and the pointer resting beside the bar, the panel hides once and stays hidden, and it still reveals from the edge under the margin and under the bar.
 - An intelligently hidden panel hides at once, or after the hide delay, when a window covers it, and comes back.
 - While hidden, its glass pauses without changing a pixel of the strip left on screen.
 

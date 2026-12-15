@@ -33,7 +33,7 @@ Open *System Settings → Extensions → Vitrin*.
 | Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the Style tab's, for pop-up menus only. Highlights inside a pop-up always follow its corners |
 | Title bars | Title bars | Style title bars (off by default; can make older or integrated graphics stutter), follow global style settings |
 | Title bars | Molten Quartz | The global glass settings, for title bars only. Lens width is limited to three quarters of the title bar |
-| Behavior | Panel | Extend edge buttons to the screen edges; hide instantly when a window touches the panel |
+| Behavior | Panel | Extend edge buttons to the screen edges, and how far they reach in from the edge (shown in red while you change it); hide instantly when a window touches the panel |
 | Behavior | Title bars | Disable the effect on maximized windows |
 
 ## Notes

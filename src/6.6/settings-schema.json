@@ -62,7 +62,7 @@
         "section-behavior": {
             "type": "section",
             "title": "Panel",
-            "keys": ["edge-buttons", "instant-hide"]
+            "keys": ["edge-buttons", "edge-size", "instant-hide"]
         },
         "section-behavior-titlebar": {
             "type": "section",
@@ -494,6 +494,17 @@
         "default": true,
         "description": "Extend edge buttons to the screen edges",
         "tooltip": "Clicks in the empty space around the panel go to the nearest button, so the screen corners keep working"
+    },
+    "edge-size": {
+        "type": "spinbutton",
+        "default": 2,
+        "min": 1,
+        "max": 32,
+        "step": 1,
+        "units": "px",
+        "description": "Edge size",
+        "tooltip": "How far the edge buttons reach in from the screen edge beside the bar. Shown in red for a moment while you change it",
+        "dependency": "edge-buttons"
     },
     "instant-hide": {
         "type": "switch",

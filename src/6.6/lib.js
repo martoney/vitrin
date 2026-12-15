@@ -19,6 +19,18 @@ function barBox(vertical, width, height, gap, side, scale) {
     return { x1: ix, y1: iy, x2: width - ix, y2: height - iy };
 }
 
+function inputZones(position, width, height, bar, edge) {
+    const zones = [position >= 2 ? { x: 0, y: bar.y1, width, height: bar.y2 - bar.y1 } : { x: bar.x1, y: 0, width: bar.x2 - bar.x1, height }];
+    if (edge > 0)
+        zones.push([
+            { x: 0, y: 0, width, height: edge },
+            { x: 0, y: height - edge, width, height: edge },
+            { x: 0, y: 0, width: edge, height },
+            { x: width - edge, y: 0, width: edge, height },
+        ][position]);
+    return zones;
+}
+
 function clampToContent(x, y, box, pad) {
     return [
         clamp(x, box.x + pad.left + 1, box.x + box.width - pad.right - 2),

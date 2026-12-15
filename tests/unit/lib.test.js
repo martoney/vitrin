@@ -382,3 +382,27 @@ test('titlebarPlan lets a window that is still animating hide nothing below it',
     assert.deepEqual(plan([below, win('max', 0, 0, 1920, 1040, { title: 0, settled: false })]), { a: [] });
     assert.deepEqual(plan([below, win('fs', 0, 0, 1920, 1080, { fullscreen: true, settled: true })]), {});
 });
+
+test('inputZones keeps the bar across the panel and only an edge strip beside it', () => {
+    const bar = Lib.barBox(false, 1920, 60, 10, 500, 1);
+    assert.deepEqual(Lib.inputZones(1, 1920, 60, bar, 1), [
+        { x: 500, y: 0, width: 920, height: 60 },
+        { x: 0, y: 59, width: 1920, height: 1 },
+    ]);
+    assert.deepEqual(Lib.inputZones(0, 1920, 60, bar, 2)[1], { x: 0, y: 0, width: 1920, height: 2 });
+    assert.deepEqual(Lib.inputZones(1, 1920, 60, bar, 0), [{ x: 500, y: 0, width: 920, height: 60 }]);
+});
+
+test('inputZones turns with vertical panels', () => {
+    const bar = Lib.barBox(true, 60, 1080, 10, 300, 1);
+    assert.deepEqual(Lib.inputZones(2, 60, 1080, bar, 1), [
+        { x: 0, y: 300, width: 60, height: 480 },
+        { x: 0, y: 0, width: 1, height: 1080 },
+    ]);
+    assert.deepEqual(Lib.inputZones(3, 60, 1080, bar, 1)[1], { x: 59, y: 0, width: 1, height: 1080 });
+});
+
+test('inputZones covers the whole panel when there are no side margins', () => {
+    const bar = Lib.barBox(false, 1920, 60, 10, 0, 1);
+    assert.deepEqual(Lib.inputZones(1, 1920, 60, bar, 1)[0], { x: 0, y: 0, width: 1920, height: 60 });
+});

@@ -98,7 +98,7 @@ These settings appear when the background is Molten Quartz.
 
 **Gap to the screen edge** is the space between the panel and the screen edge it is attached to. Pop-up menus that open from the panel keep the same distance from it. A gap of 0 makes the panel touch the edge, like a classic panel.
 
-**Side margins** is the space between the ends of the panel and the sides of the screen. Large values turn a full-width panel into a shorter, centered bar; pop-up menus also stay inside these margins.
+**Side margins** is the space between the ends of the panel and the sides of the screen. Large values turn a full-width panel into a shorter, centered bar; pop-up menus also stay inside these margins. The space beside the bar belongs to the windows underneath: clicks there reach them, and an auto-hiding panel counts the pointer there as gone.
 
 **Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
 
@@ -151,9 +151,12 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 | Setting | Default |
 |---|---|
 | Extend edge buttons to the screen edges | On |
+| Edge size | 2 px (1–32 px) |
 | Hide instantly when a window touches the panel | On |
 
-**Extend edge buttons to the screen edges** sends clicks and scrolls in the empty space around the panel to the nearest button. Throwing the pointer into a screen corner and clicking still opens the menu or shows the desktop, even though the panel floats away from the edge.
+**Extend edge buttons to the screen edges** sends clicks and scrolls in the empty space around the panel to the nearest button. Beside a bar with side margins, only a thin strip along the screen edge does this, so windows there stay clickable. Throwing the pointer into a screen corner and clicking still opens the menu or shows the desktop, even though the panel floats away from the edge.
+
+**Edge size** is how far that strip reaches in from the screen edge. While you change it, the strip shows in bright red for two seconds, and a hidden panel peeks out so you can see it.
 
 **Hide instantly when a window touches the panel** applies to panels set to auto-hide or intelligently hide in Cinnamon's panel settings. The panel hides as soon as a window covers it, instead of waiting for the hide delay. The delay still applies when the pointer leaves the panel.
 

@@ -4,6 +4,8 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- Fixed the empty space beside a panel with side margins swallowing clicks: windows under it now get them, and an auto-hiding panel hides when the pointer moves there. The screen corners and a strip along the screen edge still reach the outermost buttons; a new Edge size setting on the Behavior tab sets how wide that strip is, and shows it in red while you change it.
+
 ## 1.1.0 - 2026-12-14
 
 - Optional Molten Quartz title bars, off by default. The title bars Cinnamon draws lose their color and show the windows below, like the panel, while the title and buttons stay crisp. Title bars that can't be seen, such as those under a fullscreen window, cost nothing. On older or integrated graphics they can make the desktop stutter.

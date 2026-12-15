@@ -41,7 +41,7 @@ SCENARIOS = {
     '4k-hidpi-autohide': dict(res=(3840, 2160), scale=2, height=45, autohide='intel', menu=True),
     '1080p-left-vertical': dict(panels={1: 'left'}, height=48, menu=True, popups=True),
     '1080p-right-vertical': dict(panels={1: 'right'}, height=48, menu=True),
-    '1080p-side-margins': dict(settings={'gap': 16, 'side-margin': 300, 'radius': 20}),
+    '1080p-side-margins': dict(margin_clicks=True, settings={'gap': 16, 'side-margin': 300, 'radius': 20}),
     '1080p-two-panels': dict(panels={1: 'bottom', 2: 'top'}),
     '1080p-features-off': dict(autohide='intel', settings={'edge-buttons': False, 'instant-hide': False, 'round-menu': False}),
     '1080p-dark-no-padding': dict(wallpaper='dark', settings={'inner-padding': 0}),
@@ -1256,6 +1256,102 @@ def settings_value(key, values):
     return values.get(key, schema[key]['default'])
 
 
+def check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home):
+    for title, color in (('vitrin-margin', '#20a040'), ('vitrin-other', '#4040c0')):
+        procs.append(subprocess.Popen([sys.executable, '-c', COLOR_WINDOW_PY, title, color], env=env, stdout=log, stderr=log))
+        cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) !== null', 10)
+    time.sleep(1)
+    bottom = p['y'] + p['height']
+    frame = cin.eval('global.__vt.placeWindow("vitrin-margin", %d, %d, 200, %d)' % (p['x'] + 40, bottom - 250, 250))
+    cin.eval('global.__vt.placeWindow("vitrin-other", 900, 100, 400, 300)')
+    cin.eval('global.__vt.raiseWindow("vitrin-other")')
+    time.sleep(0.5)
+    focused = 'global.display.focus_window ? global.display.focus_window.get_title() : null'
+    inside = (p['x'] + 120, p['y'] + p['height'] // 2)
+    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % inside)
+    time.sleep(0.4)
+    cin.eval('global.__vt.click()')
+    time.sleep(0.6)
+    hits, focus = cin.eval('global.__vt.disarm()'), cin.eval(focused)
+    hover = '(() => { const P = global.__vt.list()[0]; return [P._mouseOnPanel(), P._mouseEntered]; })()'
+    margin_hover = cin.eval(hover)
+    applet = p['applets'][0]
+    cin.eval('global.__vt.move(%d, %d)' % (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2))
+    time.sleep(0.4)
+    bar_hover = cin.eval(hover)
+    cin.eval('global.__vt.move(%d, %d)' % inside)
+    time.sleep(0.4)
+    checks.check('margin-is-not-hover-on-panel', margin_hover == [False, False] and bar_hover[0],
+                 f'on panel / entered: in the margin after a click {margin_hover}, on the bar {bar_hover}')
+    covers = frame[1] + frame[3] > inside[1]
+    checks.check('margin-click-reaches-window-below', covers and focus == 'vitrin-margin' and hits == [],
+                 f'window frame {frame}, click at {inside}, focused {focus}, applet hits {hits}')
+    cin.eval('''global.__vtSeen = 0; global.__vtSeenId = global.stage.connect('captured-event', (a, e) =>
+        (e.type() === imports.gi.Clutter.EventType.BUTTON_PRESS && global.__vtSeen++, imports.gi.Clutter.EVENT_PROPAGATE))''')
+    cin.eval('global.__vt.click()')
+    time.sleep(0.6)
+    seen = cin.eval('(() => { global.stage.disconnect(global.__vtSeenId); return global.__vtSeen; })()')
+    checks.check('margin-click-on-focused-window-skips-cinnamon', seen == 0 and cin.eval(focused) == 'vitrin-margin',
+                 f'{seen} presses reached Cinnamon, focused {cin.eval(focused)}')
+    cin.eval('global.__vt.raiseWindow("vitrin-other")')
+    edge = (p['x'] + 120, bottom - 1)
+    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % edge)
+    time.sleep(0.4)
+    cin.eval('global.__vt.click()')
+    time.sleep(0.6)
+    hits = cin.eval('global.__vt.disarm()')
+    expected = [p['applets'][0]['uuid']] if edge_buttons else []
+    checks.check('margin-edge-row-reaches-nearest-applet', hits == expected, f'click at {edge}, hits {hits}, expected {expected}')
+    strip = '''(() => { const s = global.__vt.mod().panels.get(global.__vt.list()[0]); const z = s.zones[1];
+        return [Math.round(z.get_height()), z.background_color.alpha]; })()'''
+    write_settings(cin, home, {'edge-size': 6})
+    cin.wait('global.__vt.mod().config.edgeSize === 6', 10)
+    flashing = cin.eval(strip)
+    time.sleep(2.5)
+    settled = cin.eval(strip)
+    deep = (p['x'] + 120, bottom - 5)
+    cin.eval('global.__vt.arm(); global.__vt.move(%d, %d)' % deep)
+    time.sleep(0.4)
+    cin.eval('global.__vt.click()')
+    time.sleep(0.6)
+    hits = cin.eval('global.__vt.disarm()')
+    write_settings(cin, home, {'edge-size': settings_value('edge-size', {})})
+    cin.wait(f"global.__vt.mod().config.edgeSize === {settings_value('edge-size', {})}", 10)
+    time.sleep(2.5)
+    checks.check('edge-size-sets-and-previews-the-strip', flashing == [6, 255] and settled == [6, 0] and hits == expected,
+                 f'strip height and red alpha right after the change {flashing}, 2.5 s later {settled}; click at {deep} hits {hits}')
+    count = '''(() => { const P = global.__vt.list()[0]; global.__vtCount = { hide: 0, show: 0, base: [P._hidePanel, P._showPanel] };
+        P._hidePanel = () => { global.__vtCount.hide++; global.__vtCount.base[0](); };
+        P._showPanel = () => { if (P._hidden) global.__vtCount.show++; global.__vtCount.base[1](); }; return true; })()'''
+    counted = '''(() => { const P = global.__vt.list()[0]; [P._hidePanel, P._showPanel] = global.__vtCount.base;
+        return [global.__vtCount.hide, global.__vtCount.show, P._hidden]; })()'''
+    hidden = 'global.__vt.list()[0]._hidden'
+    cin.eval('global.__vt.move(%d, %d)' % inside)
+    cin.eval(count)
+    gset('org.cinnamon', 'panels-autohide', strv([f'{p["id"]}:true']))
+    time.sleep(HIDE_DELAY / 1000 * 4)
+    hides, shows, parked = cin.eval(counted)
+    reveals = {}
+    for name, point in (('margin edge', (p['x'] + 120, bottom - 1)), ('bar edge', (p['x'] + p['width'] // 2, bottom - 1))):
+        cin.eval('global.__vt.move(%d, %d)' % inside)
+        try:
+            cin.wait(hidden, HIDE_DELAY / 1000 * 3)
+        except TimeoutError:
+            pass
+        cin.eval('global.__vt.move(%d, %d)' % point)
+        try:
+            reveals[name] = bool(cin.wait(f'!{hidden}', 3))
+        except TimeoutError:
+            reveals[name] = False
+    gset('org.cinnamon', 'panels-autohide', strv([f'{p["id"]}:false']))
+    cin.wait(f'!{hidden}', 5)
+    checks.check('autohide-stays-hidden-beside-the-bar', hides == 1 and shows == 0 and parked and all(reveals.values()),
+                 f'with the pointer in a side margin: {hides} hides, {shows} shows, hidden {parked}; reveals from the edge {reveals}')
+    for title in ('vitrin-margin', 'vitrin-other'):
+        cin.eval(f'global.__vt.colorWindow({json.dumps(title)}).delete(global.get_current_time())')
+    time.sleep(0.5)
+
+
 def edge_corners(p):
     x0, y0 = p['x'], p['y']
     x1, y1 = p['x'] + p['width'] - 1, p['y'] + p['height'] - 1
@@ -1453,6 +1549,8 @@ def run_scenario(name, tmp):
                 hits = cin.eval('global.__vt.disarm()')
                 expected = [applet['uuid']] if edge_buttons else []
                 checks.check(f'{tag}-corner-click-{corner[0]}x{corner[1]}', hits == expected, f'hits {hits}, expected {expected}')
+            if sc.get('margin_clicks'):
+                check_margin_clicks(cin, checks, p, env, procs, log, edge_buttons, home)
             for applet in (p['applets'][0], p['applets'][-1]):
                 cin.eval('global.__vt.move(%d, %d)' % (applet['x'] + applet['width'] // 2, applet['y'] + applet['height'] // 2))
                 time.sleep(0.4)
