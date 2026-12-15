@@ -142,6 +142,11 @@ def build_spice(into, version):
     write_version(into / UUID / 'files' / UUID / 'metadata.json', version)
 
 
+def run_tests():
+    env = {key: value for key, value in os.environ.items() if key != 'GITHUB_TOKEN'}
+    subprocess.run(['make', 'test'], cwd=ROOT, check=True, env=env)
+
+
 def submit(version, spices, branch, tests):
     notes = require_release_state(version)
     require_clean_spices(spices)
@@ -149,7 +154,7 @@ def submit(version, spices, branch, tests):
         git('add', 'src/po')
         git('commit', '-q', '-m', 'Update translations from Spices')
     if tests:
-        subprocess.run(['make', 'test'], cwd=ROOT, check=True)
+        run_tests()
 
     branch = branch or f'{UUID}-{version}'
     existing = bool(git('branch', '--list', branch, cwd=spices))
@@ -176,7 +181,7 @@ def release(version, dry_run, tests):
     if not dry_run and not os.environ.get('GITHUB_TOKEN'):
         sys.exit('set GITHUB_TOKEN to a token that can create releases in ' + REPO)
     if tests:
-        subprocess.run(['make', 'test'], cwd=ROOT, check=True)
+        run_tests()
     changelog, _ = cut_release(CHANGELOG.read_text(), version, datetime.date.today().isoformat())
     write_version(METADATA, version)
     CHANGELOG.write_text(changelog)

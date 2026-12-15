@@ -155,7 +155,10 @@ function enable() {
     on(global.display, 'grab-op-begin', () => drag(true));
     on(global.display, 'grab-op-end', () => drag(false));
     on(global.display, 'restacked', () => repopulate());
-    on(global.display, 'window-created', syncPreview);
+    on(global.display, 'notify::focus-window', syncPreview);
+    on(global.display, 'in-fullscreen-changed', repaint);
+    on(Main.overview, 'showing', repaint);
+    on(Main.overview, 'hidden', repaint);
     on(global.display, 'gl-video-memory-purged', loadHighlights);
     on(global.workspace_manager, 'active-workspace-changed', soon);
     on(global.settings, 'changed::panels-enabled', refresh);
@@ -168,14 +171,11 @@ function enable() {
     }
     on(settings, 'settings-changed', mirrorStyles);
     try {
-        syncMenus();
-        syncTitlebars();
-        syncTooltips();
-        syncNotifications();
-        syncOsds();
-        syncSwitchers();
+        syncAll();
         refresh();
         mirrorStyles();
+        if (config.notificationPreview && !previewWindow())
+            settings.setValue('notification-preview', 0);
         syncPreview();
     } catch (e) {
         disable();
@@ -185,15 +185,32 @@ function enable() {
 }
 
 function restoreDefaults() {
-    for (const [key, data] of Object.entries(settings.settingsData))
+    for (const data of Object.values(settings.settingsData))
         if (data?.default !== undefined)
-            settings.setValue(key, data.default);
+            data.value = data.default;
+    settings._saveToFile();
     rebuild();
     mirrorStyles();
 }
 
+function syncAll() {
+    syncMenus();
+    syncTitlebars();
+    syncTooltips();
+    syncNotifications();
+    syncOsds();
+    syncSwitchers();
+}
+
+function repaint() {
+    panels.forEach((s, panel) => claimInput(panel, s));
+    floats().forEach(styleFloat);
+    soon();
+}
+
 function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
+    let changed = false;
     for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
                                           ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS],
                                           ['notification', config.notificationFollow, Lib.NOTIFICATION_STYLE_KEYS],
@@ -203,10 +220,15 @@ function mirrorStyles() {
             continue;
         for (const key of keys) {
             const value = prefix === 'titlebar' && key === 'lens-width' ? Math.min(settings.getValue(key), limit) : settings.getValue(key);
-            if (settings.getValue(`${prefix}-${key}`) !== value)
-                settings.setValue(`${prefix}-${key}`, value);
+            const data = settings.settingsData[`${prefix}-${key}`];
+            if (data.value === value)
+                continue;
+            data.value = value;
+            changed = true;
         }
     }
+    if (changed)
+        settings._saveToFile();
 }
 
 function disable() {
@@ -240,8 +262,7 @@ function rebuild() {
     menus.clear();
     panels.forEach(detach);
     panels.clear();
-    syncMenus();
-    syncTitlebars();
+    syncAll();
     refresh();
     if (menuPatch)
         open.forEach(menu => buildMenuGlass(attachMenu(menu)));
@@ -374,6 +395,7 @@ function refresh() {
         if (!panel || panel._destroyed || !config.panelEnabled)
             continue;
         const s = panels.get(panel) || attach(panel);
+        claimInput(panel, s);
         const p = Lib.barPadding(panel.is_vertical, config.gap, config.sideMargin, config.innerPadding);
         if (!s.effects) {
             s.bg.style_class = POSITION_CLASS[panel.panelPosition];
@@ -522,7 +544,7 @@ function untag(actor) {
 
 function measureAll() {
     panels.forEach((s, panel) => {
-        if (panel._destroyed || !s.effects)
+        if (panel._destroyed || !s.effects || Main.uiGroup.get_skip_paint(panel.actor))
             return;
         regions(panel).forEach(box => glyphs(box));
         if (busy(s) || !adapting(s) || panel._hidden || !panel.actor.visible)
@@ -745,17 +767,19 @@ function claimInput(panel, s) {
     if (panel._destroyed)
         return;
     const moving = panel.actor.get_transition('x') || panel.actor.get_transition('y');
-    const narrow = !s.detached && !(panel._hidden && !moving);
+    const narrow = !s.detached && !(panel._hidden && !moving) && !Main.uiGroup.get_skip_paint(panel.actor);
     if (s.narrow === narrow)
         return;
     s.narrow = narrow;
     Main.layoutManager._chrome.modifyActorParams(panel.actor, { affectsInputRegion: !narrow });
-    s.zones.forEach(zone => narrow ? Main.layoutManager.trackChrome(zone, { affectsInputRegion: true }) : Main.layoutManager.untrackChrome(zone));
+    s.zones.forEach(zone => narrow ? Main.layoutManager.trackChrome(zone, { affectsInputRegion: true, affectsStruts: false })
+        : Main.layoutManager.untrackChrome(zone));
 }
 
 function detach(s, panel) {
     s.detached = true;
-    s.ids.forEach(id => panel.actor.disconnect(id));
+    if (!panel.actor.is_finalized())
+        s.ids.forEach(id => panel.actor.disconnect(id));
     if (panel._destroyed) {
         PANEL_OVERRIDES.forEach(name => delete panel[name]);
         s.bg.destroy();
@@ -1021,8 +1045,10 @@ function placeMenu(ms, [x, y]) {
 }
 
 function openedMenu(ms) {
+    if (!ms.glass)
+        return styleMenu(ms);
     glyphs(ms.menu.actor);
-    if (!ms.glass || !menuStyle().adaptGlyphs)
+    if (!menuStyle().adaptGlyphs)
         return styleMenu(ms);
     const actor = ms.menu.actor;
     const [, , width, height] = actor.get_preferred_size();
@@ -1250,7 +1276,7 @@ function styleFloat(f) {
         actor.add_style_class_name(highlights.scope);
     glass ? actor.add_style_class_name(`vitrin-${f.kind}-glass`) : actor.remove_style_class_name(`vitrin-${f.kind}-glass`);
     glass && style.adaptGlyphs && f.light ? actor.add_style_class_name('vitrin-light') : actor.remove_style_class_name('vitrin-light');
-    if (!glass || !f.holder.visible)
+    if (!glass || !f.holder.visible || Main.uiGroup.get_skip_paint(f.holder))
         return dropFloatGlass(f);
     if (!f.bg) {
         createGlass(f);
@@ -1324,21 +1350,29 @@ function dropFloatGlass(f) {
     dropGlass(f);
 }
 
+function previewWindow() {
+    const pid = config.notificationPreview;
+    return global.get_window_actors().some(actor => !actor.is_destroyed() && actor.meta_window.get_pid() === pid);
+}
+
 function syncPreview() {
     const pid = config.notificationPreview;
-    const win = pid ? global.get_window_actors().map(actor => actor.meta_window).find(w => w.get_pid() === pid) ?? null : null;
-    if (win === preview?.win)
+    const show = !!pid && global.display.focus_window?.get_pid() === pid;
+    if (show === !!preview)
         return;
-    dropPreview();
-    if (!win)
+    if (!show) {
+        dropPreview();
+        if (pid && !previewWindow())
+            settings.setValue('notification-preview', 0);
         return;
+    }
     const source = new MessageTray.SystemNotificationSource();
     Main.messageTray.add(source);
     const notification = new MessageTray.Notification(source, meta.name, _('Notifications look like this with the current settings.'),
         { silent: true });
     notification.setTransient(true);
     const bin = Main.messageTray._notificationBin;
-    preview = { win, source, bin, id: win.connect('unmanaged', dropPreview),
+    preview = { source, bin,
                 shown: bin.connect('show', () => bin.child === notification.actor && notification.setUrgency(MessageTray.Urgency.CRITICAL)) };
     source.notify(notification);
 }
@@ -1346,7 +1380,6 @@ function syncPreview() {
 function dropPreview() {
     if (!preview)
         return;
-    preview.win.disconnect(preview.id);
     preview.bin.disconnect(preview.shown);
     preview.source.destroy();
     preview = null;
@@ -1383,7 +1416,7 @@ function unwatch(ids) {
 }
 
 function watchWindow(win, actor) {
-    if (watched.has(win))
+    if (watched.has(win) || actor.is_destroyed())
         return;
     const ids = [[actor, actor.connect('notify::visible', queueTitlebars)], [actor, actor.connect('transitions-completed', queueTitlebars)]];
     for (const name of ['position-changed', 'size-changed', 'notify::fullscreen', 'notify::maximized-horizontally', 'notify::maximized-vertically'])
@@ -1437,10 +1470,11 @@ function updateTitlebars() {
         limitTitlebarLens();
     }
     const actors = new Map(windows.map(w => [w.id, w.actor]));
+    const backgrounds = backgroundActors();
     for (const [win, entry] of plan) {
         const t = titlebars.get(win) ?? attachTitlebar(actors.get(win));
         if (t)
-            layoutTitlebar(t, entry, entry.backdrop.map(lower => actors.get(lower)), style);
+            layoutTitlebar(t, entry, [...backgrounds, ...entry.backdrop.map(lower => actors.get(lower))], style);
     }
 }
 
@@ -1513,7 +1547,7 @@ function layoutTitlebar(t, entry, backdrop, style) {
     setGlass(t, width, height, { x: -1, y: -1 }, { ...style, lensWidth, radius: 0, shadow: 0 });
     t.composite.uniforms = { width, height: 2 * height, bar: height, halo: style.glyphShadow, spread: 1.5 * global.ui_scale };
     t.follow();
-    populate(t.scene, [...backgroundActors(), ...backdrop]);
+    populate(t.scene, backdrop);
 }
 
 function detachTitlebar(t) {

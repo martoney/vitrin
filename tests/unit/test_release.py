@@ -1,8 +1,11 @@
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
+SCRIPTS = Path(__file__).resolve().parents[2] / 'scripts'
+sys.path.insert(0, str(SCRIPTS))
 import release
 
 CHANGELOG = """# Changelog
@@ -41,6 +44,19 @@ class Release(unittest.TestCase):
         self.assertEqual(release.semver('1.10.2'), (1, 10, 2))
         self.assertGreater(release.semver('1.10.0'), release.semver('1.9.9'))
         self.assertIsNone(release.semver('v1.0'))
+
+    def test_tests_run_without_the_release_token(self):
+        with mock.patch.dict(os.environ, {'GITHUB_TOKEN': 'secret'}), mock.patch('subprocess.run') as run:
+            release.run_tests()
+        self.assertEqual(run.call_args.args[0], ['make', 'test'])
+        self.assertNotIn('GITHUB_TOKEN', run.call_args.kwargs['env'])
+        self.assertIn('PATH', run.call_args.kwargs['env'])
+
+    def test_spices_checks_download_pinned_commits(self):
+        script = (SCRIPTS / 'spices-check.sh').read_text()
+        self.assertNotIn('master', script)
+        self.assertRegex(script, r'SPICES_COMMIT=[0-9a-f]{40}\n')
+        self.assertRegex(script, r'CHECKER_COMMIT=[0-9a-f]{40}\n')
 
 
 if __name__ == '__main__':

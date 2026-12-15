@@ -6,7 +6,8 @@ from gi.repository import Gio, GLib
 from xapp.SettingsWidgets import SettingsWidget, SettingsLabel
 
 UUID = 'vitrin'
-gettext.bindtextdomain(UUID, GLib.get_user_data_dir() + '/locale')
+if not __file__.startswith('/usr/'):
+    gettext.bindtextdomain(UUID, GLib.get_user_data_dir() + '/locale')
 
 
 class Preview(SettingsWidget):
@@ -21,7 +22,7 @@ class Preview(SettingsWidget):
     def publish(self, value):
         self.settings.settings[self.target]['value'] = value
         self.settings.save_settings()
-        Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+        Gio.bus_get(Gio.BusType.SESSION, None, lambda source, result: Gio.bus_get_finish(result).call(
             'org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
             GLib.Variant('(ssss)', (UUID, self.settings.instance_id, self.target, json.dumps(value))),
-            None, Gio.DBusCallFlags.NONE, -1, None)
+            None, Gio.DBusCallFlags.NONE, -1, None, None))
