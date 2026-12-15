@@ -368,6 +368,30 @@ test('styleFor gives title bars the panel style until they are uncoupled', () =>
     assert.equal(own.shadow, 0.2);
 });
 
+test('styleFor gives tooltips the global style until they are uncoupled, without a highlight color', () => {
+    const config = { ...CONFIG, tooltipFollow: true, tooltipBackground: 'theme', tooltipRadius: 6, tooltipLensWidth: 12,
+                     tooltipAdaptGlyphs: false, tooltipHighlightColor: 'red' };
+    assert.deepEqual(Lib.styleFor(config, 'tooltip'), Lib.styleFor(config, 'panel'));
+    const own = Lib.styleFor({ ...config, tooltipFollow: false }, 'tooltip');
+    assert.equal(own.background, 'theme');
+    assert.equal(own.radius, 6);
+    assert.equal(own.lensWidth, 12);
+    assert.equal(own.adaptGlyphs, false);
+    assert.equal(own.highlightColor, 'rgba(255,255,255,0.16)');
+});
+
+test('tooltipCss outranks the theme #Tooltip rule and only clears the background in glass mode', () => {
+    const css = Lib.tooltipCss('vitrin-abc', { glass: true, radius: 12, shadow: 0.2, glyphShadow: 0.4 });
+    for (const selector of css.split('{').slice(0, -1).map(block => block.split('}').pop().trim()))
+        assert.match(selector, /^#Tooltip\.vitrin-tooltip\.vitrin-abc(\.vitrin-tooltip-glass(\.vitrin-light)?)?$/);
+    assert.match(css, /^#Tooltip\.vitrin-tooltip\.vitrin-abc \{\n    border-radius: 12px;\n    box-shadow: 0 2px 12px rgba\(0, 0, 0, 0\.2\);/);
+    assert.match(css, /\.vitrin-tooltip-glass \{\n    background-color: transparent;[^}]*text-shadow: 0 1px 3px rgba\(0, 0, 0, 0\.4\);/);
+    assert.match(css, /\.vitrin-tooltip-glass\.vitrin-light \{\n    color: rgba\(20, 20, 22, 0\.9\);/);
+    const theme = Lib.tooltipCss('vitrin-abc', { glass: false, radius: 12, shadow: 0.2, glyphShadow: 0.4 });
+    assert.match(theme, /border-radius: 12px/);
+    assert.doesNotMatch(theme, /vitrin-tooltip-glass|background-color/);
+});
+
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
     assert.equal(Lib.lensLimit(37, 1), 28);
     assert.equal(Lib.lensLimit(74, 2), 28);

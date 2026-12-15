@@ -50,6 +50,7 @@ SCENARIOS = {
     '1440p-split-hidpi': dict(res=(2560, 1440), scale=2, wallpaper='split', popups=True),
     '1440p-hidpi-color': dict(res=(2560, 1440), scale=2),
     '1080p-titlebars': dict(wallpaper='dark', titlebars=True, settings={'titlebar-enabled': True, 'adapt-glyphs': False}),
+    '1080p-tooltips': dict(tooltips=True, settings={'tooltip-enabled': True}),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -567,6 +568,29 @@ global.__vt = {
                     if (c._applet)
                         delete c._applet.on_applet_clicked;
         return global.__hits;
+    },
+    tooltips() {
+        const St = imports.gi.St;
+        const m = this.mod();
+        const children = Main.uiGroup.get_children();
+        return children.filter(a => a instanceof St.Label && a.get_name() === 'Tooltip' && a.visible).map(a => {
+            const ts = m && m.tooltips.get(a);
+            const box = a.get_allocation_box(), node = a.get_theme_node(), c = node.get_background_color();
+            const bg = ts && ts.bg;
+            const g = bg ? bg.get_allocation_box() : null;
+            return {
+                text: a.text, classes: a.get_style_class_name() || '',
+                box: [box.x1, box.y1, box.get_width(), box.get_height()], opacity: a.opacity,
+                radius: node.get_border_radius(St.Corner.TOPLEFT), background: [c.red, c.green, c.blue, c.alpha],
+                padding: node.get_padding(St.Side.TOP),
+                glass: bg ? { below: children.indexOf(bg) === children.indexOf(a) - 1, box: [g.x1, g.y1, g.get_width(), g.get_height()],
+                              effects: bg.get_effects().filter(e => e.enabled).length, clones: ts.scene.get_n_children(),
+                              lens: ts.effects[0].uniforms.bezel, radius: ts.effects[0].uniforms.radius, opacity: bg.opacity } : null,
+            };
+        });
+    },
+    uiChildren() {
+        return Main.uiGroup.get_n_children();
     },
     armDodge() {
         const p = this.list().find(x => x._autohideSettings === 'intel');
@@ -1164,6 +1188,57 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
                  f'worst corner difference {worst(late, late_off, corners(st["vitrin-upper"]))}')
 
 
+def check_tooltips(cin, checks, display, tmp, home, p):
+    from PIL import Image
+    shot = tmp / 'tooltips.png'
+    wall = Image.open(tmp / 'wall.png').convert('RGB')
+    calendar = next(a for a in p['applets'] if a['uuid'] == 'calendar@cinnamon.org')
+    spot = (calendar['x'] + calendar['width'] // 2, calendar['y'] + calendar['height'] // 2)
+    away = (p['monitor']['width'] // 2, p['monitor']['height'] // 2)
+    shown = '(() => { const t = global.__vt.tooltips(); return t.length ? t : null; })()'
+
+    def enable(on):
+        write_settings(cin, home, {'tooltip-enabled': on})
+        cin.wait(f'global.__vt.mod().config.tooltipEnabled === {json.dumps(on)}', 10)
+
+    def hover(name):
+        cin.eval('global.__vt.move(%d, %d)' % away)
+        cin.wait(f'!{shown}', 5)
+        cin.eval('global.__vt.move(%d, %d)' % spot)
+        tip = cin.wait(shown, 5)[0]
+        time.sleep(0.6)
+        subprocess.run(['import', '-display', display, '-window', 'root', str(shot)], check=True)
+        x, y, w, h = tip['box']
+        pt = (int(x + w / 2), int(y + tip['padding'] / 2))
+        image = Image.open(shot).convert('RGB')
+        OUT.mkdir(exist_ok=True)
+        image.crop((int(x) - 40, int(y) - 40, int(x + w) + 40, p['monitor']['height'])).save(OUT / f'{name}.png')
+        return tip, image.getpixel(pt), wall.getpixel(pt)
+
+    children = cin.eval('global.__vt.uiChildren()')
+    enable(True)
+    glass_tip, glass_px, wall_px = hover('1080p-tooltips-glass')
+    cin.eval('global.__vt.move(%d, %d)' % away)
+    cin.wait(f'!{shown}', 5)
+    left = cin.eval('global.__vt.uiChildren()')
+    enable(False)
+    theme_tip, theme_px, _ = hover('1080p-tooltips-theme')
+    theme_color = theme_tip['background'][:3]
+    g = glass_tip['glass'] or {}
+    classes = glass_tip['classes'].split()
+    checks.check('tooltip-glass', 'vitrin-tooltip' in classes and 'vitrin-tooltip-glass' in classes and g.get('below')
+                 and g.get('box') == glass_tip['box'] and g.get('effects') == 3 and g.get('clones', 0) > 0
+                 and glass_tip['radius'] == settings_value('radius', {}) and glass_tip['background'][3] == 0
+                 and g.get('lens', 99) <= math.ceil(glass_tip['box'][3] * 0.75)
+                 and dist(glass_px, wall_px) < dist(glass_px, theme_color),
+                 f'{json.dumps(glass_tip)}; pixel {glass_px}, wallpaper {wall_px}, theme {theme_color}')
+    checks.check('tooltip-hide-drops-glass', left == children, f'{children} actors in the UI group before, {left} after the tooltip hid')
+    checks.check('tooltip-disable-restores-theme', not theme_tip['glass'] and 'vitrin' not in theme_tip['classes']
+                 and theme_tip['radius'] != glass_tip['radius'] and dist(theme_px, theme_color) < dist(theme_px, wall_px),
+                 f'{json.dumps(theme_tip)}; pixel {theme_px}')
+    cin.eval('global.__vt.move(%d, %d)' % away)
+
+
 def check_hidden_strip(cin, checks, display, tmp, home, gap):
     from PIL import Image
     try:
@@ -1712,6 +1787,8 @@ def run_scenario(name, tmp):
             check_stacking(cin, checks, display, tmp, cin.eval('global.__vt.panels()')[0], env, procs, log)
         if sc.get('titlebars'):
             check_titlebars(cin, checks, display, tmp, home, env, procs, log)
+        if sc.get('tooltips'):
+            check_tooltips(cin, checks, display, tmp, home, cin.eval('global.__vt.panels()')[0])
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')

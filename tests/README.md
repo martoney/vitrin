@@ -80,6 +80,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1440p-split-hidpi` | Half white, half black, 2× | Per-region adaptation, HiDPI pop-ups |
 | `1440p-hidpi-color` | Colored wallpaper, 2× | HiDPI glass |
 | `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
+| `1080p-tooltips` | Glass tooltips on | Tooltip glass |
 
 Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
@@ -170,6 +171,11 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - Cinnamon survives a restart with glass title bars, which come back.
 
 Culling across two monitors is covered by the unit tests only: Muffin can't drive the dummy driver's second output.
+
+**Tooltips** (`1080p-tooltips`, hovering the calendar applet; `1080p-tooltips-glass.png` and `1080p-tooltips-theme.png` show both looks)
+- The tooltip gets Vitrin's classes, the global corner radius and a transparent theme background, with a glass layer stacked right below it that matches its box, holds the backdrop and keeps its lens within three quarters of its height. Its padding shows the wallpaper rather than the theme color.
+- Once the tooltip hides, its glass layer is gone.
+- Turning Style tooltips off brings back the theme's tooltip: no classes, no layer, the theme's radius and color.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

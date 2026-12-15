@@ -144,6 +144,27 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 
 **Lens width** on title bars never exceeds three quarters of the title bar's height. While following the global style the limit applies quietly; with separate settings, the largest value you can pick is three quarters of your theme's title bar, rounded up.
 
+## Tooltips tab
+
+### Tooltips
+
+| Setting | Default |
+|---|---|
+| Style tooltips | Off |
+| Follow global style settings | On |
+
+**Style tooltips** puts glass behind the tooltips Cinnamon shows: those of panel buttons, window list items, Expo and other parts of the desktop. Tooltips that applications draw themselves keep the application's style.
+
+**Follow global style settings** gives tooltips the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style tooltips separately; their settings start as a copy of the current global ones.
+
+### Background and Molten Quartz
+
+These have the same meaning as on the Style tab, applied to tooltips only:
+
+- **Tooltip background**: Molten Quartz or the theme color.
+- **Corner radius** of tooltips. A radius larger than half the tooltip's height makes its ends fully round.
+- **Molten Quartz**: the same glass settings as the Style tab's. **Lens width** never exceeds three quarters of the tooltip's height. **Adapt text to the background** checks the backdrop once each time a tooltip shows.
+
 ## Behavior tab
 
 ### Panel

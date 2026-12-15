@@ -18,12 +18,15 @@ const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'
 const MENU_APPLET = 'menu@cinnamon.org';
 const MENU_KEYS = Lib.MENU_STYLE_KEYS.map(key => `menu-${key}`);
 const TITLEBAR_KEYS = Lib.TITLEBAR_STYLE_KEYS.map(key => `titlebar-${key}`);
+const TOOLTIP_KEYS = Lib.TOOLTIP_STYLE_KEYS.map(key => `tooltip-${key}`);
 const REBUILD_KEYS = ['background', 'menu-background', 'edge-buttons', 'instant-hide'];
-const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS]
+const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS, ...MENU_KEYS, ...TITLEBAR_KEYS, ...TOOLTIP_KEYS]
     .filter(key => !REBUILD_KEYS.includes(key));
 const TITLEBAR_TYPES = [Meta.WindowType.NORMAL, Meta.WindowType.DIALOG, Meta.WindowType.MODAL_DIALOG, Meta.WindowType.UTILITY];
 const ANIMATED = ['x', 'y', 'opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
 const MENU_CLASSES = ['vitrin-menu', 'vitrin-menu-glass', 'vitrin-light'];
+const TOOLTIP_CLASSES = ['vitrin-tooltip', 'vitrin-tooltip-glass', 'vitrin-light'];
+const ALLOCATE_FLAGS = Clutter.AllocationFlags?.ALLOCATION_NONE;
 const ATTENTION_ALPHA = 0.75;
 const SAMPLES_PER_REGION = 6;
 const MENU_SAMPLES = 4;
@@ -36,11 +39,12 @@ const MEASURE_TIMEOUT = 500000;
 
 let meta, settings, signals, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
-let titlebarSignals = [], titlebarHeight = 0, closed = false;
+let titlebarSignals = [], titlebarHeight = 0, closed = false, tooltipAdded = 0;
 const config = {};
 const panels = new Map();
 const menus = new Map();
 const titlebars = new Map();
+const tooltips = new Map();
 const watched = new Map();
 
 function init(metadata) {
@@ -96,6 +100,8 @@ function enable() {
     settings.bind('titlebar-follow', 'titlebarFollow', refresh);
     settings.bind('panel-enabled', 'panelEnabled', rebuild);
     settings.bind('titlebar-skip-maximized', 'titlebarSkipMaximized', queueTitlebars);
+    settings.bind('tooltip-enabled', 'tooltipEnabled', syncTooltips);
+    settings.bind('tooltip-follow', 'tooltipFollow', refresh);
     settings.bind('edge-size', 'edgeSize', () => {
         refresh();
         flashEdges();
@@ -143,6 +149,7 @@ function enable() {
     try {
         syncMenus();
         syncTitlebars();
+        syncTooltips();
         refresh();
         mirrorStyles();
     } catch (e) {
@@ -162,7 +169,8 @@ function restoreDefaults() {
 
 function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
-    for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS]]) {
+    for (const [prefix, follow, keys] of [['menu', config.menuFollow, Lib.MENU_STYLE_KEYS], ['titlebar', config.titlebarFollow, Lib.TITLEBAR_STYLE_KEYS],
+                                          ['tooltip', config.tooltipFollow, Lib.TOOLTIP_STYLE_KEYS]]) {
         if (!follow)
             continue;
         for (const key of keys) {
@@ -182,6 +190,7 @@ function disable() {
     menus.forEach(detachMenu);
     menus.clear();
     stopTitlebars();
+    stopTooltips();
     if (flashTimer)
         GLib.source_remove(flashTimer);
     flashTimer = 0;
@@ -214,8 +223,13 @@ function menuStyle() {
     return Lib.styleFor(config, 'menu');
 }
 
+function tooltipStyle() {
+    return Lib.styleFor(config, 'tooltip');
+}
+
 function surfaces() {
-    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible)].filter(s => s.scene && !s.detached);
+    return [...panels.values(), ...[...menus.values()].filter(ms => ms.menu.actor.visible), ...tooltips.values()]
+        .filter(s => s.scene && !s.detached);
 }
 
 function attentionColor() {
@@ -230,7 +244,7 @@ function attentionColor() {
 
 function loadHighlights() {
     const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
-    const panelLook = panelStyle(), menuLook = menuStyle();
+    const panelLook = panelStyle(), menuLook = menuStyle(), tooltipLook = tooltipStyle();
     const panelOptions = {
         radius: panelLook.highlightRadius,
         color: panelLook.highlightColor,
@@ -246,7 +260,13 @@ function loadHighlights() {
         glyphShadow: menuLook.glyphShadow,
         assets: meta.path,
     };
-    const key = JSON.stringify([panelOptions, menuOptions]);
+    const tooltipOptions = {
+        glass: tooltipLook.background === 'glass',
+        radius: tooltipLook.radius,
+        shadow: tooltipLook.shadow,
+        glyphShadow: tooltipLook.glyphShadow,
+    };
+    const key = JSON.stringify([panelOptions, menuOptions, tooltipOptions]);
     if (highlights && highlights.theme === theme && highlights.key === key)
         return;
     if (writing) {
@@ -255,7 +275,7 @@ function loadHighlights() {
     }
     const scope = `vitrin-${GLib.uuid_string_random().slice(0, 8)}`;
     const path = stylesheetPath();
-    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions);
+    const css = Lib.highlightCss(scope, panelOptions) + Lib.menuCss(scope, menuOptions) + Lib.tooltipCss(scope, tooltipOptions);
     const started = epoch;
     writing = true;
     Gio.File.new_for_path(path).replace_contents_bytes_async(new GLib.Bytes(new TextEncoder().encode(css)), null, false,
@@ -278,6 +298,7 @@ function loadHighlights() {
             highlights = { theme, path, key, scope };
             panels.forEach((s, panel) => panel._destroyed || panel.actor.add_style_class_name(scope));
             menus.forEach(ms => ms.dead || ms.menu.actor.add_style_class_name(scope));
+            tooltips.forEach(ts => ts.label.add_style_class_name(scope));
             if (rewrite) {
                 rewrite = false;
                 loadHighlights();
@@ -294,6 +315,7 @@ function unloadHighlights() {
         return;
     panels.forEach((s, panel) => panel._destroyed || panel.actor.remove_style_class_name(highlights.scope));
     menus.forEach(ms => ms.dead || ms.menu.actor.remove_style_class_name(highlights.scope));
+    tooltips.forEach(ts => ts.label.remove_style_class_name(highlights.scope));
     highlights.theme.unload_stylesheet(highlights.path);
     highlights = null;
 }
@@ -344,6 +366,7 @@ function refresh() {
         styleMenu(ms);
         ms.menu._boxWrapper.queue_relayout();
     });
+    tooltips.forEach(styleTooltip);
     restartTicks();
     soon();
     queueTitlebars();
@@ -811,7 +834,7 @@ function attachMenu(menu) {
         ms.follow = () => ms.scene?.set_position(-menu.actor.x - menu.actor.translation_x, -menu.actor.y - menu.actor.translation_y);
         on(menu.actor, 'notify::x', ms.follow);
         on(menu.actor, 'notify::y', ms.follow);
-        on(menu.actor, 'hide', () => dropMenuGlass(ms));
+        on(menu.actor, 'hide', () => dropGlass(ms));
     }
     on(menu._boxWrapper, 'allocate', (actor, box, flags) => allocateMenu(ms, box, flags));
     on(menu, 'open-state-changed', (m, open) => open ? openedMenu(ms) : stopSlide(ms));
@@ -836,7 +859,7 @@ function buildMenuGlass(ms) {
     ms.follow();
 }
 
-function dropMenuGlass(ms) {
+function dropGlass(ms) {
     ms.bg?.destroy();
     ms.bg = ms.scene = ms.effects = null;
 }
@@ -884,7 +907,7 @@ function detachMenu(ms) {
         return;
     const menu = ms.menu;
     ms.ids.forEach(([obj, id]) => obj.disconnect(id));
-    dropMenuGlass(ms);
+    dropGlass(ms);
     ms.follow = null;
     stopSlide(ms);
     delete menu._updateStyleClassName;
@@ -983,6 +1006,113 @@ function openedMenu(ms) {
         ms.light = Lib.isLight(ms.light, average(lums));
         styleMenu(ms);
     });
+}
+
+function syncTooltips() {
+    if (!config.tooltipEnabled)
+        return stopTooltips();
+    if (tooltipAdded)
+        return;
+    tooltipAdded = Main.uiGroup.connect('actor-added', (group, actor) => attachTooltip(actor));
+    Main.uiGroup.get_children().forEach(attachTooltip);
+}
+
+function stopTooltips() {
+    if (tooltipAdded)
+        Main.uiGroup.disconnect(tooltipAdded);
+    tooltipAdded = 0;
+    tooltips.forEach(detachTooltip);
+    tooltips.clear();
+}
+
+function attachTooltip(label) {
+    if (!(label instanceof St.Label) || label.get_name() !== 'Tooltip' || tooltips.has(label))
+        return;
+    const ts = { label, light: false, later: 0 };
+    ts.ids = [
+        label.connect('show', () => shownTooltip(ts)),
+        label.connect('hide', () => dropTooltipGlass(ts)),
+        label.connect('notify::allocation', () => layoutTooltip(ts)),
+        label.connect('destroy', () => {
+            ts.dead = true;
+            dropTooltipGlass(ts);
+            tooltips.delete(label);
+        }),
+    ];
+    tooltips.set(label, ts);
+    label.visible ? shownTooltip(ts) : styleTooltip(ts);
+}
+
+function detachTooltip(ts) {
+    ts.detached = true;
+    if (ts.dead)
+        return;
+    ts.ids.forEach(id => ts.label.disconnect(id));
+    dropTooltipGlass(ts);
+    TOOLTIP_CLASSES.forEach(name => ts.label.remove_style_class_name(name));
+    if (highlights)
+        ts.label.remove_style_class_name(highlights.scope);
+}
+
+function styleTooltip(ts) {
+    const label = ts.label, style = tooltipStyle(), glass = style.background === 'glass';
+    label.add_style_class_name('vitrin-tooltip');
+    if (highlights)
+        label.add_style_class_name(highlights.scope);
+    glass ? label.add_style_class_name('vitrin-tooltip-glass') : label.remove_style_class_name('vitrin-tooltip-glass');
+    glass && style.adaptGlyphs && ts.light ? label.add_style_class_name('vitrin-light') : label.remove_style_class_name('vitrin-light');
+    if (!glass || !label.visible)
+        return dropTooltipGlass(ts);
+    if (!ts.bg) {
+        createGlass(ts);
+        label.bind_property('opacity', ts.bg, 'opacity', GObject.BindingFlags.SYNC_CREATE);
+        Main.uiGroup.insert_child_below(ts.bg, label);
+    }
+    layoutTooltip(ts);
+}
+
+function layoutTooltip(ts) {
+    if (!ts.bg)
+        return;
+    const box = ts.label.get_allocation_box(), style = tooltipStyle();
+    const width = box.get_width(), height = box.get_height();
+    ts.bg.set_position(box.x1, box.y1);
+    ts.bg.set_size(width, height);
+    ts.scene.set_position(-box.x1, -box.y1);
+    setGlass(ts, width, height, { x: 0, y: 0 }, { ...style, lensWidth: Math.min(style.lensWidth, Lib.lensLimit(height, global.ui_scale)), shadow: 0 });
+    placeChild(ts.bg, box, ALLOCATE_FLAGS);
+}
+
+function shownTooltip(ts) {
+    styleTooltip(ts);
+    if (!ts.bg || ts.later)
+        return;
+    ts.later = Meta.later_add(Meta.LaterType.BEFORE_REDRAW, () => {
+        ts.later = 0;
+        if (!ts.bg)
+            return GLib.SOURCE_REMOVE;
+        Main.uiGroup.set_child_below_sibling(ts.bg, ts.label);
+        if (!tooltipStyle().adaptGlyphs)
+            return GLib.SOURCE_REMOVE;
+        const label = ts.label, node = label.get_theme_node();
+        const rect = { x: label.x, y: label.y, width: label.width, height: label.height };
+        const bands = [Math.floor(rect.y + node.get_padding(St.Side.TOP) / 2),
+                       Math.floor(rect.y + rect.height - 1 - node.get_padding(St.Side.BOTTOM) / 2)];
+        pick(Lib.samplePoints(false, rect, bands, MENU_SAMPLES), lums => {
+            if (ts.detached || ts.dead || !ts.bg)
+                return;
+            ts.light = Lib.isLight(ts.light, average(lums));
+            styleTooltip(ts);
+        });
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+function dropTooltipGlass(ts) {
+    if (ts.later)
+        Meta.later_remove(ts.later);
+    ts.later = 0;
+    dropGlass(ts);
 }
 
 function syncTitlebars() {

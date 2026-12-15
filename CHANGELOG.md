@@ -4,6 +4,7 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 
 ## Unreleased
 
+- Added glass tooltips ([#2](https://github.com/martoney/vitrin/issues/2)), off by default: a new Tooltips tab gives Cinnamon's tooltips Molten Quartz or the theme color, following the global style or their own.
 - Fixed the empty space beside a panel with side margins swallowing clicks: windows under it now get them, and an auto-hiding panel hides when the pointer moves there. The screen corners and a strip along the screen edge still reach the outermost buttons; a new Edge size setting on the Behavior tab sets how wide that strip is, and shows it in red while you change it.
 
 ## 1.1.0 - 2026-12-14

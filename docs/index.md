@@ -19,11 +19,13 @@ Vitrin restyles the Cinnamon desktop's panels, pop-up menus and window previews 
 
 **Title bars.** Optionally, the title bars Cinnamon draws get Molten Quartz too, with the windows below showing through and the title and buttons kept as crisp as your theme drew them. It is off by default, because it costs more graphics power. It works with the Rounded Corners extension.
 
+**Tooltips.** Optionally, Cinnamon's tooltips get the same rounded glass. It is off by default.
+
 **Readability.** Text and icons can switch to dark over bright backgrounds, and soft shadows set them apart from busy ones. The glass can be tinted darker or lighter.
 
 **Behavior.** Clicks in the empty space around a panel still reach the nearest button, so throwing the pointer into a screen corner keeps working. An auto-hiding panel can hide the moment a window covers it.
 
-Almost every part of the look can be tuned or turned off, and the glass can be swapped for your theme's own colors. Pop-up menus and title bars follow one global style by default, or can be styled on their own. See [Settings](settings.md) for every option and [Tips](tips.md) for readability and performance advice.
+Almost every part of the look can be tuned or turned off, and the glass can be swapped for your theme's own colors. Pop-up menus, title bars and tooltips follow one global style by default, or can be styled on their own. See [Settings](settings.md) for every option and [Tips](tips.md) for readability and performance advice.
 
 ![The panel over a neon grid](screenshot-neon.png)
 
@@ -71,12 +73,13 @@ Then enable Vitrin in **System Settings → Extensions**. A copy installed this 
 
 ## Configure
 
-Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has five tabs:
+Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has six tabs:
 
 - **Style** — the global background, glass and highlights.
 - **Panel** — whether Vitrin styles panels, and their shape.
 - **Pop-up menus** — whether Vitrin styles pop-ups, and whether they follow the global style or get their own.
 - **Title bars** — glass title bars, off by default, following the global style or their own.
+- **Tooltips** — glass tooltips, off by default, following the global style or their own.
 - **Behavior** — screen corners and auto-hide, and leaving maximized windows' title bars alone.
 
 **Restore defaults**, at the bottom of the Style tab, resets every tab.

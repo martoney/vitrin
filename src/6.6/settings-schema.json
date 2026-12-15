@@ -1,7 +1,7 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-behavior"],
+        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-behavior"],
         "page-style": {
             "type": "page",
             "title": "Style",
@@ -21,6 +21,11 @@
             "type": "page",
             "title": "Title bars",
             "sections": ["section-titlebar", "section-titlebar-quartz"]
+        },
+        "page-tooltip": {
+            "type": "page",
+            "title": "Tooltips",
+            "sections": ["section-tooltip", "section-tooltip-look", "section-tooltip-quartz"]
         },
         "page-behavior": {
             "type": "page",
@@ -102,6 +107,23 @@
             "title": "Molten Quartz",
             "dependency": "!titlebar-follow",
             "keys": ["titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
+        },
+        "section-tooltip": {
+            "type": "section",
+            "title": "Tooltips",
+            "keys": ["tooltip-enabled", "tooltip-follow"]
+        },
+        "section-tooltip-look": {
+            "type": "section",
+            "title": "Background",
+            "dependency": "!tooltip-follow",
+            "keys": ["tooltip-background", "tooltip-radius"]
+        },
+        "section-tooltip-quartz": {
+            "type": "section",
+            "title": "Molten Quartz",
+            "dependency": "!tooltip-follow",
+            "keys": ["tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
         }
     },
     "panel-enabled": {
@@ -488,6 +510,133 @@
         "type": "button",
         "description": "Restore defaults",
         "callback": "restoreDefaults"
+    },
+    "tooltip-enabled": {
+        "type": "switch",
+        "default": false,
+        "description": "Style tooltips",
+        "tooltip": "Glass behind the tooltips Cinnamon shows for panel buttons, window lists and other parts of the desktop. Tooltips drawn by apps keep the app's style"
+    },
+    "tooltip-follow": {
+        "type": "switch",
+        "default": true,
+        "description": "Follow global style settings",
+        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for tooltips. Turn off to style them separately, starting from the current global values",
+        "dependency": "tooltip-enabled"
+    },
+    "tooltip-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Tooltip background"
+    },
+    "tooltip-radius": {
+        "type": "spinbutton",
+        "default": 25,
+        "min": 0,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Corner radius"
+    },
+    "tooltip-lens-width": {
+        "type": "spinbutton",
+        "default": 40,
+        "min": 1,
+        "max": 64,
+        "step": 1,
+        "units": "px",
+        "description": "Lens width",
+        "tooltip": "Width of the refracting band along the edges. Tooltips use at most three quarters of their height",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-adapt-glyphs": {
+        "type": "switch",
+        "default": false,
+        "description": "Adapt text to the background",
+        "tooltip": "Turns the text dark when a tooltip shows over bright content",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-blur": {
+        "type": "scale",
+        "default": 0.5,
+        "min": 0.0,
+        "max": 16.0,
+        "step": 0.5,
+        "description": "Blur",
+        "tooltip": "How much the content behind tooltips is blurred",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-refraction": {
+        "type": "scale",
+        "default": 1.5,
+        "min": 0.0,
+        "max": 3.0,
+        "step": 0.05,
+        "description": "Edge refraction",
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-fringe": {
+        "type": "scale",
+        "default": 0.3,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Color fringing",
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-highlight": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Rim highlight",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-frost": {
+        "type": "scale",
+        "default": -0.5,
+        "min": -0.8,
+        "max": 0.8,
+        "step": 0.01,
+        "description": "Frost",
+        "tooltip": "Positive values whiten the glass, negative values darken it",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-vibrancy": {
+        "type": "scale",
+        "default": 1.15,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 0.05,
+        "description": "Vibrancy",
+        "tooltip": "Color saturation of the content behind tooltips",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-shadow": {
+        "type": "scale",
+        "default": 0.2,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Shadow strength",
+        "dependency": "tooltip-background=glass"
+    },
+    "tooltip-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Text shadow",
+        "tooltip": "A soft shadow that separates the text from the content behind tooltips",
+        "dependency": "tooltip-background=glass"
     },
     "edge-buttons": {
         "type": "switch",

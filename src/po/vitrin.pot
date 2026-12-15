@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-15 10:40+0200\n"
+"POT-Creation-Date: 2026-12-15 11:11+0200\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -47,6 +47,11 @@ msgstr ""
 msgid "Title bars"
 msgstr ""
 
+#. 6.6->settings-schema.json->page-tooltip->title
+#. 6.6->settings-schema.json->section-tooltip->title
+msgid "Tooltips"
+msgstr ""
+
 #. 6.6->settings-schema.json->page-behavior->title
 msgid "Behavior"
 msgstr ""
@@ -61,6 +66,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->section-background->title
 #. 6.6->settings-schema.json->section-menu-look->title
+#. 6.6->settings-schema.json->section-tooltip-look->title
 #. 6.6->settings-schema.json->background->description
 msgid "Background"
 msgstr ""
@@ -68,8 +74,10 @@ msgstr ""
 #. 6.6->settings-schema.json->section-quartz->title
 #. 6.6->settings-schema.json->section-menu-quartz->title
 #. 6.6->settings-schema.json->section-titlebar-quartz->title
+#. 6.6->settings-schema.json->section-tooltip-quartz->title
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
+#. 6.6->settings-schema.json->tooltip-background->options
 msgid "Molten Quartz"
 msgstr ""
 
@@ -99,6 +107,8 @@ msgstr ""
 #. 6.6->settings-schema.json->menu-radius->units
 #. 6.6->settings-schema.json->menu-lens-width->units
 #. 6.6->settings-schema.json->titlebar-lens-width->units
+#. 6.6->settings-schema.json->tooltip-radius->units
+#. 6.6->settings-schema.json->tooltip-lens-width->units
 #. 6.6->settings-schema.json->edge-size->units
 msgid "px"
 msgstr ""
@@ -132,17 +142,20 @@ msgstr ""
 #. 6.6->settings-schema.json->radius->description
 #. 6.6->settings-schema.json->highlight-radius->description
 #. 6.6->settings-schema.json->menu-radius->description
+#. 6.6->settings-schema.json->tooltip-radius->description
 msgid "Corner radius"
 msgstr ""
 
 #. 6.6->settings-schema.json->background->options
 #. 6.6->settings-schema.json->menu-background->options
+#. 6.6->settings-schema.json->tooltip-background->options
 msgid "Theme color"
 msgstr ""
 
 #. 6.6->settings-schema.json->blur->description
 #. 6.6->settings-schema.json->menu-blur->description
 #. 6.6->settings-schema.json->titlebar-blur->description
+#. 6.6->settings-schema.json->tooltip-blur->description
 msgid "Blur"
 msgstr ""
 
@@ -153,18 +166,21 @@ msgstr ""
 #. 6.6->settings-schema.json->refraction->description
 #. 6.6->settings-schema.json->menu-refraction->description
 #. 6.6->settings-schema.json->titlebar-refraction->description
+#. 6.6->settings-schema.json->tooltip-refraction->description
 msgid "Edge refraction"
 msgstr ""
 
 #. 6.6->settings-schema.json->refraction->tooltip
 #. 6.6->settings-schema.json->menu-refraction->tooltip
 #. 6.6->settings-schema.json->titlebar-refraction->tooltip
+#. 6.6->settings-schema.json->tooltip-refraction->tooltip
 msgid "How strongly the edges bend the content behind them"
 msgstr ""
 
 #. 6.6->settings-schema.json->lens-width->description
 #. 6.6->settings-schema.json->menu-lens-width->description
 #. 6.6->settings-schema.json->titlebar-lens-width->description
+#. 6.6->settings-schema.json->tooltip-lens-width->description
 msgid "Lens width"
 msgstr ""
 
@@ -177,12 +193,14 @@ msgstr ""
 #. 6.6->settings-schema.json->fringe->description
 #. 6.6->settings-schema.json->menu-fringe->description
 #. 6.6->settings-schema.json->titlebar-fringe->description
+#. 6.6->settings-schema.json->tooltip-fringe->description
 msgid "Color fringing"
 msgstr ""
 
 #. 6.6->settings-schema.json->fringe->tooltip
 #. 6.6->settings-schema.json->menu-fringe->tooltip
 #. 6.6->settings-schema.json->titlebar-fringe->tooltip
+#. 6.6->settings-schema.json->tooltip-fringe->tooltip
 msgid ""
 "How far apart the red and blue channels are bent along the edges, relative "
 "to the edge refraction"
@@ -191,24 +209,28 @@ msgstr ""
 #. 6.6->settings-schema.json->highlight->description
 #. 6.6->settings-schema.json->menu-highlight->description
 #. 6.6->settings-schema.json->titlebar-highlight->description
+#. 6.6->settings-schema.json->tooltip-highlight->description
 msgid "Rim highlight"
 msgstr ""
 
 #. 6.6->settings-schema.json->frost->description
 #. 6.6->settings-schema.json->menu-frost->description
 #. 6.6->settings-schema.json->titlebar-frost->description
+#. 6.6->settings-schema.json->tooltip-frost->description
 msgid "Frost"
 msgstr ""
 
 #. 6.6->settings-schema.json->frost->tooltip
 #. 6.6->settings-schema.json->menu-frost->tooltip
 #. 6.6->settings-schema.json->titlebar-frost->tooltip
+#. 6.6->settings-schema.json->tooltip-frost->tooltip
 msgid "Positive values whiten the glass, negative values darken it"
 msgstr ""
 
 #. 6.6->settings-schema.json->vibrancy->description
 #. 6.6->settings-schema.json->menu-vibrancy->description
 #. 6.6->settings-schema.json->titlebar-vibrancy->description
+#. 6.6->settings-schema.json->tooltip-vibrancy->description
 msgid "Vibrancy"
 msgstr ""
 
@@ -240,6 +262,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->shadow->description
 #. 6.6->settings-schema.json->menu-shadow->description
+#. 6.6->settings-schema.json->tooltip-shadow->description
 msgid "Shadow strength"
 msgstr ""
 
@@ -276,6 +299,7 @@ msgstr ""
 
 #. 6.6->settings-schema.json->menu-follow->description
 #. 6.6->settings-schema.json->titlebar-follow->description
+#. 6.6->settings-schema.json->tooltip-follow->description
 msgid "Follow global style settings"
 msgstr ""
 
@@ -352,6 +376,57 @@ msgstr ""
 
 #. 6.6->settings-schema.json->restore-defaults->description
 msgid "Restore defaults"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-enabled->description
+msgid "Style tooltips"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-enabled->tooltip
+msgid ""
+"Glass behind the tooltips Cinnamon shows for panel buttons, window lists and "
+"other parts of the desktop. Tooltips drawn by apps keep the app's style"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-follow->tooltip
+msgid ""
+"Use the background and glass settings from the Style tab, and the panel's "
+"corner radius, for tooltips. Turn off to style them separately, starting "
+"from the current global values"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-background->description
+msgid "Tooltip background"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-lens-width->tooltip
+msgid ""
+"Width of the refracting band along the edges. Tooltips use at most three "
+"quarters of their height"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-adapt-glyphs->description
+msgid "Adapt text to the background"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-adapt-glyphs->tooltip
+msgid "Turns the text dark when a tooltip shows over bright content"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-blur->tooltip
+msgid "How much the content behind tooltips is blurred"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-vibrancy->tooltip
+msgid "Color saturation of the content behind tooltips"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-glyph-shadow->description
+msgid "Text shadow"
+msgstr ""
+
+#. 6.6->settings-schema.json->tooltip-glyph-shadow->tooltip
+msgid "A soft shadow that separates the text from the content behind tooltips"
 msgstr ""
 
 #. 6.6->settings-schema.json->edge-buttons->description
