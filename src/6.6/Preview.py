@@ -82,7 +82,9 @@ class Preview(SettingsWidget):
     def publish(self, value):
         self.settings.settings[self.target]['value'] = value
         self.settings.save_settings()
-        Gio.bus_get(Gio.BusType.SESSION, None, lambda source, result: Gio.bus_get_finish(result).call(
-            'org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
-            GLib.Variant('(ssss)', (UUID, self.settings.instance_id, self.target, json.dumps(value))),
-            None, Gio.DBusCallFlags.NONE, -1, None, None))
+        args = ('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting',
+                GLib.Variant('(ssss)', (UUID, self.settings.instance_id, self.target, json.dumps(value))), None, Gio.DBusCallFlags.NONE, 1000)
+        if value:
+            Gio.bus_get(Gio.BusType.SESSION, None, lambda source, result: Gio.bus_get_finish(result).call(*args, None, None, None))
+        else:
+            Gio.bus_get_sync(Gio.BusType.SESSION, None).call_sync(*args, None)

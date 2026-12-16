@@ -31,21 +31,10 @@ Open *System Settings → Extensions → Vitrin*.
 | Style | Background | Molten Quartz, or the theme's panel color |
 | Style | Molten Quartz | Blur, edge refraction, lens width, color fringing, rim highlight, frost (whitening, or darkening below zero), vibrancy, shadow strength, adapting icons and text to the background, icon and text shadows |
 | Style | Highlight | Corner radius, color |
-| Style | Defaults | Restore defaults (resets every tab) |
-| Panel | Panels | Style panels (turn off to leave them as the theme draws them); round highlight for the menu button |
-| Panel | Shape | Gap to the screen edge, side margins, inner padding (space between the panel's edge and its buttons; icons keep their size), corner radius |
-| Pop-up menus | Pop-up menus | Style pop-up menus (turn off to leave them as the theme draws them); follow global style settings. Turning that off starts the pop-ups' own settings from the current global values |
-| Pop-up menus | Background, Molten Quartz, Highlight | The same settings as the Style tab's, for pop-up menus only. Highlights inside a pop-up always follow its corners |
-| Title bars | Title bars | Style title bars (off by default; can make older or integrated graphics stutter), follow global style settings |
-| Title bars | Molten Quartz | The global glass settings, for title bars only. Lens width is limited to three quarters of the title bar |
-| Tooltips | Tooltips | Style tooltips (off by default), follow global style settings |
-| Tooltips | Background, Molten Quartz | The same settings as the Style tab's, for tooltips only. Lens width is limited to three quarters of the tooltip |
-| Notifications | Notifications | Style notifications (off by default), follow global style settings. A sample notification shows while this tab is open |
-| Notifications | Background, Molten Quartz | The same settings as the Style tab's, for notification banners only |
-| On-screen display | On-screen display | Style the volume and brightness popup (off by default), follow global style settings |
-| On-screen display | Background, Molten Quartz | The same settings as the Style tab's, for the volume and brightness popup only |
-| Alt-Tab | Alt-Tab switcher | Style the classic Alt-Tab switcher (off by default), follow global style settings |
-| Alt-Tab | Background, Molten Quartz, Highlight | The same settings as the Style tab's, for the Alt-Tab switcher only |
+| Surfaces | Apply style to | Panels, pop-up menus, title bars (off by default; can make older or integrated graphics stutter), tooltips, notifications, the on-screen display and the classic Alt-Tab switcher (each off by default except panels and pop-up menus). Turn one off to leave it as the theme draws it |
+| Surfaces | Customize | A Surface drop-down that shows one surface's settings at a time |
+| Surfaces | Panels | Round highlight for the menu button; gap to the screen edge, side margins, inner padding (space between the panel's edge and its buttons; icons keep their size), corner radius |
+| Surfaces | Every other surface | Look: the Style tab's, own Molten Quartz or own theme color. An own look starts from the current Style tab values and adds a corner radius and the Molten Quartz settings. Title bars are always glass, with lens width limited to three quarters of the title bar. A sample notification shows while Notifications is picked |
 | Behavior | Panel | Extend edge buttons to the screen edges, and how far they reach in from the edge (shown in red while you change it); hide instantly when a window touches the panel |
 | Behavior | Title bars | Disable the effect on maximized windows |
 

@@ -1,62 +1,21 @@
 {
     "layout": {
         "type": "layout",
-        "pages": ["page-style", "page-panel", "page-menu", "page-titlebar", "page-tooltip", "page-notification", "page-osd", "page-alttab", "page-behavior"],
+        "pages": ["page-style", "page-surfaces", "page-behavior"],
         "page-style": {
             "type": "page",
             "title": "Style",
-            "sections": ["section-preset", "section-background", "section-quartz", "section-highlight", "section-defaults"]
+            "sections": ["section-preset", "section-background", "section-quartz", "section-highlight"]
         },
-        "page-panel": {
+        "page-surfaces": {
             "type": "page",
-            "title": "Panel",
-            "sections": ["section-panel", "section-shape"]
-        },
-        "page-menu": {
-            "type": "page",
-            "title": "Pop-up menus",
-            "sections": ["section-menu-follow", "section-menu-look", "section-menu-quartz", "section-menu-highlight"]
-        },
-        "page-titlebar": {
-            "type": "page",
-            "title": "Title bars",
-            "sections": ["section-titlebar", "section-titlebar-quartz"]
-        },
-        "page-tooltip": {
-            "type": "page",
-            "title": "Tooltips",
-            "sections": ["section-tooltip", "section-tooltip-look", "section-tooltip-quartz"]
-        },
-        "page-notification": {
-            "type": "page",
-            "title": "Notifications",
-            "sections": ["section-notification", "section-notification-look", "section-notification-quartz"]
-        },
-        "page-osd": {
-            "type": "page",
-            "title": "On-screen display",
-            "sections": ["section-osd", "section-osd-look", "section-osd-quartz"]
-        },
-        "page-alttab": {
-            "type": "page",
-            "title": "Alt-Tab",
-            "sections": ["section-alttab", "section-alttab-look", "section-alttab-quartz", "section-alttab-highlight"]
+            "title": "Surfaces",
+            "sections": ["section-apply", "section-customize", "section-surface-panel", "section-surface-shape", "section-surface-menu", "section-surface-titlebar", "section-surface-tooltip", "section-surface-notification", "section-surface-osd", "section-surface-alttab"]
         },
         "page-behavior": {
             "type": "page",
             "title": "Behavior",
             "sections": ["section-behavior", "section-behavior-titlebar"]
-        },
-        "section-panel": {
-            "type": "section",
-            "title": "Panels",
-            "keys": ["panel-enabled", "round-menu"]
-        },
-        "section-shape": {
-            "type": "section",
-            "title": "Shape",
-            "dependency": "panel-enabled",
-            "keys": ["gap", "side-margin", "inner-padding", "radius"]
         },
         "section-preset": {
             "type": "section",
@@ -79,10 +38,63 @@
             "title": "Highlight",
             "keys": ["highlight-radius", "highlight-color"]
         },
-        "section-defaults": {
+        "section-apply": {
             "type": "section",
-            "title": "Defaults",
-            "keys": ["restore-defaults"]
+            "title": "Apply style to",
+            "keys": ["panel-enabled", "menu-enabled", "titlebar-enabled", "tooltip-enabled", "notification-enabled", "osd-enabled", "alttab-enabled"]
+        },
+        "section-customize": {
+            "type": "section",
+            "title": "Customize",
+            "keys": ["surface"]
+        },
+        "section-surface-panel": {
+            "type": "section",
+            "title": "Panels",
+            "dependency": "surface=panel",
+            "keys": ["round-menu"]
+        },
+        "section-surface-shape": {
+            "type": "section",
+            "title": "Shape",
+            "dependency": "surface=panel",
+            "keys": ["gap", "side-margin", "inner-padding", "radius"]
+        },
+        "section-surface-menu": {
+            "type": "section",
+            "title": "Pop-up menus",
+            "dependency": "surface=menu",
+            "keys": ["menu-look", "menu-radius", "menu-lens-width", "menu-adapt-glyphs", "menu-blur", "menu-refraction", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-glyph-shadow", "menu-highlight-color"]
+        },
+        "section-surface-titlebar": {
+            "type": "section",
+            "title": "Title bars",
+            "dependency": "surface=titlebar",
+            "keys": ["titlebar-look", "titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
+        },
+        "section-surface-tooltip": {
+            "type": "section",
+            "title": "Tooltips",
+            "dependency": "surface=tooltip",
+            "keys": ["tooltip-look", "tooltip-radius", "tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
+        },
+        "section-surface-notification": {
+            "type": "section",
+            "title": "Notifications",
+            "dependency": "surface=notification",
+            "keys": ["notification-look", "notification-preview-note", "notification-radius", "notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
+        },
+        "section-surface-osd": {
+            "type": "section",
+            "title": "On-screen display",
+            "dependency": "surface=osd",
+            "keys": ["osd-look", "osd-radius", "osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
+        },
+        "section-surface-alttab": {
+            "type": "section",
+            "title": "Alt-Tab switcher",
+            "dependency": "surface=alttab",
+            "keys": ["alttab-look", "alttab-radius", "alttab-lens-width", "alttab-adapt-glyphs", "alttab-blur", "alttab-refraction", "alttab-fringe", "alttab-highlight", "alttab-frost", "alttab-vibrancy", "alttab-shadow", "alttab-glyph-shadow", "alttab-highlight-color"]
         },
         "section-behavior": {
             "type": "section",
@@ -93,120 +105,27 @@
             "type": "section",
             "title": "Title bars",
             "keys": ["titlebar-skip-maximized"]
-        },
-        "section-menu-follow": {
-            "type": "section",
-            "title": "Pop-up menus",
-            "keys": ["menu-enabled", "menu-follow"]
-        },
-        "section-menu-look": {
-            "type": "section",
-            "title": "Background",
-            "dependency": "!menu-follow",
-            "keys": ["menu-background", "menu-radius"]
-        },
-        "section-menu-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!menu-follow",
-            "keys": ["menu-lens-width", "menu-adapt-glyphs", "menu-blur", "menu-refraction", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-glyph-shadow"]
-        },
-        "section-menu-highlight": {
-            "type": "section",
-            "title": "Highlight",
-            "dependency": "!menu-follow",
-            "keys": ["menu-highlight-color"]
-        },
-        "section-titlebar": {
-            "type": "section",
-            "title": "Title bars",
-            "keys": ["titlebar-enabled", "titlebar-follow"]
-        },
-        "section-titlebar-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!titlebar-follow",
-            "keys": ["titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
-        },
-        "section-tooltip": {
-            "type": "section",
-            "title": "Tooltips",
-            "keys": ["tooltip-enabled", "tooltip-follow"]
-        },
-        "section-tooltip-look": {
-            "type": "section",
-            "title": "Background",
-            "dependency": "!tooltip-follow",
-            "keys": ["tooltip-background", "tooltip-radius"]
-        },
-        "section-tooltip-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!tooltip-follow",
-            "keys": ["tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
-        },
-        "section-notification": {
-            "type": "section",
-            "title": "Notifications",
-            "keys": ["notification-enabled", "notification-follow", "notification-preview-note"]
-        },
-        "section-notification-look": {
-            "type": "section",
-            "title": "Background",
-            "dependency": "!notification-follow",
-            "keys": ["notification-background", "notification-radius"]
-        },
-        "section-notification-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!notification-follow",
-            "keys": ["notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
-        },
-        "section-osd": {
-            "type": "section",
-            "title": "On-screen display",
-            "keys": ["osd-enabled", "osd-follow"]
-        },
-        "section-osd-look": {
-            "type": "section",
-            "title": "Background",
-            "dependency": "!osd-follow",
-            "keys": ["osd-background", "osd-radius"]
-        },
-        "section-osd-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!osd-follow",
-            "keys": ["osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
-        },
-        "section-alttab": {
-            "type": "section",
-            "title": "Alt-Tab switcher",
-            "keys": ["alttab-enabled", "alttab-follow"]
-        },
-        "section-alttab-look": {
-            "type": "section",
-            "title": "Background",
-            "dependency": "!alttab-follow",
-            "keys": ["alttab-background", "alttab-radius"]
-        },
-        "section-alttab-quartz": {
-            "type": "section",
-            "title": "Molten Quartz",
-            "dependency": "!alttab-follow",
-            "keys": ["alttab-lens-width", "alttab-adapt-glyphs", "alttab-blur", "alttab-refraction", "alttab-fringe", "alttab-highlight", "alttab-frost", "alttab-vibrancy", "alttab-shadow", "alttab-glyph-shadow"]
-        },
-        "section-alttab-highlight": {
-            "type": "section",
-            "title": "Highlight",
-            "dependency": "!alttab-follow",
-            "keys": ["alttab-highlight-color"]
         }
+    },
+    "surface": {
+        "type": "combobox",
+        "default": "panel",
+        "options": {
+            "Panels": "panel",
+            "Pop-up menus": "menu",
+            "Title bars": "titlebar",
+            "Tooltips": "tooltip",
+            "Notifications": "notification",
+            "On-screen display": "osd",
+            "Alt-Tab switcher": "alttab"
+        },
+        "description": "Surface",
+        "tooltip": "The part of the desktop whose settings show below"
     },
     "panel-enabled": {
         "type": "switch",
         "default": true,
-        "description": "Style panels",
+        "description": "Panels",
         "tooltip": "Turn off to leave panels exactly as the theme draws them"
     },
     "gap": {
@@ -384,30 +303,32 @@
     "round-menu": {
         "type": "switch",
         "default": true,
-        "description": "Round highlight for the menu button",
-        "dependency": "panel-enabled"
+        "description": "Round highlight for the menu button"
     },
     "menu-enabled": {
         "type": "switch",
         "default": true,
-        "description": "Style pop-up menus",
+        "description": "Pop-up menus",
         "tooltip": "Turn off to leave pop-up menus, right-click menus and window previews exactly as the theme draws them"
     },
+    "menu-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass",
+            "Own theme color": "theme"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for pop-up menus. An own look styles them separately, starting from the current Style tab values"
+    },
     "menu-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the background, glass and highlight settings from the Style tab, and the panel's corner radius, for pop-up menus. Turn off to style them separately, starting from the current global values",
-        "dependency": "menu-enabled"
+        "type": "generic",
+        "default": true
     },
     "menu-background": {
-        "type": "combobox",
-        "default": "glass",
-        "options": {
-            "Molten Quartz": "glass",
-            "Theme color": "theme"
-        },
-        "description": "Pop-up menu background"
+        "type": "generic",
+        "default": "glass"
     },
     "menu-radius": {
         "type": "spinbutton",
@@ -416,7 +337,8 @@
         "max": 64,
         "step": 1,
         "units": "px",
-        "description": "Corner radius"
+        "description": "Corner radius",
+        "dependency": "menu-look!=follow"
     },
     "menu-blur": {
         "type": "scale",
@@ -426,7 +348,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind pop-up menus is blurred",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-refraction": {
         "type": "scale",
@@ -436,7 +358,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-lens-width": {
         "type": "spinbutton",
@@ -447,7 +369,7 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-fringe": {
         "type": "scale",
@@ -457,7 +379,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-highlight": {
         "type": "scale",
@@ -466,7 +388,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-frost": {
         "type": "scale",
@@ -476,7 +398,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-vibrancy": {
         "type": "scale",
@@ -486,7 +408,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind pop-up menus",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-shadow": {
         "type": "scale",
@@ -495,14 +417,14 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when a pop-up menu opens over bright content",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-glyph-shadow": {
         "type": "scale",
@@ -512,19 +434,19 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind pop-up menus",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "menu-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
         "description": "Color",
         "tooltip": "Color of the highlight behind hovered and selected items. With the theme color background, the theme's own highlight colors are used",
-        "dependency": "menu-background=glass"
+        "dependency": "menu-look=glass"
     },
     "titlebar-enabled": {
         "type": "switch",
         "default": false,
-        "description": "Style title bars",
+        "description": "Title bars",
         "tooltip": "Glass behind the title bars Cinnamon draws, with the windows below showing through. Apps that draw their own title bar keep theirs"
     },
     "titlebar-skip-maximized": {
@@ -534,12 +456,19 @@
         "tooltip": "Maximized windows keep the theme's title bar. Fullscreen windows have no title bar, so they never get glass",
         "dependency": "titlebar-enabled"
     },
+    "titlebar-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the glass settings from the Style tab for title bars. An own look styles them separately, starting from the current Style tab values"
+    },
     "titlebar-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the glass settings from the Style tab for title bars. Turn off to style them separately, starting from the current global values",
-        "dependency": "titlebar-enabled"
+        "type": "generic",
+        "default": true
     },
     "titlebar-lens-width": {
         "type": "spinbutton",
@@ -549,7 +478,8 @@
         "step": 1,
         "units": "px",
         "description": "Lens width",
-        "tooltip": "Width of the refracting band along the edges"
+        "tooltip": "Width of the refracting band along the edges",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-blur": {
         "type": "scale",
@@ -558,7 +488,8 @@
         "max": 16.0,
         "step": 0.5,
         "description": "Blur",
-        "tooltip": "How much the windows behind title bars are blurred"
+        "tooltip": "How much the windows behind title bars are blurred",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-refraction": {
         "type": "scale",
@@ -567,7 +498,8 @@
         "max": 3.0,
         "step": 0.05,
         "description": "Edge refraction",
-        "tooltip": "How strongly the edges bend the content behind them"
+        "tooltip": "How strongly the edges bend the content behind them",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-fringe": {
         "type": "scale",
@@ -576,7 +508,8 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Color fringing",
-        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction"
+        "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-highlight": {
         "type": "scale",
@@ -584,7 +517,8 @@
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
-        "description": "Rim highlight"
+        "description": "Rim highlight",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-frost": {
         "type": "scale",
@@ -593,7 +527,8 @@
         "max": 0.8,
         "step": 0.01,
         "description": "Frost",
-        "tooltip": "Positive values whiten the glass, negative values darken it"
+        "tooltip": "Positive values whiten the glass, negative values darken it",
+        "dependency": "titlebar-look=glass"
     },
     "titlebar-vibrancy": {
         "type": "scale",
@@ -602,34 +537,33 @@
         "max": 2.0,
         "step": 0.05,
         "description": "Vibrancy",
-        "tooltip": "Color saturation of the windows behind title bars"
-    },
-    "restore-defaults": {
-        "type": "button",
-        "description": "Restore defaults",
-        "callback": "restoreDefaults"
+        "tooltip": "Color saturation of the windows behind title bars",
+        "dependency": "titlebar-look=glass"
     },
     "tooltip-enabled": {
         "type": "switch",
         "default": false,
-        "description": "Style tooltips",
+        "description": "Tooltips",
         "tooltip": "Glass behind the tooltips Cinnamon shows for panel buttons, window lists and other parts of the desktop. Tooltips drawn by apps keep the app's style"
     },
+    "tooltip-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass",
+            "Own theme color": "theme"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for tooltips. An own look styles them separately, starting from the current Style tab values"
+    },
     "tooltip-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for tooltips. Turn off to style them separately, starting from the current global values",
-        "dependency": "tooltip-enabled"
+        "type": "generic",
+        "default": true
     },
     "tooltip-background": {
-        "type": "combobox",
-        "default": "glass",
-        "options": {
-            "Molten Quartz": "glass",
-            "Theme color": "theme"
-        },
-        "description": "Tooltip background"
+        "type": "generic",
+        "default": "glass"
     },
     "tooltip-radius": {
         "type": "spinbutton",
@@ -638,7 +572,8 @@
         "max": 64,
         "step": 1,
         "units": "px",
-        "description": "Corner radius"
+        "description": "Corner radius",
+        "dependency": "tooltip-look!=follow"
     },
     "tooltip-lens-width": {
         "type": "spinbutton",
@@ -649,14 +584,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges. Tooltips use at most three quarters of their height",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt text to the background",
         "tooltip": "Turns the text dark when a tooltip shows over bright content",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-blur": {
         "type": "scale",
@@ -666,7 +601,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind tooltips is blurred",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-refraction": {
         "type": "scale",
@@ -676,7 +611,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-fringe": {
         "type": "scale",
@@ -686,7 +621,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-highlight": {
         "type": "scale",
@@ -695,7 +630,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-frost": {
         "type": "scale",
@@ -705,7 +640,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-vibrancy": {
         "type": "scale",
@@ -715,7 +650,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind tooltips",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-shadow": {
         "type": "scale",
@@ -724,7 +659,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "tooltip-glyph-shadow": {
         "type": "scale",
@@ -734,40 +669,43 @@
         "step": 0.01,
         "description": "Text shadow",
         "tooltip": "A soft shadow that separates the text from the content behind tooltips",
-        "dependency": "tooltip-background=glass"
+        "dependency": "tooltip-look=glass"
     },
     "notification-enabled": {
         "type": "switch",
         "default": false,
-        "description": "Style notifications",
-        "tooltip": "Glass behind the notification banners Cinnamon shows at the edge of the screen. The notification list in the panel's pop-up follows the Pop-up menus tab"
+        "description": "Notifications",
+        "tooltip": "Glass behind the notification banners Cinnamon shows at the edge of the screen. The notification list in the panel's pop-up follows the Pop-up menus settings"
+    },
+    "notification-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass",
+            "Own theme color": "theme"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for notifications. An own look styles them separately, starting from the current Style tab values"
     },
     "notification-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for notifications. Turn off to style them separately, starting from the current global values",
-        "dependency": "notification-enabled"
+        "type": "generic",
+        "default": true
     },
     "notification-preview-note": {
         "type": "custom",
         "file": "Preview.py",
         "widget": "Preview",
         "target": "notification-preview",
-        "description": "A sample notification shows while this tab is open"
+        "description": "A sample notification shows while Notifications is selected"
     },
     "notification-preview": {
         "type": "generic",
         "default": 0
     },
     "notification-background": {
-        "type": "combobox",
-        "default": "glass",
-        "options": {
-            "Molten Quartz": "glass",
-            "Theme color": "theme"
-        },
-        "description": "Notification background"
+        "type": "generic",
+        "default": "glass"
     },
     "notification-radius": {
         "type": "spinbutton",
@@ -776,7 +714,8 @@
         "max": 64,
         "step": 1,
         "units": "px",
-        "description": "Corner radius"
+        "description": "Corner radius",
+        "dependency": "notification-look!=follow"
     },
     "notification-lens-width": {
         "type": "spinbutton",
@@ -787,14 +726,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when a notification shows over bright content",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-blur": {
         "type": "scale",
@@ -804,7 +743,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind notifications is blurred",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-refraction": {
         "type": "scale",
@@ -814,7 +753,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-fringe": {
         "type": "scale",
@@ -824,7 +763,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-highlight": {
         "type": "scale",
@@ -833,7 +772,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-frost": {
         "type": "scale",
@@ -843,7 +782,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-vibrancy": {
         "type": "scale",
@@ -853,7 +792,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind notifications",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-shadow": {
         "type": "scale",
@@ -862,7 +801,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "notification-glyph-shadow": {
         "type": "scale",
@@ -872,29 +811,32 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind notifications",
-        "dependency": "notification-background=glass"
+        "dependency": "notification-look=glass"
     },
     "osd-enabled": {
         "type": "switch",
         "default": false,
-        "description": "Style the on-screen display",
+        "description": "On-screen display",
         "tooltip": "Glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys"
     },
+    "osd-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass",
+            "Own theme color": "theme"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for the on-screen display. An own look styles it separately, starting from the current Style tab values"
+    },
     "osd-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the background and glass settings from the Style tab, and the panel's corner radius, for the on-screen display. Turn off to style it separately, starting from the current global values",
-        "dependency": "osd-enabled"
+        "type": "generic",
+        "default": true
     },
     "osd-background": {
-        "type": "combobox",
-        "default": "glass",
-        "options": {
-            "Molten Quartz": "glass",
-            "Theme color": "theme"
-        },
-        "description": "On-screen display background"
+        "type": "generic",
+        "default": "glass"
     },
     "osd-radius": {
         "type": "spinbutton",
@@ -903,7 +845,8 @@
         "max": 64,
         "step": 1,
         "units": "px",
-        "description": "Corner radius"
+        "description": "Corner radius",
+        "dependency": "osd-look!=follow"
     },
     "osd-lens-width": {
         "type": "spinbutton",
@@ -914,14 +857,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when the on-screen display shows over bright content",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-blur": {
         "type": "scale",
@@ -931,7 +874,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind the on-screen display is blurred",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-refraction": {
         "type": "scale",
@@ -941,7 +884,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-fringe": {
         "type": "scale",
@@ -951,7 +894,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-highlight": {
         "type": "scale",
@@ -960,7 +903,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-frost": {
         "type": "scale",
@@ -970,7 +913,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-vibrancy": {
         "type": "scale",
@@ -980,7 +923,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind the on-screen display",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-shadow": {
         "type": "scale",
@@ -989,7 +932,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "osd-glyph-shadow": {
         "type": "scale",
@@ -999,29 +942,32 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the on-screen display",
-        "dependency": "osd-background=glass"
+        "dependency": "osd-look=glass"
     },
     "alttab-enabled": {
         "type": "switch",
         "default": false,
-        "description": "Style the Alt-Tab switcher",
+        "description": "Alt-Tab switcher",
         "tooltip": "Glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails and window preview. The 3D styles keep their look"
     },
+    "alttab-look": {
+        "type": "combobox",
+        "default": "follow",
+        "options": {
+            "Style tab": "follow",
+            "Own Molten Quartz": "glass",
+            "Own theme color": "theme"
+        },
+        "description": "Look",
+        "tooltip": "Style tab uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for the Alt-Tab switcher. An own look styles it separately, starting from the current Style tab values"
+    },
     "alttab-follow": {
-        "type": "switch",
-        "default": true,
-        "description": "Follow global style settings",
-        "tooltip": "Use the background, glass and highlight settings from the Style tab, and the panel's corner radius, for the Alt-Tab switcher. Turn off to style it separately, starting from the current global values",
-        "dependency": "alttab-enabled"
+        "type": "generic",
+        "default": true
     },
     "alttab-background": {
-        "type": "combobox",
-        "default": "glass",
-        "options": {
-            "Molten Quartz": "glass",
-            "Theme color": "theme"
-        },
-        "description": "Alt-Tab switcher background"
+        "type": "generic",
+        "default": "glass"
     },
     "alttab-radius": {
         "type": "spinbutton",
@@ -1030,7 +976,8 @@
         "max": 64,
         "step": 1,
         "units": "px",
-        "description": "Corner radius"
+        "description": "Corner radius",
+        "dependency": "alttab-look!=follow"
     },
     "alttab-lens-width": {
         "type": "spinbutton",
@@ -1041,14 +988,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when the Alt-Tab switcher opens over bright content",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-blur": {
         "type": "scale",
@@ -1058,7 +1005,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind the Alt-Tab switcher is blurred",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-refraction": {
         "type": "scale",
@@ -1068,7 +1015,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-fringe": {
         "type": "scale",
@@ -1078,7 +1025,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-highlight": {
         "type": "scale",
@@ -1087,7 +1034,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-frost": {
         "type": "scale",
@@ -1097,7 +1044,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-vibrancy": {
         "type": "scale",
@@ -1107,7 +1054,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind the Alt-Tab switcher",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-shadow": {
         "type": "scale",
@@ -1116,7 +1063,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-glyph-shadow": {
         "type": "scale",
@@ -1126,14 +1073,14 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the Alt-Tab switcher",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "alttab-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
         "description": "Color",
         "tooltip": "Color of the highlight behind the selected window. With the theme color background, the theme's own highlight colors are used",
-        "dependency": "alttab-background=glass"
+        "dependency": "alttab-look=glass"
     },
     "edge-buttons": {
         "type": "switch",

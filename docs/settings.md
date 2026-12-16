@@ -13,7 +13,7 @@ Open **System Settings → Extensions**, select Vitrin and click the settings bu
 
 ## Style tab
 
-The global style. Panels always use it; every other surface uses it while its **Follow global style settings** switch is on.
+The global style. Panels always use it; every other surface uses it while its **Look** is **Style tab**.
 
 ### Preset
 
@@ -21,7 +21,7 @@ The global style. Panels always use it; every other surface uses it while its **
 |---|---|
 | Preset | Morion |
 
-**Preset** picks a starting point for everything else on this tab: the background, all the Molten Quartz values and the highlight color. Picking a preset always replaces those values. Shape settings, such as the corner radius and the gaps, belong to the Panel tab and stay as they are.
+**Preset** picks a starting point for everything else on this tab: the background, all the Molten Quartz values and the highlight color. Picking a preset always replaces those values. Shape settings, such as the corner radius and the gaps, belong to Panels on the Surfaces tab and stay as they are.
 
 | Preset | Look |
 |---|---|
@@ -32,7 +32,7 @@ The global style. Panels always use it; every other surface uses it while its **
 | Fire Opal | Frost 0, strong lensing and strong chromatic aberration: the most dramatic look. |
 | Custom | Your own values. |
 
-Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand, or press **Restore defaults**, and it shows that preset again.
+Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand and it shows that preset again.
 
 ### Background
 
@@ -89,24 +89,45 @@ These settings appear when the background is Molten Quartz.
 
 **Color** is the highlight's color, including its transparency. It applies with the Molten Quartz background; with the theme color background, your theme's own highlight colors are used.
 
-### Defaults
+## Surfaces tab
 
-**Restore defaults** resets every setting on every tab.
+### Apply style to
 
-## Panel tab
+| Setting | Default |
+|---|---|
+| Panels | On |
+| Pop-up menus | On |
+| Title bars | Off |
+| Tooltips | Off |
+| Notifications | Off |
+| On-screen display | Off |
+| Alt-Tab switcher | Off |
+
+Each switch lets Vitrin restyle one part of the desktop. Turn one off to leave that part exactly as your theme draws it. What each one covers is described with its settings below.
+
+### Customize
+
+**Surface** picks the part of the desktop whose settings show below it: Panels, Pop-up menus, Title bars, Tooltips, Notifications, On-screen display or Alt-Tab switcher.
+
+For every surface except panels, **Look** decides where its style comes from:
+
+- **Style tab** (default): the Style tab's background, glass and highlight color, and the panel's corner radius. The surface's other settings stay hidden.
+- **Own Molten Quartz**: glass with its own **Corner radius** and its own Molten Quartz settings, which show below.
+- **Own theme color**: your theme's colors in the floating, rounded shape, with its own **Corner radius**.
+
+An own look starts as a copy of the current Style tab values, so nothing changes until you adjust it. The Molten Quartz settings mean the same as on the Style tab, applied to that surface only.
 
 ### Panels
 
 | Setting | Default |
 |---|---|
-| Style panels | On |
 | Round highlight for the menu button | On |
 
-**Style panels** lets Vitrin restyle Cinnamon's panels. Turn it off to leave them exactly as your theme draws them; pop-up menus and title bars keep their own switches.
+**Panels**, under **Apply style to**, lets Vitrin restyle Cinnamon's panels. Panels always use the Style tab's look.
 
 **Round highlight for the menu button** makes the home menu button's highlight a circle or capsule, whatever the highlight's corner radius.
 
-### Shape
+#### Shape
 
 | Setting | Default | Range |
 |---|---|---|
@@ -121,37 +142,19 @@ These settings appear when the background is Molten Quartz.
 
 **Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
 
-**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. Pop-up menus that follow the global style use the same radius.
-
-## Pop-up menus tab
+**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. Every surface whose look is **Style tab** uses the same radius.
 
 ### Pop-up menus
 
-**Style pop-up menus** (on by default) lets Vitrin restyle pop-up menus, right-click menus and window previews. Turn it off to leave them exactly as your theme draws them.
+**Pop-up menus**, under **Apply style to**, lets Vitrin restyle pop-up menus, right-click menus and window previews.
 
-**Follow global style settings** (on by default) gives pop-up menus the Style tab's background, glass and highlight color, and the panel's corner radius. While it is on, the other sections of this tab are hidden.
-
-Turn it off to style pop-ups separately. Their settings start as a copy of the current global ones, so nothing changes until you adjust them.
-
-### Background, Molten Quartz and Highlight
-
-These have the same meaning as on the Style tab, applied to pop-up menus only:
-
-- **Pop-up menu background**: Molten Quartz or the theme color.
-- **Corner radius** of the pop-ups.
-- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up.
-- **Color** of the highlight behind hovered and selected items.
+With an own look, **Adapt icons and text to the background** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up. **Highlight color** is the highlight behind hovered and selected items.
 
 Pop-ups have no highlight radius setting. Their content sits half the corner radius away from the edge, and every highlight inside uses the radius that follows the pop-up's corner, so the shapes nest neatly.
 
-## Title bars tab
+### Title bars
 
-| Setting | Default |
-|---|---|
-| Style title bars | Off |
-| Follow global style settings | On |
-
-**Style title bars** puts glass behind the title bars Cinnamon draws, with the windows below showing through. The title, the buttons and the theme's lines stay as crisp as the theme drew them; the bar's own color is removed entirely, so the glass looks exactly like the panel's. A soft halo in the opposite tone keeps the title readable over any backdrop; its strength is **Icon and text shadows** on the Style tab. It is off by default because it redraws parts of every window: on older or integrated graphics it can make the desktop stutter.
+**Title bars**, under **Apply style to**, puts glass behind the title bars Cinnamon draws, with the windows below showing through. The title, the buttons and the theme's lines stay as crisp as the theme drew them; the bar's own color is removed entirely, so the glass looks exactly like the panel's. A soft halo in the opposite tone keeps the title readable over any backdrop; its strength is **Icon and text shadows** on the Style tab. It is off by default because it redraws parts of every window: on older or integrated graphics it can make the desktop stutter.
 
 - Applications that draw their own title bar, such as many GNOME applications, keep theirs.
 - A title bar that can't be seen costs nothing: Vitrin removes the glass of fullscreen windows, of minimized windows, of windows on other workspaces and of any title bar completely covered by other windows. A fullscreen window therefore stops all title bar glass on its monitor, once its opening animation has finished.
@@ -159,96 +162,35 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 - It works with the Rounded Corners extension: the glass follows its corners, border and shadow.
 - Title bars are always glass: with **Theme color** as the Style tab's background, they still use its Molten Quartz values.
 
-**Follow global style settings** gives title bars the Style tab's glass settings. Turn it off to set **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy** for title bars only; they start as a copy of the global ones.
+**Look** for title bars is **Style tab** or **Own Molten Quartz**. Their own settings are **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy**.
 
-**Lens width** on title bars never exceeds three quarters of the title bar's height. While following the global style the limit applies quietly; with separate settings, the largest value you can pick is three quarters of your theme's title bar, rounded up.
-
-## Tooltips tab
+**Lens width** on title bars never exceeds three quarters of the title bar's height. With the Style tab look the limit applies quietly; with their own look, the largest value you can pick is three quarters of your theme's title bar, rounded up.
 
 ### Tooltips
 
-| Setting | Default |
-|---|---|
-| Style tooltips | Off |
-| Follow global style settings | On |
+**Tooltips**, under **Apply style to**, puts glass behind the tooltips Cinnamon shows: those of panel buttons, window list items, Expo and other parts of the desktop. Tooltips that applications draw themselves keep the application's style.
 
-**Style tooltips** puts glass behind the tooltips Cinnamon shows: those of panel buttons, window list items, Expo and other parts of the desktop. Tooltips that applications draw themselves keep the application's style.
-
-**Follow global style settings** gives tooltips the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style tooltips separately; their settings start as a copy of the current global ones.
-
-### Background and Molten Quartz
-
-These have the same meaning as on the Style tab, applied to tooltips only:
-
-- **Tooltip background**: Molten Quartz or the theme color.
-- **Corner radius** of tooltips. A radius larger than half the tooltip's height makes its ends fully round.
-- **Molten Quartz**: the same glass settings as the Style tab's. **Lens width** never exceeds three quarters of the tooltip's height. **Adapt text to the background** checks the backdrop once each time a tooltip shows.
-
-## Notifications tab
+With an own look, a **Corner radius** larger than half the tooltip's height makes its ends fully round, **Lens width** never exceeds three quarters of the tooltip's height, and **Adapt text to the background** checks the backdrop once each time a tooltip shows.
 
 ### Notifications
 
-| Setting | Default |
-|---|---|
-| Style notifications | Off |
-| Follow global style settings | On |
+**Notifications**, under **Apply style to**, puts glass behind the notification banners Cinnamon shows at the edge of the screen. The theme's background, border and accent stripe are removed, and the banner gets the corner radius and shadow of the pop-ups. Where banners appear, and for how long, stays as set in Cinnamon's Notifications settings. The notification list in the panel's pop-up follows the pop-up menus.
 
-While this tab is open and the settings window has focus, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Style notifications** off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you switch tabs, switch to another window or close the settings window, so it never holds back a real notification. It never plays a sound or lands in the notification list.
+While Notifications is picked in **Surface** and the settings window has focus, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Notifications** switched off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you pick another surface, switch tabs, switch to another window or close the settings window, so it never holds back a real notification. It never plays a sound or lands in the notification list.
 
-**Style notifications** puts glass behind the notification banners Cinnamon shows at the edge of the screen. The theme's background, border and accent stripe are removed, and the banner gets the corner radius and shadow of the pop-ups. Where banners appear, and for how long, stays as set in Cinnamon's Notifications settings. The notification list in the panel's pop-up belongs to the Pop-up menus tab.
-
-**Follow global style settings** gives notifications the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style notifications separately; their settings start as a copy of the current global ones.
-
-### Background and Molten Quartz
-
-These have the same meaning as on the Style tab, applied to notifications only:
-
-- **Notification background**: Molten Quartz or the theme color.
-- **Corner radius** of the banners.
-- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
-
-## On-screen display tab
+With an own look, **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
 
 ### On-screen display
 
-| Setting | Default |
-|---|---|
-| Style the on-screen display | Off |
-| Follow global style settings | On |
+**On-screen display**, under **Apply style to**, puts glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys. The theme's background and border are removed, the popup gets the corner radius and shadow of the pop-ups, and its level bar turns white, or dark over bright backgrounds. To see it while you adjust the settings, press a volume key.
 
-**Style the on-screen display** puts glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys. The theme's background and border are removed, the popup gets the corner radius and shadow of the pop-ups, and its level bar turns white, or dark over bright backgrounds. To see it while you adjust the settings, press a volume key.
-
-**Follow global style settings** gives the on-screen display the Style tab's background and glass, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style it separately; its settings start as a copy of the current global ones.
-
-### Background and Molten Quartz
-
-These have the same meaning as on the Style tab, applied to the on-screen display only:
-
-- **On-screen display background**: Molten Quartz or the theme color.
-- **Corner radius** of the popup.
-- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
-
-## Alt-Tab tab
+With an own look, **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
 
 ### Alt-Tab switcher
 
-| Setting | Default |
-|---|---|
-| Style the Alt-Tab switcher | Off |
-| Follow global style settings | On |
+**Alt-Tab switcher**, under **Apply style to**, puts glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails, and window preview. The theme's background and border are removed, the switcher gets the corner radius and shadow of the pop-ups, and the selected window gets the highlight color, with corners that follow the switcher's. The 3D styles, Coverflow and Timeline, keep their look. Pick the style in Cinnamon's Windows settings, on the Alt-Tab tab.
 
-**Style the Alt-Tab switcher** puts glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails, and window preview. The theme's background and border are removed, the switcher gets the corner radius and shadow of the pop-ups, and the selected window gets the highlight color, with corners that follow the switcher's. The 3D styles, Coverflow and Timeline, keep their look. Pick the style in Cinnamon's Windows settings, on the Alt-Tab tab.
-
-**Follow global style settings** gives the switcher the Style tab's background, glass and highlight color, and the panel's corner radius. While it is on, the other sections of this tab are hidden. Turn it off to style it separately; its settings start as a copy of the current global ones.
-
-### Background, Molten Quartz and Highlight
-
-These have the same meaning as on the Style tab, applied to the Alt-Tab switcher only:
-
-- **Alt-Tab switcher background**: Molten Quartz or the theme color.
-- **Corner radius** of the switcher. Its content sits half the radius away from the edge, like in pop-ups.
-- **Molten Quartz**: the same glass settings as the Style tab's. **Adapt icons and text to the background** checks the backdrop once each time the switcher opens.
-- **Color** of the highlight behind the selected window.
+With an own look, its content sits half the **Corner radius** away from the edge, like in pop-ups, **Adapt icons and text to the background** checks the backdrop once each time the switcher opens, and **Highlight color** is the highlight behind the selected window.
 
 ## Behavior tab
 
@@ -272,4 +214,4 @@ These have the same meaning as on the Style tab, applied to the Alt-Tab switcher
 |---|---|
 | Disable effect on maximized windows | Off |
 
-**Disable effect on maximized windows** gives maximized windows back the theme's own title bar. Fullscreen windows have no title bar, so they never get glass either way. It only matters while **Style title bars** is on.
+**Disable effect on maximized windows** gives maximized windows back the theme's own title bar. Fullscreen windows have no title bar, so they never get glass either way. It only matters while **Title bars** is switched on under **Apply style to**.

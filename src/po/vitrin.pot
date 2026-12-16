@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-16 10:07+0000\n"
+"POT-Creation-Date: 2026-12-16 11:43+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#. 6.6/extension.js:1317
+#. 6.6/extension.js:1321
 msgid "Notifications look like this with the current settings."
 msgstr ""
 
@@ -35,51 +35,12 @@ msgstr ""
 msgid "Style"
 msgstr ""
 
-#. 6.6->settings-schema.json->page-panel->title
-#. 6.6->settings-schema.json->section-behavior->title
-msgid "Panel"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-menu->title
-#. 6.6->settings-schema.json->section-menu-follow->title
-msgid "Pop-up menus"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-titlebar->title
-#. 6.6->settings-schema.json->section-behavior-titlebar->title
-#. 6.6->settings-schema.json->section-titlebar->title
-msgid "Title bars"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-tooltip->title
-#. 6.6->settings-schema.json->section-tooltip->title
-msgid "Tooltips"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-notification->title
-#. 6.6->settings-schema.json->section-notification->title
-msgid "Notifications"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-osd->title
-#. 6.6->settings-schema.json->section-osd->title
-msgid "On-screen display"
-msgstr ""
-
-#. 6.6->settings-schema.json->page-alttab->title
-msgid "Alt-Tab"
+#. 6.6->settings-schema.json->page-surfaces->title
+msgid "Surfaces"
 msgstr ""
 
 #. 6.6->settings-schema.json->page-behavior->title
 msgid "Behavior"
-msgstr ""
-
-#. 6.6->settings-schema.json->section-panel->title
-msgid "Panels"
-msgstr ""
-
-#. 6.6->settings-schema.json->section-shape->title
-msgid "Shape"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-preset->title
@@ -88,47 +49,84 @@ msgid "Preset"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-background->title
-#. 6.6->settings-schema.json->section-menu-look->title
-#. 6.6->settings-schema.json->section-tooltip-look->title
-#. 6.6->settings-schema.json->section-notification-look->title
-#. 6.6->settings-schema.json->section-osd-look->title
-#. 6.6->settings-schema.json->section-alttab-look->title
 #. 6.6->settings-schema.json->background->description
 msgid "Background"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-quartz->title
-#. 6.6->settings-schema.json->section-menu-quartz->title
-#. 6.6->settings-schema.json->section-titlebar-quartz->title
-#. 6.6->settings-schema.json->section-tooltip-quartz->title
-#. 6.6->settings-schema.json->section-notification-quartz->title
-#. 6.6->settings-schema.json->section-osd-quartz->title
-#. 6.6->settings-schema.json->section-alttab-quartz->title
 #. 6.6->settings-schema.json->background->options
-#. 6.6->settings-schema.json->menu-background->options
-#. 6.6->settings-schema.json->tooltip-background->options
-#. 6.6->settings-schema.json->notification-background->options
-#. 6.6->settings-schema.json->osd-background->options
-#. 6.6->settings-schema.json->alttab-background->options
 msgid "Molten Quartz"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-highlight->title
-#. 6.6->settings-schema.json->section-menu-highlight->title
-#. 6.6->settings-schema.json->section-alttab-highlight->title
 msgid "Highlight"
 msgstr ""
 
-#. 6.6->settings-schema.json->section-defaults->title
-msgid "Defaults"
+#. 6.6->settings-schema.json->section-apply->title
+msgid "Apply style to"
 msgstr ""
 
-#. 6.6->settings-schema.json->section-alttab->title
+#. 6.6->settings-schema.json->section-customize->title
+msgid "Customize"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-panel->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->panel-enabled->description
+msgid "Panels"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-shape->title
+msgid "Shape"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-menu->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->menu-enabled->description
+msgid "Pop-up menus"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-titlebar->title
+#. 6.6->settings-schema.json->section-behavior-titlebar->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->titlebar-enabled->description
+msgid "Title bars"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-tooltip->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->tooltip-enabled->description
+msgid "Tooltips"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-notification->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->notification-enabled->description
+msgid "Notifications"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-osd->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->osd-enabled->description
+msgid "On-screen display"
+msgstr ""
+
+#. 6.6->settings-schema.json->section-surface-alttab->title
+#. 6.6->settings-schema.json->surface->options
+#. 6.6->settings-schema.json->alttab-enabled->description
 msgid "Alt-Tab switcher"
 msgstr ""
 
-#. 6.6->settings-schema.json->panel-enabled->description
-msgid "Style panels"
+#. 6.6->settings-schema.json->section-behavior->title
+msgid "Panel"
+msgstr ""
+
+#. 6.6->settings-schema.json->surface->description
+msgid "Surface"
+msgstr ""
+
+#. 6.6->settings-schema.json->surface->tooltip
+msgid "The part of the desktop whose settings show below"
 msgstr ""
 
 #. 6.6->settings-schema.json->panel-enabled->tooltip
@@ -224,11 +222,6 @@ msgid ""
 msgstr ""
 
 #. 6.6->settings-schema.json->background->options
-#. 6.6->settings-schema.json->menu-background->options
-#. 6.6->settings-schema.json->tooltip-background->options
-#. 6.6->settings-schema.json->notification-background->options
-#. 6.6->settings-schema.json->osd-background->options
-#. 6.6->settings-schema.json->alttab-background->options
 msgid "Theme color"
 msgstr ""
 
@@ -410,34 +403,52 @@ msgstr ""
 msgid "Round highlight for the menu button"
 msgstr ""
 
-#. 6.6->settings-schema.json->menu-enabled->description
-msgid "Style pop-up menus"
-msgstr ""
-
 #. 6.6->settings-schema.json->menu-enabled->tooltip
 msgid ""
 "Turn off to leave pop-up menus, right-click menus and window previews "
 "exactly as the theme draws them"
 msgstr ""
 
-#. 6.6->settings-schema.json->menu-follow->description
-#. 6.6->settings-schema.json->titlebar-follow->description
-#. 6.6->settings-schema.json->tooltip-follow->description
-#. 6.6->settings-schema.json->notification-follow->description
-#. 6.6->settings-schema.json->osd-follow->description
-#. 6.6->settings-schema.json->alttab-follow->description
-msgid "Follow global style settings"
+#. 6.6->settings-schema.json->menu-look->options
+#. 6.6->settings-schema.json->titlebar-look->options
+#. 6.6->settings-schema.json->tooltip-look->options
+#. 6.6->settings-schema.json->notification-look->options
+#. 6.6->settings-schema.json->osd-look->options
+#. 6.6->settings-schema.json->alttab-look->options
+msgid "Style tab"
 msgstr ""
 
-#. 6.6->settings-schema.json->menu-follow->tooltip
+#. 6.6->settings-schema.json->menu-look->options
+#. 6.6->settings-schema.json->titlebar-look->options
+#. 6.6->settings-schema.json->tooltip-look->options
+#. 6.6->settings-schema.json->notification-look->options
+#. 6.6->settings-schema.json->osd-look->options
+#. 6.6->settings-schema.json->alttab-look->options
+msgid "Own Molten Quartz"
+msgstr ""
+
+#. 6.6->settings-schema.json->menu-look->options
+#. 6.6->settings-schema.json->tooltip-look->options
+#. 6.6->settings-schema.json->notification-look->options
+#. 6.6->settings-schema.json->osd-look->options
+#. 6.6->settings-schema.json->alttab-look->options
+msgid "Own theme color"
+msgstr ""
+
+#. 6.6->settings-schema.json->menu-look->description
+#. 6.6->settings-schema.json->titlebar-look->description
+#. 6.6->settings-schema.json->tooltip-look->description
+#. 6.6->settings-schema.json->notification-look->description
+#. 6.6->settings-schema.json->osd-look->description
+#. 6.6->settings-schema.json->alttab-look->description
+msgid "Look"
+msgstr ""
+
+#. 6.6->settings-schema.json->menu-look->tooltip
 msgid ""
-"Use the background, glass and highlight settings from the Style tab, and the "
-"panel's corner radius, for pop-up menus. Turn off to style them separately, "
-"starting from the current global values"
-msgstr ""
-
-#. 6.6->settings-schema.json->menu-background->description
-msgid "Pop-up menu background"
+"Style tab uses the background, glass and highlight settings from the Style "
+"tab, and the panel's corner radius, for pop-up menus. An own look styles "
+"them separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->menu-blur->tooltip
@@ -466,10 +477,6 @@ msgid ""
 "color background, the theme's own highlight colors are used"
 msgstr ""
 
-#. 6.6->settings-schema.json->titlebar-enabled->description
-msgid "Style title bars"
-msgstr ""
-
 #. 6.6->settings-schema.json->titlebar-enabled->tooltip
 msgid ""
 "Glass behind the title bars Cinnamon draws, with the windows below showing "
@@ -486,10 +493,10 @@ msgid ""
 "title bar, so they never get glass"
 msgstr ""
 
-#. 6.6->settings-schema.json->titlebar-follow->tooltip
+#. 6.6->settings-schema.json->titlebar-look->tooltip
 msgid ""
-"Use the glass settings from the Style tab for title bars. Turn off to style "
-"them separately, starting from the current global values"
+"Style tab uses the glass settings from the Style tab for title bars. An own "
+"look styles them separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->titlebar-blur->tooltip
@@ -500,29 +507,17 @@ msgstr ""
 msgid "Color saturation of the windows behind title bars"
 msgstr ""
 
-#. 6.6->settings-schema.json->restore-defaults->description
-msgid "Restore defaults"
-msgstr ""
-
-#. 6.6->settings-schema.json->tooltip-enabled->description
-msgid "Style tooltips"
-msgstr ""
-
 #. 6.6->settings-schema.json->tooltip-enabled->tooltip
 msgid ""
 "Glass behind the tooltips Cinnamon shows for panel buttons, window lists and "
 "other parts of the desktop. Tooltips drawn by apps keep the app's style"
 msgstr ""
 
-#. 6.6->settings-schema.json->tooltip-follow->tooltip
+#. 6.6->settings-schema.json->tooltip-look->tooltip
 msgid ""
-"Use the background and glass settings from the Style tab, and the panel's "
-"corner radius, for tooltips. Turn off to style them separately, starting "
-"from the current global values"
-msgstr ""
-
-#. 6.6->settings-schema.json->tooltip-background->description
-msgid "Tooltip background"
+"Style tab uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for tooltips. An own look styles them separately, "
+"starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->tooltip-lens-width->tooltip
@@ -555,30 +550,22 @@ msgstr ""
 msgid "A soft shadow that separates the text from the content behind tooltips"
 msgstr ""
 
-#. 6.6->settings-schema.json->notification-enabled->description
-msgid "Style notifications"
-msgstr ""
-
 #. 6.6->settings-schema.json->notification-enabled->tooltip
 msgid ""
 "Glass behind the notification banners Cinnamon shows at the edge of the "
 "screen. The notification list in the panel's pop-up follows the Pop-up menus "
-"tab"
+"settings"
 msgstr ""
 
-#. 6.6->settings-schema.json->notification-follow->tooltip
+#. 6.6->settings-schema.json->notification-look->tooltip
 msgid ""
-"Use the background and glass settings from the Style tab, and the panel's "
-"corner radius, for notifications. Turn off to style them separately, "
-"starting from the current global values"
+"Style tab uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for notifications. An own look styles them "
+"separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->notification-preview-note->description
-msgid "A sample notification shows while this tab is open"
-msgstr ""
-
-#. 6.6->settings-schema.json->notification-background->description
-msgid "Notification background"
+msgid "A sample notification shows while Notifications is selected"
 msgstr ""
 
 #. 6.6->settings-schema.json->notification-adapt-glyphs->tooltip
@@ -601,25 +588,17 @@ msgid ""
 "notifications"
 msgstr ""
 
-#. 6.6->settings-schema.json->osd-enabled->description
-msgid "Style the on-screen display"
-msgstr ""
-
 #. 6.6->settings-schema.json->osd-enabled->tooltip
 msgid ""
 "Glass behind the popup Cinnamon shows when you change the volume or the "
 "brightness with the keyboard, or press other media keys"
 msgstr ""
 
-#. 6.6->settings-schema.json->osd-follow->tooltip
+#. 6.6->settings-schema.json->osd-look->tooltip
 msgid ""
-"Use the background and glass settings from the Style tab, and the panel's "
-"corner radius, for the on-screen display. Turn off to style it separately, "
-"starting from the current global values"
-msgstr ""
-
-#. 6.6->settings-schema.json->osd-background->description
-msgid "On-screen display background"
+"Style tab uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for the on-screen display. An own look styles it "
+"separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->osd-adapt-glyphs->tooltip
@@ -642,10 +621,6 @@ msgid ""
 "the on-screen display"
 msgstr ""
 
-#. 6.6->settings-schema.json->alttab-enabled->description
-msgid "Style the Alt-Tab switcher"
-msgstr ""
-
 #. 6.6->settings-schema.json->alttab-enabled->tooltip
 msgid ""
 "Glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in "
@@ -653,15 +628,11 @@ msgid ""
 "their look"
 msgstr ""
 
-#. 6.6->settings-schema.json->alttab-follow->tooltip
+#. 6.6->settings-schema.json->alttab-look->tooltip
 msgid ""
-"Use the background, glass and highlight settings from the Style tab, and the "
-"panel's corner radius, for the Alt-Tab switcher. Turn off to style it "
-"separately, starting from the current global values"
-msgstr ""
-
-#. 6.6->settings-schema.json->alttab-background->description
-msgid "Alt-Tab switcher background"
+"Style tab uses the background, glass and highlight settings from the Style "
+"tab, and the panel's corner radius, for the Alt-Tab switcher. An own look "
+"styles it separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->alttab-adapt-glyphs->tooltip

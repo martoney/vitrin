@@ -43,7 +43,7 @@ class Preview(unittest.TestCase):
         _, _, bind = load('/usr/share/cinnamon/extensions/vitrin/6.6/Preview.py')
         bind.assert_not_called()
 
-    def test_showing_the_tab_saves_the_flag_and_tells_cinnamon_without_blocking(self):
+    def test_showing_the_sample_saves_the_flag_and_tells_cinnamon_without_blocking_and_hiding_it_waits_so_closing_cannot_lose_it(self):
         module, gio, _ = load('/usr/share/cinnamon/extensions/vitrin/6.6/Preview.py')
         settings = mock.MagicMock(settings={'notification-preview': {'value': 0}}, instance_id='vitrin')
         widget = module.Preview({'target': 'notification-preview', 'description': 'Sample'}, 'key', settings)
@@ -58,6 +58,9 @@ class Preview(unittest.TestCase):
         self.assertEqual(connection.call.call_args.args[:4], ('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting'))
         widget.handlers['unmap']()
         self.assertEqual(settings.settings['notification-preview']['value'], 0)
+        hidden = gio.bus_get_sync.return_value.call_sync.call_args.args
+        self.assertEqual(hidden[:4], ('org.Cinnamon', '/org/Cinnamon', 'org.Cinnamon', 'updateSetting'))
+        self.assertEqual(settings.save_settings.call_count, 2)
 
 
 
