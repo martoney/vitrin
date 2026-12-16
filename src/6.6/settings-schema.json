@@ -5,7 +5,7 @@
         "page-style": {
             "type": "page",
             "title": "Style",
-            "sections": ["section-background", "section-quartz", "section-highlight", "section-defaults"]
+            "sections": ["section-preset", "section-background", "section-quartz", "section-highlight", "section-defaults"]
         },
         "page-panel": {
             "type": "page",
@@ -57,6 +57,11 @@
             "title": "Shape",
             "dependency": "panel-enabled",
             "keys": ["gap", "side-margin", "inner-padding", "radius"]
+        },
+        "section-preset": {
+            "type": "section",
+            "title": "Preset",
+            "keys": ["preset"]
         },
         "section-background": {
             "type": "section",
@@ -242,6 +247,20 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius"
+    },
+    "preset": {
+        "type": "combobox",
+        "default": "morion",
+        "options": {
+            "Morion": "morion",
+            "Onyx": "onyx",
+            "Howlite": "howlite",
+            "Diamond": "diamond",
+            "Fire Opal": "fire-opal",
+            "Custom": "custom"
+        },
+        "description": "Preset",
+        "tooltip": "Starting points for the Background, Molten Quartz and Highlight color below. Picking one replaces those values; changing any of them afterwards switches this to Custom. The settings window shows the new values a couple of seconds later"
     },
     "background": {
         "type": "combobox",

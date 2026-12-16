@@ -20,7 +20,7 @@ Vitrin has two test suites and one rendering script:
 
 ## Unit tests
 
-`tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/6.6/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the style resolution of every surface. It also checks that each surface's settings in `settings-schema.json` match the global ones in everything but their texts.
+`tests/unit/lib.test.js` uses Node's built-in test runner and covers everything in `src/6.6/lib.js` that doesn't need Cinnamon: panel geometry, the auto-hide dodge logic, glyph detection, light/dark hysteresis and sampling points, the generated stylesheets, the pop-up slide geometry, rectangle clamping and the style resolution of every surface. It also checks that each surface's settings in `settings-schema.json` match the global ones in everything but their texts, that Morion equals the schema defaults and that every preset sits inside its sliders' ranges and on their steps.
 
 `tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, and compares versions. It also checks that the tests run without the release token and that `scripts/spices-check.sh` downloads pinned commits.
 
@@ -84,6 +84,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
 | `1080p-tooltips` | Glass tooltips on | Tooltip glass |
 | `1080p-alttab` | Glass Alt-Tab switcher on, two windows | Classic Alt-Tab switcher glass |
+| `1080p-presets` | Striped wallpaper | The Style tab's presets; `1080p-presets-<name>.png` show each with the home menu open |
 | `1080p-osd` | Glass on-screen display on | Volume and brightness popup glass |
 | `1080p-notifications` | Glass notifications on | Notification banner glass and the settings window's sample notification |
 
@@ -212,6 +213,12 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - Releasing Alt leaves nothing behind in the UI group.
 - With icons and window preview, the glass stays right below the icon list after the switcher adds its backdrop and window clones.
 - Turning the setting off brings back the theme's switcher: no classes, no layer, the theme's radius and background.
+
+**Presets** (`1080p-presets`, changing settings the way the settings window does: rewriting the file and telling Cinnamon)
+- At the start, values that aren't a preset show Custom.
+- Picking each preset sets all twelve values in the settings file, in the configuration, in the panel's glass and blur uniforms and in the pop-ups that follow the global style, and takes one write of the settings file.
+- Changing one value switches to Custom, and setting it back brings the preset back. Picking Custom changes nothing.
+- Custom values survive a restart, values that match a preset are named when Vitrin starts, and Restore defaults brings back Morion.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

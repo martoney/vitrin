@@ -13,7 +13,26 @@ Open **System Settings → Extensions**, select Vitrin and click the settings bu
 
 ## Style tab
 
-The global style. Panels always use it; pop-up menus and title bars use it while their **Follow global style settings** switch is on.
+The global style. Panels always use it; every other surface uses it while its **Follow global style settings** switch is on.
+
+### Preset
+
+| Setting | Default |
+|---|---|
+| Preset | Morion |
+
+**Preset** picks a starting point for everything else on this tab: the background, all the Molten Quartz values and the highlight color. Picking a preset always replaces those values. Shape settings, such as the corner radius and the gaps, belong to the Panel tab and stay as they are.
+
+| Preset | Look |
+|---|---|
+| Morion | The default: smoky, darkened glass with clear edge lensing and a hint of color fringing. |
+| Onyx | The darkest and most readable: deep tint, a soft blur and gentle lensing. Good over busy wallpapers. |
+| Howlite | Frosted, whitened and strongly blurred, with subtle lensing and dark text. |
+| Diamond | Clear and transparent, with no blur, no lensing and no fringing. Only a thin rim and a soft shadow mark its edges. |
+| Fire Opal | Frost 0, strong lensing and strong chromatic aberration: the most dramatic look. |
+| Custom | Your own values. |
+
+Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand, or press **Restore defaults**, and it shows that preset again. The settings window shows the new values a couple of seconds after you pick a preset, and the sliders may jump back if you move one before they appear.
 
 ### Background
 

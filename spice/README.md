@@ -27,6 +27,7 @@ Open *System Settings → Extensions → Vitrin*.
 
 | Tab | Section | Settings |
 |---|---|---|
+| Style | Preset | Morion (the default), Onyx, Howlite, Diamond, Fire Opal or Custom: starting points for the background, glass and highlight color. Changing any value afterwards switches to Custom |
 | Style | Background | Molten Quartz, or the theme's panel color |
 | Style | Molten Quartz | Blur, edge refraction, lens width, color fringing, rim highlight, frost (whitening, or darkening below zero), vibrancy, shadow strength, adapting icons and text to the background, icon and text shadows |
 | Style | Highlight | Corner radius, color |

@@ -429,6 +429,61 @@ test('each surface setting matches its global setting in everything but its text
             assert.deepEqual(shape(schema[`${target}-${key}`]), shape(schema[key]), `${target}-${key}`);
 });
 
+const SCHEMA = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/6.6/settings-schema.json'), 'utf8'));
+
+test('the Morion preset is the schema defaults, so the default can never drift from it', () => {
+    for (const key of Lib.PRESET_KEYS)
+        assert.deepEqual(Lib.PRESETS.morion[key], SCHEMA[key].default, key);
+});
+
+test('every preset sets every preset key within its slider range and on its step', () => {
+    assert.deepEqual(Object.keys(Lib.PRESETS), Object.keys(SCHEMA.preset.options).map(label => SCHEMA.preset.options[label]).filter(name => name !== 'custom'));
+    for (const [name, values] of Object.entries(Lib.PRESETS)) {
+        assert.deepEqual(Object.keys(values), Lib.PRESET_KEYS, name);
+        for (const key of Lib.PRESET_KEYS) {
+            const { type, min, max, step, options } = SCHEMA[key], value = values[key];
+            assert.equal(typeof value, typeof SCHEMA[key].default, `${name} ${key}`);
+            if (min !== undefined) {
+                assert.ok(value >= min && value <= max, `${name} ${key} ${value} outside ${min}..${max}`);
+                const steps = (value - min) / step;
+                assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${name} ${key} ${value} is off the ${step} step`);
+            }
+            if (type === 'combobox')
+                assert.ok(Object.values(options).includes(value), `${name} ${key}`);
+        }
+    }
+});
+
+test('presets differ from each other, and Diamond and Fire Opal keep the promised character', () => {
+    const names = Object.keys(Lib.PRESETS);
+    for (const a of names)
+        for (const b of names.filter(name => name > a))
+            assert.notEqual(Lib.matchPreset(Lib.PRESETS[a]), Lib.matchPreset(Lib.PRESETS[b]));
+    assert.equal(Lib.PRESETS.diamond.refraction + Lib.PRESETS.diamond.blur + Lib.PRESETS.diamond.fringe, 0);
+    assert.equal(Lib.PRESETS.diamond.frost, 0);
+    assert.equal(Lib.PRESETS['fire-opal'].frost, 0);
+    assert.ok(Lib.PRESETS['fire-opal'].refraction > 2 && Lib.PRESETS['fire-opal'].fringe > 0.8);
+});
+
+test('matchPreset names the preset whose values are all there, and calls anything else custom', () => {
+    for (const [name, values] of Object.entries(Lib.PRESETS))
+        assert.equal(Lib.matchPreset(values), name);
+    const onyx = Lib.PRESETS.onyx;
+    for (const key of Lib.PRESET_KEYS) {
+        const changed = { ...onyx, [key]: typeof onyx[key] === 'number' ? onyx[key] + 0.05 : typeof onyx[key] === 'boolean' ? !onyx[key] : 'theme' };
+        assert.equal(Lib.matchPreset(changed), 'custom', key);
+    }
+    assert.equal(Lib.matchPreset({}), 'custom');
+});
+
+test('matchPreset ignores slider rounding noise and the way a color is written', () => {
+    const noisy = { ...Lib.PRESETS.howlite, frost: 0.35000000000000003, blur: Lib.PRESETS.howlite.blur + 1e-12, 'highlight-color': 'rgba(255, 255, 255, 0.22)' };
+    assert.equal(Lib.matchPreset(noisy), 'howlite');
+    assert.equal(Lib.matchPreset({ ...Lib.PRESETS.diamond, 'highlight-color': 'rgb(255,255,255)' }), 'custom');
+    assert.equal(Lib.matchPreset({ ...Lib.PRESETS.diamond, 'highlight-color': 'rgba(255,255,255,0.17)' }), 'custom');
+    assert.equal(Lib.matchPreset({ ...Lib.PRESETS.diamond, 'highlight-color': 'rgba(254,255,255,0.16)' }), 'custom');
+});
+
 test('lensLimit is three quarters of the title bar in logical pixels, rounded up', () => {
     assert.equal(Lib.lensLimit(37, 1), 28);
     assert.equal(Lib.lensLimit(74, 2), 28);

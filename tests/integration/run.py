@@ -58,6 +58,7 @@ SCENARIOS = {
     '1080p-notifications': dict(notifications=True, settings={'notification-enabled': True}),
     '1080p-osd': dict(osd=True, settings={'osd-enabled': True}),
     '1080p-alttab': dict(alttab=True, settings={'alttab-enabled': True}),
+    '1080p-presets': dict(presets=True, wallpaper='stripes'),
 }
 
 POPUP_APPLETS = ['calendar@cinnamon.org', 'sound@cinnamon.org', 'power@cinnamon.org', 'network@cinnamon.org', 'keyboard@cinnamon.org',
@@ -631,6 +632,17 @@ global.__vt = {
     uiChildren() {
         return Main.uiGroup.get_n_children();
     },
+    presetState() {
+        const m = this.mod(), Lib = m.Lib, c = m.config, s = m.panels.get(this.list()[0]);
+        const u = s.effects[0].uniforms;
+        const read = prefix => Object.fromEntries(Lib.PRESET_KEYS.filter(k => prefix === '' || Lib.TARGETS.menu.includes(k))
+            .map(k => [k, c[Lib.camel(prefix + k)]]));
+        return {
+            preset: c.preset, values: read(''), menu: read('menu-'), presets: Lib.PRESETS,
+            glass: { 'lens-width': u.bezel, refraction: u.lens, fringe: u.fringe, vibrancy: u.saturation, frost: u.frost, highlight: u.rim,
+                     shadow: u.shadow, blur: s.effects[2].uniforms.dx / (global.ui_scale / 4) },
+        };
+    },
     floatCount() {
         return this.mod().floats.size;
     },
@@ -1189,6 +1201,116 @@ def check_fullscreen(cin, checks, home, env, procs, log):
     setting(cin, home, 'notification-enabled', False)
     cin.eval(f'global.__vt.colorWindow({json.dumps(title)}).delete(global.get_current_time())')
     cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) === null', 10)
+
+
+def check_presets(cin, checks, home, display):
+    path = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
+    saved = lambda: json.loads(path.read_text())
+    state = lambda: cin.eval('global.__vt.presetState()')
+
+    def written(name, want=None, timeout=8):
+        end = time.time() + timeout
+        while time.time() < end:
+            try:
+                data = saved()
+                if data['preset']['value'] == name and (want is None or all(close(data[k]['value'], want[k]) for k in keys)):
+                    break
+            except ValueError:
+                pass
+            time.sleep(0.2)
+        return saved()
+    keys = ('background', 'lens-width', 'adapt-glyphs', 'blur', 'refraction', 'fringe', 'highlight', 'frost', 'vibrancy', 'shadow',
+            'glyph-shadow', 'highlight-color')
+    close = lambda a, b: abs(a - b) < 0.006 if isinstance(a, (int, float)) and not isinstance(a, bool) else a == b
+
+    def wait_for(test, timeout=8):
+        end = time.time() + timeout
+        while time.time() < end:
+            now = state()
+            if test(now):
+                return now
+            time.sleep(0.2)
+        return state()
+
+    first = state()
+    presets = first['presets']
+    checks.check('preset-is-custom-when-the-values-are-not-a-preset', first['preset'] == 'custom'
+                 and saved()['preset']['value'] == 'custom', f'the test baseline changes two values, preset is {first["preset"]}')
+    results = {}
+    for name in ('onyx', 'howlite', 'diamond', 'fire-opal', 'morion'):
+        want = presets[name]
+        cin.eval('global.__vt.countSaves()')
+        write_settings(cin, home, {'preset': name})
+        now = wait_for(lambda st: st['preset'] == name and close(st['values']['frost'], want['frost']))
+        on_disk = written(name, want)
+        time.sleep(0.5)
+        now, writes = state(), cin.eval('global.__vt.saves()')
+        wrong = {k: (now['values'][k], want[k]) for k in keys if not close(now['values'][k], want[k])}
+        file_wrong = {k: (on_disk[k]['value'], want[k]) for k in keys if not close(on_disk[k]['value'], want[k])}
+        glass = {k: (now['glass'][k], want[k]) for k in now['glass'] if not close(now['glass'][k], want[k])}
+        mirrored = {k: (now['menu'][k], want[k]) for k in now['menu'] if not close(now['menu'][k], want[k])}
+        cin.eval('global.__vt.openMenu()')
+        time.sleep(1)
+        OUT.mkdir(exist_ok=True)
+        screenshot(display, OUT / f'1080p-presets-{name}.png')
+        cin.eval('global.__vt.closeMenu()')
+        time.sleep(0.4)
+        results[name] = not (wrong or file_wrong or glass or mirrored) and now['preset'] == name and on_disk['preset']['value'] == name
+        checks.check(f'preset-{name}-sets-every-value', results[name] and writes == 1,
+                     f'config {wrong}; settings file {file_wrong}; panel glass {glass}; following pop-ups {mirrored}; '
+                     f'preset {now["preset"]} (file {on_disk["preset"]["value"]}); {writes} settings file writes')
+
+    want = presets['howlite']
+    write_settings(cin, home, {'preset': 'howlite'})
+    wait_for(lambda st: st['preset'] == 'howlite')
+    write_settings(cin, home, {'blur': want['blur'] + 1})
+    edited = wait_for(lambda st: st['preset'] == 'custom')
+    on_disk = written('custom')
+    checks.check('editing-a-value-switches-to-custom', edited['preset'] == 'custom' and on_disk['preset']['value'] == 'custom'
+                 and close(edited['values']['blur'], want['blur'] + 1) and close(edited['values']['frost'], want['frost']),
+                 f'preset {edited["preset"]} (file {on_disk["preset"]["value"]}), blur {edited["values"]["blur"]}, frost {edited["values"]["frost"]}')
+    write_settings(cin, home, {'blur': want['blur']})
+    back = wait_for(lambda st: st['preset'] == 'howlite')
+    on_disk = written('howlite')
+    checks.check('matching-values-bring-the-preset-back', back['preset'] == 'howlite' and on_disk['preset']['value'] == 'howlite',
+                 f'preset {back["preset"]} (file {on_disk["preset"]["value"]})')
+
+    write_settings(cin, home, {'preset': 'custom'})
+    time.sleep(1.5)
+    kept = state()
+    checks.check('picking-custom-changes-nothing', kept['preset'] == 'custom' and all(close(kept['values'][k], want[k]) for k in keys),
+                 f'preset {kept["preset"]}, values {kept["values"]}')
+    write_settings(cin, home, {'frost': 0.123})
+    time.sleep(0.5)
+    gset('org.cinnamon', 'enabled-extensions', '[]')
+    cin.wait('global.__vt.mod() === null', 10)
+    gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
+    cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
+    time.sleep(1)
+    again = state()
+    checks.check('custom-values-survive-a-restart', again['preset'] == 'custom' and close(again['values']['frost'], 0.123),
+                 f'preset {again["preset"]}, frost {again["values"]["frost"]}')
+    data = saved()
+    for key in keys:
+        data[key]['value'] = presets['diamond'][key]
+    data['preset']['value'] = 'custom'
+    gset('org.cinnamon', 'enabled-extensions', '[]')
+    cin.wait('global.__vt.mod() === null', 10)
+    path.write_text(json.dumps(data, indent=4))
+    gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
+    cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
+    named, on_disk = state(), written('diamond', presets['diamond'])
+    checks.check('values-that-match-a-preset-are-named-at-start', named['preset'] == 'diamond' and on_disk['preset']['value'] == 'diamond',
+                 f'preset {named["preset"]} (file {on_disk["preset"]["value"]})')
+
+    cin.activate_callback('restoreDefaults')
+    restored = wait_for(lambda st: st['preset'] == 'morion')
+    defaults = {k: settings_value(k, {}) for k in keys}
+    on_disk = written('morion', defaults)
+    checks.check('restore-defaults-brings-back-morion', restored['preset'] == 'morion' and on_disk['preset']['value'] == 'morion'
+                 and all(close(restored['values'][k], defaults[k]) for k in keys), f'preset {restored["preset"]}, values {restored["values"]}')
+    write_settings(cin, home, BASELINE)
+    wait_for(lambda st: st['preset'] == 'custom')
 
 
 def check_stacking(cin, checks, display, tmp, p, env, procs, log):
@@ -2201,6 +2323,8 @@ def run_scenario(name, tmp):
             check_stacking(cin, checks, display, tmp, cin.eval('global.__vt.panels()')[0], env, procs, log)
         if sc.get('fullscreen'):
             check_fullscreen(cin, checks, home, env, procs, log)
+        if sc.get('presets'):
+            check_presets(cin, checks, home, display)
         if sc.get('titlebars'):
             check_titlebars(cin, checks, display, tmp, home, env, procs, log)
         if sc.get('tooltips'):

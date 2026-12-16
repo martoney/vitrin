@@ -39,7 +39,7 @@ const MEASURE_TIMEOUT = 500000;
 
 let meta, settings, pending, highlights, menuPatch, BlurEffect, GlassEffect, RoundEffect, TitlebarEffect, TitlebarLayer;
 let tickTimer = 0, soonTimer = 0, titlebarTimer = 0, flashTimer = 0, releaseId = 0, epoch = 0, writing = false, rewrite = false, dragging = false;
-let titlebarHeight = 0, closed = false, preview = null, styles = {}, attention = null;
+let titlebarHeight = 0, closed = false, preview = null, styles = {}, attention = null, presetSeen = '';
 const config = {};
 const signals = [], titlebarSignals = [], bannerIds = [], uiIds = [];
 const panels = new Map();
@@ -114,6 +114,7 @@ function enable() {
         bind(`${kind}-follow`, refresh);
     }
     bind('notification-preview', syncPreview);
+    settings.bind('preset', 'preset');
     bind('edge-size', () => {
         refresh();
         flashEdges();
@@ -161,11 +162,12 @@ function enable() {
         on(group, 'actor-added', repopulate);
         on(group, 'actor-removed', () => repopulate());
     }
-    on(settings, 'settings-changed', mirrorStyles);
+    on(settings, 'settings-changed', syncStyles);
     try {
         syncAll();
         refresh();
-        mirrorStyles();
+        presetSeen = config.preset;
+        syncStyles();
         if (config.notificationPreview && !previewWindow())
             settings.setValue('notification-preview', 0);
         syncPreview();
@@ -181,9 +183,10 @@ function restoreDefaults() {
         if (data?.default !== undefined)
             data.value = data.default;
     styles = {};
+    presetSeen = config.preset;
     settings._saveToFile();
     rebuild();
-    mirrorStyles();
+    syncStyles();
 }
 
 function syncAll() {
@@ -196,6 +199,33 @@ function repaint() {
     panels.forEach((s, panel) => claimInput(panel, s));
     floats.forEach(styleFloat);
     soon();
+}
+
+function syncPreset() {
+    const picked = config.preset !== presetSeen && Lib.PRESETS[config.preset];
+    if (picked) {
+        for (const key of Lib.PRESET_KEYS)
+            settings.settingsData[key].value = picked[key];
+        presetSeen = config.preset;
+        return { changed: true, restyle: true };
+    }
+    const name = config.preset === 'custom' && presetSeen !== 'custom' ? 'custom'
+        : Lib.matchPreset(Object.fromEntries(Lib.PRESET_KEYS.map(key => [key, settings.getValue(key)])));
+    presetSeen = name;
+    if (name === config.preset)
+        return { changed: false, restyle: false };
+    settings.settingsData.preset.value = name;
+    return { changed: true, restyle: false };
+}
+
+function syncStyles() {
+    const preset = syncPreset();
+    if (preset.restyle)
+        styles = {};
+    if (mirrorStyles() || preset.changed)
+        settings._saveToFile();
+    if (preset.restyle)
+        refresh();
 }
 
 function mirrorStyles() {
@@ -213,8 +243,7 @@ function mirrorStyles() {
             changed = true;
         }
     }
-    if (changed)
-        settings._saveToFile();
+    return changed;
 }
 
 function disable() {

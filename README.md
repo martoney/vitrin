@@ -9,6 +9,7 @@ A Cinnamon extension that restyles the desktop's panels, pop-up menus and window
  * Lensing effect in Molten Quartz mode.
  * Automatically update glyph color when background content changes, to enhance readability.
  * High degree of customization. Change margins, corner rounding and lens shader effect to make it your own.
+ * Five presets, from smoky Morion and dark Onyx to frosted Howlite, clear Diamond and fiery Fire Opal.
  * Fine control over the glass: blur, refraction, color fringing, rim highlight, frost, vibrancy and shadows each have their own setting and can be turned off, or the glass can be swapped for the theme's own colors. Pop-up menus, title bars, tooltips, notifications, the volume popup and the Alt-Tab switcher follow one global style or get their own.
  * Optional glass title bars: the windows below show through the title bars Cinnamon draws, and the title stays crisp. Works with the Rounded Corners extension.
  * Optional glass tooltips, notifications, volume and brightness popup, and Alt-Tab switcher.

@@ -75,7 +75,7 @@ Then enable Vitrin in **System Settings → Extensions**. A copy installed this 
 
 Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has nine tabs:
 
-- **Style** — the global background, glass and highlights.
+- **Style** — a preset, then the global background, glass and highlights.
 - **Panel** — whether Vitrin styles panels, and their shape.
 - **Pop-up menus** — whether Vitrin styles pop-ups, and whether they follow the global style or get their own.
 - **Title bars** — glass title bars, off by default, following the global style or their own.
