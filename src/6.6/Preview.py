@@ -3,7 +3,7 @@ import json
 import os
 import re
 
-from gi.repository import Gio, GLib
+from gi.repository import Gio, GLib, GObject
 from xapp.SettingsWidgets import SettingsWidget, SettingsLabel
 
 UUID = 'vitrin'
@@ -78,6 +78,16 @@ class Preview(SettingsWidget):
         self.pack_start(SettingsLabel(gettext.dgettext(UUID, info['description'])), False, False, 0)
         self.connect('map', lambda *args: self.publish(os.getpid()))
         self.connect('unmap', lambda *args: self.publish(0))
+        GLib.idle_add(self.collapse)
+
+    def collapse(self):
+        page = self.get_parent()
+        while page and type(page).__name__ != 'SettingsPage':
+            page = page.get_parent()
+        for child in page.get_children() if page else []:
+            if hasattr(child, 'set_reveal_child'):
+                child.bind_property('reveal-child', child, 'visible', GObject.BindingFlags.SYNC_CREATE)
+        return False
 
     def publish(self, value):
         self.settings.settings[self.target]['value'] = value

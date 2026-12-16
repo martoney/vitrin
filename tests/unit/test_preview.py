@@ -16,13 +16,16 @@ class SettingsWidget:
     def pack_start(self, *args):
         pass
 
+    def get_parent(self):
+        return None
+
     def connect(self, name, handler):
         self.handlers[name] = handler
 
 
 def load(installed_at):
     repository = types.ModuleType('gi.repository')
-    repository.Gio, repository.GLib = mock.MagicMock(), mock.MagicMock()
+    repository.Gio, repository.GLib, repository.GObject = mock.MagicMock(), mock.MagicMock(), mock.MagicMock()
     repository.GLib.get_user_data_dir.return_value = '/home/user/.local/share'
     widgets = types.ModuleType('xapp.SettingsWidgets')
     widgets.SettingsWidget, widgets.SettingsLabel = SettingsWidget, str

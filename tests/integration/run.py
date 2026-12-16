@@ -871,8 +871,10 @@ def pick(widget, value):
 
 def shown(by_key, preview):
     keys = ['gap', 'menu-look', 'notification-look', 'notification-radius', 'notification-blur']
+    first = next(by_key[key] for key in ('menu-look', 'notification-look') if by_key[key].get_mapped())
     return {**{key: by_key[key].get_mapped() for key in keys}, 'sample': preview.get_mapped(),
-            'published': by_key['surface'].settings.get_value('notification-preview') != 0}
+            'published': by_key['surface'].settings.get_value('notification-preview') != 0,
+            'below': first.translate_coordinates(by_key['surface'], 0, 0)[1]}
 
 
 def state(by_key):
@@ -1423,6 +1425,8 @@ def check_presets(cin, checks, home, display, env):
     hidden = {'gap': False, 'menu-look': False, 'notification-look': True, 'notification-radius': False, 'notification-blur': False,
               'sample': True, 'published': True}
     checks.check('settings-window-tabs', window and window.get('tabs') == ['Style', 'Surfaces', 'Behavior'], json.dumps(window))
+    below = window and 'menu' in window and {window[k].pop('below') for k in ('notification', 'glass', 'menu')}
+    checks.check('settings-window-puts-every-surface-right-below-the-picker', below and len(below) == 1, f'{below}')
     checks.check('settings-window-shows-the-picked-surface-and-its-glass-for-its-own-look', window and 'menu' in window
                  and window['notification'] == hidden and window['glass'] == {**hidden, 'notification-radius': True, 'notification-blur': True}
                  and window['menu'] == {**hidden, 'menu-look': True, 'notification-look': False, 'sample': False, 'published': False},
