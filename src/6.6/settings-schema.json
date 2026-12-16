@@ -70,7 +70,7 @@
             "type": "section",
             "title": "Title bars",
             "dependency": "surface=titlebar",
-            "keys": ["titlebar-style", "titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy", "titlebar-glyph-shadow"]
+            "keys": ["titlebar-style", "titlebar-background", "titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy", "titlebar-glyph-shadow"]
         },
         "section-surface-tooltip": {
             "type": "section",
@@ -469,7 +469,18 @@
             "Custom": "own"
         },
         "description": "Style",
-        "tooltip": "Inherit uses the glass settings from the Style tab for title bars. Custom styles them separately, starting from the current Style tab values"
+        "tooltip": "Inherit uses the background and glass settings from the Style tab for title bars. Custom styles them separately, starting from the current Style tab values"
+    },
+    "titlebar-background": {
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "tooltip": "Theme color leaves title bars exactly as the theme draws them",
+        "dependency": "titlebar-style=own"
     },
     "titlebar-follow": {
         "type": "generic",
@@ -484,7 +495,7 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-blur": {
         "type": "scale",
@@ -494,7 +505,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the windows behind title bars are blurred",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-refraction": {
         "type": "scale",
@@ -504,7 +515,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-fringe": {
         "type": "scale",
@@ -514,7 +525,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-highlight": {
         "type": "scale",
@@ -523,7 +534,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-frost": {
         "type": "scale",
@@ -533,7 +544,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-vibrancy": {
         "type": "scale",
@@ -543,7 +554,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the windows behind title bars",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "titlebar-glyph-shadow": {
         "type": "scale",
@@ -553,7 +564,7 @@
         "step": 0.01,
         "description": "Title and button halo",
         "tooltip": "How strongly a soft halo separates the title and buttons from the windows behind title bars",
-        "dependency": "titlebar-style=own"
+        "dependency": "titlebar-background=glass"
     },
     "tooltip-enabled": {
         "type": "switch",

@@ -187,6 +187,55 @@ test('styleFor uses the menu keys, its background included, once the menu has a 
     assert.equal(Lib.styleFor({ ...CONFIG, menuStyle: 'own' }, 'panel').radius, 25);
 });
 
+const SURFACES = ['menu', 'titlebar', 'tooltip', 'notification', 'osd', 'alttab'];
+const SURFACE_STATES = [[false, 'inherit'], [false, 'own'], [true, 'inherit'], [true, 'own']];
+
+function ownValues(kind, background) {
+    return Object.fromEntries(Lib.TARGETS[kind].map(key => {
+        const value = CONFIG[Lib.camel(key)];
+        const own = key === 'background' ? background : key === 'highlight-color' ? `${kind} highlight`
+            : typeof value === 'boolean' ? !value : value + 1 + SURFACES.indexOf(kind);
+        return [Lib.camel(`${kind}-${key}`), own];
+    }));
+}
+
+test('every combination of surfaces on or off and inheriting or custom, over both global and custom backgrounds, styles each surface on its own', () => {
+    const combinations = SURFACE_STATES.length ** SURFACES.length;
+    const keys = Lib.STYLE_KEYS.map(key => [key, Lib.camel(key)]);
+    let checked = 0;
+    for (const global of ['glass', 'theme']) {
+        for (const custom of ['glass', 'theme']) {
+            const own = Object.fromEntries(SURFACES.map(kind => [kind, ownValues(kind, custom)]));
+            for (const panel of [true, false]) {
+                for (let n = 0; n < combinations; n++) {
+                    const states = SURFACES.map((kind, i) => SURFACE_STATES[Math.floor(n / SURFACE_STATES.length ** i) % SURFACE_STATES.length]);
+                    const config = { ...CONFIG, background: global, panelEnabled: panel };
+                    SURFACES.forEach((kind, i) => Object.assign(config, own[kind], { [`${kind}Enabled`]: states[i][0], [`${kind}Style`]: states[i][1] }));
+                    const panelStyle = Lib.styleFor(config, 'panel');
+                    if (Lib.shown(config, 'panel', panelStyle) !== panel || panelStyle.background !== global)
+                        assert.fail(`panel is wrong with ${JSON.stringify(states)} over ${global}`);
+                    SURFACES.forEach((kind, i) => {
+                        const [enabled, style] = states[i];
+                        const custom_ = style === 'own';
+                        const got = Lib.styleFor(config, kind);
+                        for (const [key, name] of keys) {
+                            const mine = Lib.camel(`${kind}-${key}`);
+                            const want = custom_ && mine in own[kind] ? own[kind][mine] : key === 'background' ? global : CONFIG[name];
+                            if (got[name] !== want)
+                                assert.fail(`${kind} ${key} is ${got[name]}, expected ${want}, with ${JSON.stringify(states)} over ${global}`);
+                        }
+                        const glass = (custom_ ? custom : global) === 'glass';
+                        if (Lib.shown(config, kind, got) !== (enabled && (kind !== 'titlebar' || glass)))
+                            assert.fail(`${kind} shown is wrong with ${JSON.stringify(states)} over ${global}, custom ${custom}`);
+                        checked++;
+                    });
+                }
+            }
+        }
+    }
+    assert.equal(checked, 8 * combinations * SURFACES.length);
+});
+
 test('camel converts setting keys to property names', () => {
     assert.equal(Lib.camel('highlight-radius'), 'highlightRadius');
     assert.equal(Lib.camel('menu-lens-width'), 'menuLensWidth');
@@ -369,7 +418,6 @@ test('styleFor gives title bars the panel style until they are uncoupled', () =>
     assert.equal(own.vibrancy, 0.8);
     assert.equal(own.glyphShadow, 0.9);
     assert.equal(own.shadow, 0.2);
-    assert.equal(own.background, 'glass');
 });
 
 test('styleFor gives every float the global style until it is uncoupled, with its own highlight color only for Alt-Tab', () => {
@@ -454,7 +502,7 @@ test('the settings window has three tabs, and the Surfaces tab shows one surface
                          Lib.TARGETS[kind].map(key => `${kind}-${key}`).sort(), kind);
         const own = ['background', 'radius'];
         for (const key of Lib.TARGETS[kind])
-            assert.equal(SCHEMA[`${kind}-${key}`].dependency, kind === 'titlebar' || own.includes(key) ? `${kind}-style=own` : `${kind}-background=glass`,
+            assert.equal(SCHEMA[`${kind}-${key}`].dependency, own.includes(key) ? `${kind}-style=own` : `${kind}-background=glass`,
                          `${kind}-${key}`);
     }
     const all = layout.pages.flatMap(page => layout[page].sections.flatMap(name => layout[name].keys));
@@ -463,7 +511,7 @@ test('the settings window has three tabs, and the Surfaces tab shows one surface
 });
 
 test('every global style setting a surface can use can also be customized for it', () => {
-    const unused = { menu: ['highlight-radius'], titlebar: ['background', 'radius', 'adapt-glyphs', 'shadow', 'highlight-radius', 'highlight-color'] };
+    const unused = { menu: ['highlight-radius'], titlebar: ['radius', 'adapt-glyphs', 'shadow', 'highlight-radius', 'highlight-color'] };
     for (const kind of Lib.FLOATS)
         unused[kind] = ['highlight-radius', ...(kind === 'alttab' ? [] : ['highlight-color'])];
     for (const [target, keys] of Object.entries(Lib.TARGETS))

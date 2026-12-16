@@ -8,6 +8,7 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 - Changed the default Edge refraction to 1.7 and Color fringing to 0.05.
 - Added a Title and button halo setting to custom title bar styles, so every Style tab setting a surface uses can now be customized for it.
 - Changed the settings window from nine tabs to three: Style, Surfaces and Behavior. The Surfaces tab lists every part Vitrin can style under Apply style to, and a Surface drop-down shows one part's settings at a time. A Style drop-down (Inherit or Custom) replaces each part's Follow global style settings switch.
+- Changed title bars to keep the theme's own look while their background is the theme color, inherited from the Style tab or chosen in a custom style. Before, they stayed glass.
 - Removed Restore defaults. Pick Morion in Preset to return to the default look.
 
 ## 1.3.0 - 2026-12-15

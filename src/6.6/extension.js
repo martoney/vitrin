@@ -475,7 +475,7 @@ function refresh() {
     floats.forEach(styleFloat);
     restartTicks();
     soon();
-    queueTitlebars();
+    syncTitlebars();
 }
 
 function modern(panel) {
@@ -1129,7 +1129,7 @@ function openedMenu(ms) {
     });
 }
 
-function syncFloats(kinds = Lib.FLOATS.filter(kind => config[`${kind}Enabled`])) {
+function syncFloats(kinds = Lib.FLOATS.filter(kind => Lib.shown(config, kind))) {
     const on = kind => kinds.includes(kind);
     for (const f of [...floats.values()])
         if (!on(f.kind))
@@ -1334,8 +1334,12 @@ function dropPreview() {
     preview = null;
 }
 
+function titlebarsOn() {
+    return !closed && Lib.shown(config, 'titlebar', styleOf('titlebar'));
+}
+
 function syncTitlebars() {
-    if (!config.titlebarEnabled || closed)
+    if (!titlebarsOn())
         return stopTitlebars();
     if (!titlebarSignals.length) {
         const on = (obj, name, fn) => link(titlebarSignals, obj, name, fn);
@@ -1374,7 +1378,7 @@ function watchWindow(win, actor) {
 }
 
 function queueTitlebars() {
-    if (!config.titlebarEnabled || closed || titlebarTimer)
+    if (!titlebarsOn() || titlebarTimer)
         return;
     titlebarTimer = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
         titlebarTimer = 0;

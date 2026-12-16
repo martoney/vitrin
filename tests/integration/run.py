@@ -58,6 +58,7 @@ SCENARIOS = {
     '1080p-notifications': dict(notifications=True, settings={'notification-enabled': True}),
     '1080p-osd': dict(osd=True, settings={'osd-enabled': True}),
     '1080p-alttab': dict(alttab=True, settings={'alttab-enabled': True}),
+    '1080p-matrix': dict(matrix=True),
     '1080p-presets': dict(presets=True, wallpaper='stripes'),
 }
 
@@ -1105,10 +1106,13 @@ def click_at(cin, point, settle=0.4):
     return cin.eval('global.__vt.disarm()')
 
 
+def camel(key):
+    return key.split('-')[0] + ''.join(part.title() for part in key.split('-')[1:])
+
+
 def setting(cin, home, key, value):
     write_settings(cin, home, {key: value})
-    prop = key.split('-')[0] + ''.join(part.title() for part in key.split('-')[1:])
-    cin.wait(f'JSON.stringify(global.__vt.mod().config["{prop}"]) === {json.dumps(json.dumps(value))}', 10)
+    cin.wait(f'JSON.stringify(global.__vt.mod().config["{camel(key)}"]) === {json.dumps(json.dumps(value))}', 10)
 
 
 def capture_float(display, tmp, wall, name, state, margin, bottom=None):
@@ -1436,6 +1440,121 @@ def check_presets(cin, checks, home, display, env):
                  json.dumps(window and {k: window.get(k) for k in ('notification', 'glass', 'theme', 'menu', 'error')}))
     write_settings(cin, home, {**BASELINE, 'notification-style': 'inherit', 'notification-background': 'glass', 'surface': 'panel'})
     wait_for(lambda st: st['preset'] == 'manual')
+
+
+MATRIX_KINDS = ['menu', 'titlebar', 'tooltip', 'notification', 'osd', 'alttab']
+MATRIX_STATES = [(False, 'inherit', 'glass'), (False, 'own', 'glass'), (False, 'own', 'theme'),
+                 (True, 'inherit', 'glass'), (True, 'own', 'glass'), (True, 'own', 'theme')]
+
+
+def check_matrix(cin, checks, home, env, procs, log):
+    """Rotate every surface through every on, off, inherit and custom state over both global backgrounds, with its neighbours in other states."""
+    for title, color, x, y in (('vitrin-one', '#c03030', 100, 100), ('vitrin-two', '#3030c0', 1300, 500)):
+        open_window(cin, env, procs, log, title, color, 'ssd')
+        cin.eval(f'global.__vt.placeWindow({json.dumps(title)}, {x}, {y}, 500, 350)')
+    gset('org.cinnamon', 'alttab-switcher-style', "'icons+thumbnails'")
+    radius, own_radius, own_lens = settings_value('radius', {}), 12, 11
+
+    def menu():
+        cin.eval('global.__vt.openMenu()')
+        cin.try_wait('global.__vt.menuState().open', 5)
+        time.sleep(0.6)
+        st = cin.eval('global.__vt.menuState()')
+        cin.eval('global.__vt.closeMenu()')
+        time.sleep(0.3)
+        classes = st['classes'].split()
+        return {'styled': 'vitrin-menu' in classes, 'glass': 'vitrin-menu-glass' in classes and st['effects'] > 0, 'radius': st['radius'], 'lens': None}
+
+    def float_(state):
+        if not state:
+            return None
+        g = state['glass']
+        return {'styled': any(c.startswith('vitrin-') for c in state['classes'].split()), 'glass': bool(g), 'radius': state['radius'],
+                'lens': g and g['lens']}
+
+    def tooltip():
+        p = cin.eval('global.__vt.panels()')[0]
+        calendar = next(a for a in p['applets'] if a['uuid'] == 'calendar@cinnamon.org')
+        shown = '(() => { const t = global.__vt.tooltips(); return t.length ? t[0] : null; })()'
+        cin.eval('global.__vt.move(960, 400)')
+        cin.try_wait(f'!{shown}', 5)
+        cin.eval('global.__vt.move(%d, %d)' % (calendar['x'] + calendar['width'] // 2, calendar['y'] + calendar['height'] // 2))
+        cin.try_wait(shown, 5)
+        time.sleep(0.5)
+        state = cin.eval(shown)
+        cin.eval('global.__vt.move(960, 400)')
+        return float_(state)
+
+    def notification():
+        cin.eval('global.__vt.notify("vitrin-matrix")')
+        cin.try_wait('(b => b && b.opacity === 255)(global.__vt.banner())', 5)
+        time.sleep(0.4)
+        state = cin.eval('global.__vt.banner()')
+        cin.eval('global.__vt.dismiss()')
+        cin.try_wait('!global.__vt.banner()', 5)
+        return float_(state)
+
+    def osd():
+        cin.try_wait('!global.__vt.osd()', 5)
+        cin.eval('global.__vt.showOsd()')
+        cin.try_wait('(o => o && o.opacity === 255)(global.__vt.osd())', 3)
+        cin.eval('global.__vt.showOsd()')
+        return float_(cin.eval('global.__vt.osd()'))
+
+    def alttab():
+        cin.eval('global.__vt.key("Alt_L", true)')
+        time.sleep(0.1)
+        cin.eval('global.__vt.key("Tab", true); global.__vt.key("Tab", false)')
+        cin.try_wait('(s => s && s.opacity === 255 && s.lists.length === 2)(global.__vt.alttab())', 5)
+        time.sleep(0.4)
+        state = cin.eval('global.__vt.alttab()')
+        cin.eval('global.__vt.key("Alt_L", false)')
+        cin.try_wait('!global.__vt.alttab()', 5)
+        return float_(state and state['lists'][0])
+
+    def titlebar(expect):
+        test = f'(t => t && t.tracked === {json.dumps(expect)})(global.__vt.titlebars().find(t => t.title === "vitrin-one"))'
+        cin.try_wait(test, 5)
+        t = next((t for t in cin.eval('global.__vt.titlebars()') if t['title'] == 'vitrin-one'), None)
+        return t and {'styled': t['tracked'], 'glass': t['tracked'] and t['layers'] > 0, 'radius': None, 'lens': t['lens']}
+
+    observe = {'menu': menu, 'tooltip': tooltip, 'notification': notification, 'osd': osd, 'alttab': alttab}
+    for background in ('glass', 'theme'):
+        for turn in range(len(MATRIX_STATES)):
+            panel = turn % 2 == 0
+            states = {kind: MATRIX_STATES[(i + turn) % len(MATRIX_STATES)] for i, kind in enumerate(MATRIX_KINDS)}
+            values = {'background': background, 'panel-enabled': panel}
+            for kind, (enabled, style, own) in states.items():
+                values.update({f'{kind}-enabled': enabled, f'{kind}-style': style})
+                if style == 'own':
+                    values.update({f'{kind}-background': own, f'{kind}-lens-width': own_lens})
+                    if kind != 'titlebar':
+                        values[f'{kind}-radius'] = own_radius
+            write_settings(cin, home, values)
+            applied = ' && '.join(f'JSON.stringify(c.{camel(k)}) === {json.dumps(json.dumps(v))}' for k, v in values.items())
+            cin.try_wait(f'(c => {applied})(global.__vt.mod().config)', 10)
+            time.sleep(1)
+            p = cin.eval('global.__vt.panels()')[0]
+            checks.check(f'matrix-{background}-turn{turn}-panel-{"on" if panel else "off"}',
+                         ('bg' in p) == panel and (not panel or (p['bg']['effects'] > 0) == (background == 'glass')), json.dumps(p.get('bg')))
+            for kind, (enabled, style, own) in states.items():
+                custom = style == 'own'
+                glass = (own if custom else background) == 'glass'
+                shown = enabled and (kind != 'titlebar' or glass)
+                got = titlebar(shown) if kind == 'titlebar' else observe[kind]()
+                want = {'styled': shown, 'glass': shown and glass}
+                ok = got is not None and {k: got[k] for k in want} == want
+                if ok and shown and kind != 'titlebar':
+                    ok = got['radius'] == (own_radius if custom else radius)
+                if ok and shown and glass and got['lens'] is not None:
+                    ok = (got['lens'] == own_lens) == custom
+                label = f'{"on" if enabled else "off"}-{"custom-" + own if custom else "inherit"}'
+                checks.check(f'matrix-{background}-{kind}-{label}', ok,
+                             f'expected {want}, radius {own_radius if custom else radius}, {"own" if custom else "inherited"} lens; got {got}; '
+                             f'neighbours {states}')
+    gset('org.cinnamon', 'alttab-switcher-style', "'icons+preview'")
+    write_settings(cin, home, {'background': 'glass', 'panel-enabled': True,
+                               **{f'{kind}-{key}': settings_value(f'{kind}-{key}', {}) for kind in MATRIX_KINDS for key in ('enabled', 'style')}})
 
 
 def check_stacking(cin, checks, display, tmp, p, env, procs, log):
@@ -2455,6 +2574,8 @@ def run_scenario(name, tmp):
             check_osd(cin, checks, display, tmp, home)
         if sc.get('alttab'):
             check_alttab(cin, checks, display, tmp, home, env, procs, log)
+        if sc.get('matrix'):
+            check_matrix(cin, checks, home, env, procs, log)
 
         if sc.get('menu'):
             saved = cin.eval('global.__vt.settingsData()')

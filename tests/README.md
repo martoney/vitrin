@@ -24,7 +24,7 @@ Vitrin has two test suites and one rendering script:
 
 `tests/unit/test_release.py` uses Python's `unittest` and covers how `scripts/release.py` moves the Unreleased notes under a new version, refuses an empty release, and compares versions. It also checks that the tests run without the release token and that `scripts/spices-check.sh` downloads pinned commits.
 
-`tests/unit/test_preview.py` loads the settings window's `Preview.py` widget with stand-ins for GTK and checks where it looks for translations and that it tells Cinnamon about the open tab without a blocking call.
+`tests/unit/test_preview.py` loads the settings window's `Preview.py` widget with stand-ins for GTK and checks where it looks for translations that it tells Cinnamon about a shown sample without a blocking call and about a hidden one with a call that finishes before the window can close, and that picking a preset or changing a value updates the window at once.
 
 ## Integration tests
 
@@ -60,7 +60,7 @@ Settings are changed the way the settings window changes them: by rewriting the 
 
 ### Baseline settings
 
-Every scenario starts from frost 0.15 with adaptive icons on, on top of its own settings. Those values give the optical and light/dark checks a known starting point. The *Restore defaults* check still verifies the real defaults, after which the baseline is applied again.
+Every scenario starts from frost 0.15 with adaptive icons on, on top of its own settings. Those values give the optical and light/dark checks a known starting point.
 
 ### Scenarios
 
@@ -84,6 +84,7 @@ Every scenario starts from frost 0.15 with adaptive icons on, on top of its own 
 | `1080p-titlebars` | Near-black wallpaper, glass title bars on, the Rounded Corners extension installed | Title bar glass, its culling, and working alongside Rounded Corners |
 | `1080p-tooltips` | Glass tooltips on | Tooltip glass |
 | `1080p-alttab` | Glass Alt-Tab switcher on, two windows | Classic Alt-Tab switcher glass |
+| `1080p-matrix` | Two decorated windows | Every surface on or off, inheriting or custom, over both global backgrounds |
 | `1080p-presets` | Striped wallpaper | The Style tab's presets; `1080p-presets-<name>.png` show each with the home menu open |
 | `1080p-osd` | Glass on-screen display on | Volume and brightness popup glass |
 | `1080p-notifications` | Glass notifications on | Notification banner glass and the settings window's sample notification |
@@ -133,7 +134,6 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 
 **Settings**
 - Changes apply live (gap, highlight radius, background switch).
-- *Restore defaults* resets every value, switches tooltips, notifications, the OSD and Alt-Tab off again, and writes the settings file at most twice.
 - Mirroring a changed corner radius into the surfaces that follow the global style writes the settings file once.
 
 **Home menu**
@@ -143,7 +143,7 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - It slides in from behind the bar, with the clip meeting the bar edge mid-slide.
 - It closes at once, even mid-slide.
 - Its glass is freed while closed and complete as soon as it opens.
-- It can be uncoupled from the global style and coupled again.
+- A custom style copies the global one, applies its own background and radius, and inheriting again brings back the global style.
 
 **Pop-ups**
 - Every stock applet pop-up, an applet's right-click menu, the panel menu and a hovered window preview each get glass, shape and placement, and don't slide.
@@ -174,9 +174,9 @@ Scenario fields (`SCENARIOS` in `run.py`, defaults in `DEFAULTS`):
 - The theme's bar color is gone: over the near-black wallpaper the bar stays dark glass instead of the theme's light gray, and the pixels around the title carry the halo that keeps it readable.
 - No glass outside Rounded Corners' corners, and its shadow is unchanged; without Rounded Corners, the theme's own corners are unchanged.
 - The glass follows a moved window.
-- Lens width on title bars is limited to three quarters of the bar, rounded up: quietly while following the global style, and through the setting's maximum and value once uncoupled.
+- Lens width on title bars is limited to three quarters of the bar, rounded up: quietly while inheriting the global style, and through the setting's maximum and value with a custom style.
 - With Disable effect on maximized windows on, a maximized window has no glass and gets it back when unmaximized.
-- While following the global style, the separate pop-up and title bar values already equal the global ones, so the settings window shows current values the moment following is switched off.
+- While inheriting the global style, the separate pop-up and title bar values already equal the global ones, so the settings window shows current values the moment the style is switched to Custom.
 - A window going fullscreen while it still animates in hides nothing below it until its animation ends.
 - A minimizing window keeps its glass for as long as its actor is visible, so the theme's gray never flashes during the minimize animation.
 - Culling: a fullscreen window removes every title bar layer under it, leaving fullscreen brings them back, a maximized window on top removes the layers it covers, and minimized windows and windows on another workspace have none.
@@ -198,10 +198,10 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - The banner gets Vitrin's classes, the global corner radius, no theme background or border, and a glass layer stacked right below its bin that matches its box, holds the backdrop, fades with it and uses the same radius. Its padding shows the wallpaper rather than the theme color.
 - Once the banner hides, its glass layer is gone and the hidden notification carries none of Vitrin's classes, so the notification list doesn't inherit them.
 - Turning Style notifications off brings back the theme's banner: no classes, no layer, the theme's radius and background.
-- Vitrin's real settings window opened on the Notifications tab shows a glass sample notification titled Vitrin, which follows a corner radius change, and closing the window removes it and clears the flag.
+- Vitrin's real settings window opened on the Surfaces tab with Notifications picked shows a glass sample notification titled Vitrin, which follows a corner radius change, and closing the window removes it and clears the flag.
 - A sample opened while another notification is up waits its turn, then shows without the notification sound and stays past the notification duration.
 - The sample goes away while another window has focus, a real notification shows meanwhile, and the sample returns with the settings window's focus.
-- The window opened on another tab shows no sample; a killed window takes the sample with it and its flag is cleared; a stale flag shows nothing and is cleared when Vitrin starts.
+- The window opened on another tab, or with another surface picked, shows no sample; a killed window takes the sample with it and its flag is cleared; a stale flag shows nothing and is cleared when Vitrin starts.
 
 **On-screen display** (`1080p-osd`, shown through Cinnamon's own OSD manager; `1080p-osd-glass.png` and `1080p-osd-theme.png` show both looks)
 - The popup's box gets Vitrin's classes, the global corner radius, no theme background or border, and a level bar in Vitrin's colors (dark on a light backdrop), with a glass layer stacked right below the OSD window that matches the box, holds the backdrop and fades with it. Its padding shows the wallpaper rather than the theme color.
@@ -218,7 +218,17 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - At the start, values that aren't a preset show Custom.
 - Picking each preset sets all twelve values in the settings file, in the configuration, in the panel's glass and blur uniforms and in the pop-ups that follow the global style, and takes one write of the settings file.
 - Changing one value switches to Custom, and setting it back brings the preset back. Picking Custom changes nothing.
-- Custom values survive a restart, values that match a preset are named when Vitrin starts, and Restore defaults brings back Morion.
+- Custom values survive a restart, and values that match a preset are named when Vitrin starts.
+- A settings file from 1.3.0 with surfaces that don't follow the global style turns them into custom styles, keeping their background.
+- Vitrin's real settings window lists the presets with Custom last, applies a picked preset to its sliders at once, and switches to Custom as soon as a slider moves.
+- It has the tabs Style, Surfaces and Behavior. Picking a surface shows only that surface, right below the picker whichever it is, with its background and corner radius only for a custom style and its glass settings only for a custom Molten Quartz style. The sample notification shows only while Notifications is picked.
+
+**Surface matrix** (`1080p-matrix`, two decorated windows, every surface checked live after each change)
+- Over the Molten Quartz and the theme color global background, each of pop-up menus, title bars, tooltips, notifications, the OSD and the Alt-Tab switcher goes through six states: off with Inherit, off with a custom Molten Quartz or theme color style, on with Inherit, and on with a custom Molten Quartz or theme color style. The states rotate, so every surface meets every state while the others are in different ones, and the panel switches on and off along the way.
+- A surface that is off keeps the theme's look. One that is on takes the global background and corner radius when inheriting, and its own background, corner radius and lens width when custom.
+- Title bars get glass only when their effective background is Molten Quartz; with the theme color, inherited or custom, they keep the theme's own title bar.
+- The panel is styled only while switched on, with glass only over the Molten Quartz background.
+- `tests/unit/lib.test.js` checks the same rules for every one of the 4,096 combinations of the six surfaces on or off and inheriting or custom, over both global and both custom backgrounds, with the panel on and off.
 
 **Logs**
 - No JavaScript errors or warnings from Vitrin's files, in Cinnamon's log or its error stack.

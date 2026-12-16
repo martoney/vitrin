@@ -159,9 +159,9 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 - A title bar that can't be seen costs nothing: Vitrin removes the glass of fullscreen windows, of minimized windows, of windows on other workspaces and of any title bar completely covered by other windows. A fullscreen window therefore stops all title bar glass on its monitor, once its opening animation has finished.
 - Themes whose title bars are an image or a strong sideways gradient look best with this off.
 - It works with the Rounded Corners extension: the glass follows its corners, border and shadow.
-- Title bars are always glass: with **Theme color** as the Style tab's background, they still use its Molten Quartz values.
+- With **Theme color** as their background, inherited from the Style tab or set in a custom style, title bars keep the theme's own look.
 
-With a custom style, title bars get their own **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost**, **Vibrancy** and **Title and button halo**, the strength of the halo that **Icon and text shadows** sets otherwise. They have no background setting, since they are always glass.
+With a custom style, title bars get their own **Background**, and with Molten Quartz their own **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost**, **Vibrancy** and **Title and button halo**, the strength of the halo that **Icon and text shadows** sets otherwise.
 
 **Lens width** on title bars never exceeds three quarters of the title bar's height. While inheriting the limit applies quietly; with a custom style, the largest value you can pick is three quarters of your theme's title bar, rounded up.
 

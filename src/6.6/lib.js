@@ -310,7 +310,7 @@ var STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'f
     'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
 var FLOATS = Object.keys(FLOAT_ROOTS);
 var TARGETS = { menu: STYLE_KEYS.filter(key => key !== 'highlight-radius'),
-    titlebar: ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy', 'glyph-shadow'] };
+    titlebar: ['background', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy', 'glyph-shadow'] };
 for (const kind of FLOATS)
     TARGETS[kind] = TARGETS.menu.filter(key => kind === 'alttab' || key !== 'highlight-color');
 
@@ -337,6 +337,10 @@ function camel(key) {
 function styleFor(config, target) {
     const own = config[camel(`${target}-style`)] === 'own' ? TARGETS[target] : [];
     return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
+}
+
+function shown(config, kind, style = styleFor(config, kind)) {
+    return !!config[camel(`${kind}-enabled`)] && (kind !== 'titlebar' || style.background === 'glass');
 }
 
 function glassUniforms(width, height, inset, style, scale) {
