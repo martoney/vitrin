@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-16 11:43+0000\n"
+"POT-Creation-Date: 2026-12-16 12:17+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#. 6.6/extension.js:1321
+#. 6.6/extension.js:1320
 msgid "Notifications look like this with the current settings."
 msgstr ""
 
@@ -32,6 +32,12 @@ msgid ""
 msgstr ""
 
 #. 6.6->settings-schema.json->page-style->title
+#. 6.6->settings-schema.json->menu-style->description
+#. 6.6->settings-schema.json->titlebar-style->description
+#. 6.6->settings-schema.json->tooltip-style->description
+#. 6.6->settings-schema.json->notification-style->description
+#. 6.6->settings-schema.json->osd-style->description
+#. 6.6->settings-schema.json->alttab-style->description
 msgid "Style"
 msgstr ""
 
@@ -50,11 +56,21 @@ msgstr ""
 
 #. 6.6->settings-schema.json->section-background->title
 #. 6.6->settings-schema.json->background->description
+#. 6.6->settings-schema.json->menu-background->description
+#. 6.6->settings-schema.json->tooltip-background->description
+#. 6.6->settings-schema.json->notification-background->description
+#. 6.6->settings-schema.json->osd-background->description
+#. 6.6->settings-schema.json->alttab-background->description
 msgid "Background"
 msgstr ""
 
 #. 6.6->settings-schema.json->section-quartz->title
 #. 6.6->settings-schema.json->background->options
+#. 6.6->settings-schema.json->menu-background->options
+#. 6.6->settings-schema.json->tooltip-background->options
+#. 6.6->settings-schema.json->notification-background->options
+#. 6.6->settings-schema.json->osd-background->options
+#. 6.6->settings-schema.json->alttab-background->options
 msgid "Molten Quartz"
 msgstr ""
 
@@ -211,6 +227,12 @@ msgid "Fire Opal"
 msgstr ""
 
 #. 6.6->settings-schema.json->preset->options
+#. 6.6->settings-schema.json->menu-style->options
+#. 6.6->settings-schema.json->titlebar-style->options
+#. 6.6->settings-schema.json->tooltip-style->options
+#. 6.6->settings-schema.json->notification-style->options
+#. 6.6->settings-schema.json->osd-style->options
+#. 6.6->settings-schema.json->alttab-style->options
 msgid "Custom"
 msgstr ""
 
@@ -222,6 +244,11 @@ msgid ""
 msgstr ""
 
 #. 6.6->settings-schema.json->background->options
+#. 6.6->settings-schema.json->menu-background->options
+#. 6.6->settings-schema.json->tooltip-background->options
+#. 6.6->settings-schema.json->notification-background->options
+#. 6.6->settings-schema.json->osd-background->options
+#. 6.6->settings-schema.json->alttab-background->options
 msgid "Theme color"
 msgstr ""
 
@@ -409,46 +436,20 @@ msgid ""
 "exactly as the theme draws them"
 msgstr ""
 
-#. 6.6->settings-schema.json->menu-look->options
-#. 6.6->settings-schema.json->titlebar-look->options
-#. 6.6->settings-schema.json->tooltip-look->options
-#. 6.6->settings-schema.json->notification-look->options
-#. 6.6->settings-schema.json->osd-look->options
-#. 6.6->settings-schema.json->alttab-look->options
-msgid "Style tab"
+#. 6.6->settings-schema.json->menu-style->options
+#. 6.6->settings-schema.json->titlebar-style->options
+#. 6.6->settings-schema.json->tooltip-style->options
+#. 6.6->settings-schema.json->notification-style->options
+#. 6.6->settings-schema.json->osd-style->options
+#. 6.6->settings-schema.json->alttab-style->options
+msgid "Inherit"
 msgstr ""
 
-#. 6.6->settings-schema.json->menu-look->options
-#. 6.6->settings-schema.json->titlebar-look->options
-#. 6.6->settings-schema.json->tooltip-look->options
-#. 6.6->settings-schema.json->notification-look->options
-#. 6.6->settings-schema.json->osd-look->options
-#. 6.6->settings-schema.json->alttab-look->options
-msgid "Own Molten Quartz"
-msgstr ""
-
-#. 6.6->settings-schema.json->menu-look->options
-#. 6.6->settings-schema.json->tooltip-look->options
-#. 6.6->settings-schema.json->notification-look->options
-#. 6.6->settings-schema.json->osd-look->options
-#. 6.6->settings-schema.json->alttab-look->options
-msgid "Own theme color"
-msgstr ""
-
-#. 6.6->settings-schema.json->menu-look->description
-#. 6.6->settings-schema.json->titlebar-look->description
-#. 6.6->settings-schema.json->tooltip-look->description
-#. 6.6->settings-schema.json->notification-look->description
-#. 6.6->settings-schema.json->osd-look->description
-#. 6.6->settings-schema.json->alttab-look->description
-msgid "Look"
-msgstr ""
-
-#. 6.6->settings-schema.json->menu-look->tooltip
+#. 6.6->settings-schema.json->menu-style->tooltip
 msgid ""
-"Style tab uses the background, glass and highlight settings from the Style "
-"tab, and the panel's corner radius, for pop-up menus. An own look styles "
-"them separately, starting from the current Style tab values"
+"Inherit uses the background, glass and highlight settings from the Style "
+"tab, and the panel's corner radius, for pop-up menus. Custom styles them "
+"separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->menu-blur->tooltip
@@ -493,10 +494,10 @@ msgid ""
 "title bar, so they never get glass"
 msgstr ""
 
-#. 6.6->settings-schema.json->titlebar-look->tooltip
+#. 6.6->settings-schema.json->titlebar-style->tooltip
 msgid ""
-"Style tab uses the glass settings from the Style tab for title bars. An own "
-"look styles them separately, starting from the current Style tab values"
+"Inherit uses the glass settings from the Style tab for title bars. Custom "
+"styles them separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->titlebar-blur->tooltip
@@ -507,17 +508,27 @@ msgstr ""
 msgid "Color saturation of the windows behind title bars"
 msgstr ""
 
+#. 6.6->settings-schema.json->titlebar-glyph-shadow->description
+msgid "Title and button halo"
+msgstr ""
+
+#. 6.6->settings-schema.json->titlebar-glyph-shadow->tooltip
+msgid ""
+"How strongly a soft halo separates the title and buttons from the windows "
+"behind title bars"
+msgstr ""
+
 #. 6.6->settings-schema.json->tooltip-enabled->tooltip
 msgid ""
 "Glass behind the tooltips Cinnamon shows for panel buttons, window lists and "
 "other parts of the desktop. Tooltips drawn by apps keep the app's style"
 msgstr ""
 
-#. 6.6->settings-schema.json->tooltip-look->tooltip
+#. 6.6->settings-schema.json->tooltip-style->tooltip
 msgid ""
-"Style tab uses the background and glass settings from the Style tab, and the "
-"panel's corner radius, for tooltips. An own look styles them separately, "
-"starting from the current Style tab values"
+"Inherit uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for tooltips. Custom styles them separately, starting "
+"from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->tooltip-lens-width->tooltip
@@ -557,11 +568,11 @@ msgid ""
 "settings"
 msgstr ""
 
-#. 6.6->settings-schema.json->notification-look->tooltip
+#. 6.6->settings-schema.json->notification-style->tooltip
 msgid ""
-"Style tab uses the background and glass settings from the Style tab, and the "
-"panel's corner radius, for notifications. An own look styles them "
-"separately, starting from the current Style tab values"
+"Inherit uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for notifications. Custom styles them separately, "
+"starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->notification-preview-note->description
@@ -594,10 +605,10 @@ msgid ""
 "brightness with the keyboard, or press other media keys"
 msgstr ""
 
-#. 6.6->settings-schema.json->osd-look->tooltip
+#. 6.6->settings-schema.json->osd-style->tooltip
 msgid ""
-"Style tab uses the background and glass settings from the Style tab, and the "
-"panel's corner radius, for the on-screen display. An own look styles it "
+"Inherit uses the background and glass settings from the Style tab, and the "
+"panel's corner radius, for the on-screen display. Custom styles it "
 "separately, starting from the current Style tab values"
 msgstr ""
 
@@ -628,11 +639,11 @@ msgid ""
 "their look"
 msgstr ""
 
-#. 6.6->settings-schema.json->alttab-look->tooltip
+#. 6.6->settings-schema.json->alttab-style->tooltip
 msgid ""
-"Style tab uses the background, glass and highlight settings from the Style "
-"tab, and the panel's corner radius, for the Alt-Tab switcher. An own look "
-"styles it separately, starting from the current Style tab values"
+"Inherit uses the background, glass and highlight settings from the Style "
+"tab, and the panel's corner radius, for the Alt-Tab switcher. Custom styles "
+"it separately, starting from the current Style tab values"
 msgstr ""
 
 #. 6.6->settings-schema.json->alttab-adapt-glyphs->tooltip

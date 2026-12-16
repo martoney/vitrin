@@ -31,6 +31,12 @@ def match(values, presets):
     return next((name for name, preset in presets.items() if all(same(values.get(key), value) for key, value in preset.items())), 'manual')
 
 
+def descendants(widget):
+    yield widget
+    for child in widget.get_children() if hasattr(widget, 'get_children') else []:
+        yield from descendants(child)
+
+
 class Presets:
     def __init__(self, settings):
         self.settings = settings
@@ -87,7 +93,19 @@ class Preview(SettingsWidget):
         for child in page.get_children() if page else []:
             if hasattr(child, 'set_reveal_child'):
                 child.bind_property('reveal-child', child, 'visible', GObject.BindingFlags.SYNC_CREATE)
+        for widget in descendants(page) if page else []:
+            if getattr(widget, 'op', None) == '=' and str(widget.key).endswith('-background'):
+                self.require_custom(widget)
         return False
+
+    def require_custom(self, revealer):
+        style = revealer.key[:-len('background')] + 'style'
+
+        def update(*args):
+            revealer.set_reveal_child(self.settings.get_value(style) == 'own' and self.settings.get_value(revealer.key) == revealer.value)
+        self.settings.listen(style, update)
+        self.settings.listen(revealer.key, update)
+        update()
 
     def publish(self, value):
         self.settings.settings[self.target]['value'] = value

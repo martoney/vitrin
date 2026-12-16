@@ -34,7 +34,7 @@ Set **Background** on the Style tab to **Theme color**. The panel and pop-ups ke
 
 ### Pop-up menus
 
-Pop-ups sit over windows more often than the panel does, so they may need different settings. On the Surfaces tab, pick **Pop-up menus**, set **Look** to **Own Molten Quartz** and give them, for example, a darker Frost or more Blur. With **Adapt icons and text** on, each pop-up checks the backdrop once when it opens.
+Pop-ups sit over windows more often than the panel does, so they may need different settings. On the Surfaces tab, pick **Pop-up menus**, set **Style** to **Custom** and give them, for example, a darker Frost or more Blur. With **Adapt icons and text** on, each pop-up checks the backdrop once when it opens.
 
 ## Looks to try
 
@@ -51,7 +51,7 @@ Pop-ups sit over windows more often than the panel does, so they may need differ
 The glass is redrawn only when something behind it changes, and Vitrin keeps that work small: hidden pop-ups hold no glass, and an auto-hidden panel stops redrawing its glass while it is out of sight. If your graphics hardware is modest:
 
 - **Blur 0** switches the blur off entirely, which saves most of the glass's cost.
-- **Glass title bars** cost the most: every visible title bar redraws when a window behind it changes. They are off by default; if the desktop stutters with them on, lower **Blur** for title bars (on the Surfaces tab, pick **Title bars** and set **Look** to **Own Molten Quartz**) or turn them off. Fullscreen and fully covered windows never cost anything.
+- **Glass title bars** cost the most: every visible title bar redraws when a window behind it changes. They are off by default; if the desktop stutters with them on, lower **Blur** for title bars (on the Surfaces tab, pick **Title bars** and set **Style** to **Custom**) or turn them off. Fullscreen and fully covered windows never cost anything.
 - **Theme color background** draws no glass at all, the lightest option.
 - **Adapt icons and text** samples the screen behind the panel once a second, and more often while you drag a window. Leave it off, the default, if you don't need it.
 
@@ -70,6 +70,6 @@ A floating panel still reserves its space, so maximized windows stop above it. T
 
 ## Troubleshooting
 
-- **Something looks wrong after experimenting:** pick **Morion** in **Preset** on the Style tab, and set each surface's **Look** back to **Style tab** on the Surfaces tab.
+- **Something looks wrong after experimenting:** pick **Morion** in **Preset** on the Style tab, and set each surface's **Style** back to **Inherit** on the Surfaces tab.
 - **The panel or menus look broken:** disable and re-enable Vitrin in **System Settings → Extensions**. Disabling restores your theme's look exactly.
 - **Reporting a problem:** open an issue on [GitHub](https://github.com/martoney/vitrin/issues) with your Cinnamon version, your theme, a screenshot, and any lines that mention `vitrin` in `~/.xsession-errors`.

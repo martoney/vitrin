@@ -134,9 +134,9 @@ class Presets(unittest.TestCase):
 
     def test_matching_ignores_rounding_and_color_formatting(self):
         module, _, _ = load('/usr/share/cinnamon/extensions/vitrin/6.6/Preview.py')
-        noisy = {**self.presets['howlite'], 'frost': self.presets['howlite']['frost'] + 1e-12, 'highlight-color': 'rgba(255, 255, 255, 0.22)'}
+        noisy = {**self.presets['howlite'], 'frost': self.presets['howlite']['frost'] + 1e-12, 'highlight-color': 'rgba(255, 196, 170, 0.3)'}
         self.assertEqual(module.match(noisy, self.presets), 'howlite')
-        self.assertEqual(module.match({**noisy, 'highlight-color': 'rgba(255,255,255,0.3)'}, self.presets), 'manual')
+        self.assertEqual(module.match({**noisy, 'highlight-color': 'rgba(255,196,170,0.4)'}, self.presets), 'manual')
         self.assertEqual(module.match({**noisy, 'adapt-glyphs': False}, self.presets), 'manual')
 
 

@@ -160,7 +160,7 @@ test('glassUniforms maps a style to shader uniforms', () => {
 const CONFIG = {
     background: 'glass', radius: 25, blur: 0.5, refraction: 1.5, lensWidth: 40, fringe: 0.3, highlight: 0.4, frost: 0.04,
     vibrancy: 1.15, shadow: 0.2, adaptGlyphs: true, glyphShadow: 0.4, highlightRadius: 10, highlightColor: 'rgba(255,255,255,0.16)',
-    menuLook: 'follow', menuRadius: 8, menuBlur: 4, menuRefraction: 0.5, menuLensWidth: 10, menuFringe: 0,
+    menuStyle: 'inherit', menuBackground: 'theme', menuRadius: 8, menuBlur: 4, menuRefraction: 0.5, menuLensWidth: 10, menuFringe: 0,
     menuHighlight: 0.1, menuFrost: 0.2, menuVibrancy: 1, menuShadow: 0.6, menuAdaptGlyphs: false, menuGlyphShadow: 0,
     menuHighlightRadius: 4, menuHighlightColor: 'rgba(0,0,0,0.2)',
 };
@@ -177,15 +177,14 @@ test('styleFor makes the menu follow the panel by default', () => {
     assert.deepEqual(Lib.styleFor(CONFIG, 'menu'), Lib.styleFor(CONFIG, 'panel'));
 });
 
-test('styleFor uses the menu keys once the menu has its own look, which also sets its background', () => {
-    const style = Lib.styleFor({ ...CONFIG, menuLook: 'theme' }, 'menu');
+test('styleFor uses the menu keys, its background included, once the menu has a custom style', () => {
+    const style = Lib.styleFor({ ...CONFIG, menuStyle: 'own' }, 'menu');
     assert.equal(style.background, 'theme');
-    assert.equal(Lib.styleFor({ ...CONFIG, background: 'theme', menuLook: 'glass' }, 'menu').background, 'glass');
     assert.equal(style.radius, 8);
     assert.equal(style.lensWidth, 10);
     assert.equal(style.adaptGlyphs, false);
     assert.equal(style.highlightColor, 'rgba(0,0,0,0.2)');
-    assert.equal(Lib.styleFor({ ...CONFIG, menuLook: 'theme' }, 'panel').radius, 25);
+    assert.equal(Lib.styleFor({ ...CONFIG, menuStyle: 'own' }, 'panel').radius, 25);
 });
 
 test('camel converts setting keys to property names', () => {
@@ -359,23 +358,26 @@ test('titlebarPlan keeps a partly covered title bar and ignores hidden windows',
 });
 
 test('styleFor gives title bars the panel style until they are uncoupled', () => {
-    const config = { ...CONFIG, titlebarLook: 'follow', titlebarBlur: 9, titlebarFrost: 0.6, titlebarLensWidth: 3, titlebarVibrancy: 0.8 };
+    const config = { ...CONFIG, titlebarStyle: 'inherit', titlebarBlur: 9, titlebarFrost: 0.6, titlebarLensWidth: 3, titlebarVibrancy: 0.8,
+                     titlebarGlyphShadow: 0.9 };
     assert.deepEqual(Lib.styleFor(config, 'titlebar'), Lib.styleFor(config, 'panel'));
-    const own = Lib.styleFor({ ...config, titlebarLook: 'glass' }, 'titlebar');
+    const own = Lib.styleFor({ ...config, titlebarStyle: 'own' }, 'titlebar');
     assert.equal(own.blur, 9);
     assert.equal(own.frost, 0.6);
     assert.equal(own.lensWidth, 3);
     assert.equal(own.radius, 25);
     assert.equal(own.vibrancy, 0.8);
+    assert.equal(own.glyphShadow, 0.9);
     assert.equal(own.shadow, 0.2);
+    assert.equal(own.background, 'glass');
 });
 
 test('styleFor gives every float the global style until it is uncoupled, with its own highlight color only for Alt-Tab', () => {
     for (const kind of Lib.FLOATS) {
-        const config = { ...CONFIG, [`${kind}Look`]: 'follow', [`${kind}Radius`]: 6, [`${kind}LensWidth`]: 12,
+        const config = { ...CONFIG, [`${kind}Style`]: 'inherit', [`${kind}Background`]: 'theme', [`${kind}Radius`]: 6, [`${kind}LensWidth`]: 12,
                          [`${kind}AdaptGlyphs`]: false, [`${kind}Frost`]: -0.3, [`${kind}HighlightColor`]: 'red' };
         assert.deepEqual(Lib.styleFor(config, kind), Lib.styleFor(config, 'panel'), kind);
-        const own = Lib.styleFor({ ...config, [`${kind}Look`]: 'theme' }, kind);
+        const own = Lib.styleFor({ ...config, [`${kind}Style`]: 'own' }, kind);
         assert.deepEqual([own.background, own.radius, own.lensWidth, own.adaptGlyphs, own.frost], ['theme', 6, 12, false, -0.3], kind);
         assert.equal(own.highlightColor, kind === 'alttab' ? 'red' : 'rgba(255,255,255,0.16)', kind);
         assert.equal(own.highlightRadius, 10, kind);
@@ -445,29 +447,41 @@ test('the settings window has three tabs, and the Surfaces tab shows one surface
         assert.ok(shown.length, kind);
         if (kind === 'panel')
             continue;
-        assert.equal(shown[0], `${kind}-look`);
-        assert.deepEqual(Object.values(SCHEMA[`${kind}-look`].options), kind === 'titlebar' ? ['follow', 'glass'] : ['follow', 'glass', 'theme']);
+        assert.equal(shown[0], `${kind}-style`);
+        assert.equal(SCHEMA[`${kind}-style`].description, 'Style');
+        assert.deepEqual(SCHEMA[`${kind}-style`].options, { Inherit: 'inherit', Custom: 'own' });
+        assert.deepEqual(shown.filter(key => key.startsWith(`${kind}-`) && key !== `${kind}-style` && !SCHEMA[key].file).sort(),
+                         Lib.TARGETS[kind].map(key => `${kind}-${key}`).sort(), kind);
+        const own = ['background', 'radius'];
         for (const key of Lib.TARGETS[kind])
-            assert.equal(SCHEMA[`${kind}-${key}`].dependency, key === 'radius' ? `${kind}-look!=follow` : `${kind}-look=glass`, `${kind}-${key}`);
+            assert.equal(SCHEMA[`${kind}-${key}`].dependency, kind === 'titlebar' || own.includes(key) ? `${kind}-style=own` : `${kind}-background=glass`,
+                         `${kind}-${key}`);
     }
     const all = layout.pages.flatMap(page => layout[page].sections.flatMap(name => layout[name].keys));
     assert.equal(new Set(all).size, all.length);
     assert.ok(!('restore-defaults' in SCHEMA));
 });
 
-test('the old follow and background settings stay hidden in the schema, so a newer Vitrin can still read them once to set the look', () => {
+test('every global style setting a surface can use can also be customized for it', () => {
+    const unused = { menu: ['highlight-radius'], titlebar: ['background', 'radius', 'adapt-glyphs', 'shadow', 'highlight-radius', 'highlight-color'] };
+    for (const kind of Lib.FLOATS)
+        unused[kind] = ['highlight-radius', ...(kind === 'alttab' ? [] : ['highlight-color'])];
+    for (const [target, keys] of Object.entries(Lib.TARGETS))
+        assert.deepEqual([...keys].sort(), Lib.STYLE_KEYS.filter(key => !unused[target].includes(key)).sort(), target);
+});
+
+test('the old follow settings stay hidden in the schema, so a newer Vitrin can still read them once to set the style', () => {
     const shown = new Set(SCHEMA.layout.pages.flatMap(page => SCHEMA.layout[page].sections.flatMap(name => SCHEMA.layout[name].keys)));
     for (const target of Object.keys(Lib.TARGETS)) {
         assert.deepEqual(SCHEMA[`${target}-follow`], { type: 'generic', default: true }, target);
-        assert.ok(!shown.has(`${target}-follow`) && !shown.has(`${target}-background`), target);
-        if (target !== 'titlebar')
-            assert.deepEqual(SCHEMA[`${target}-background`], { type: 'generic', default: 'glass' }, target);
+        assert.ok(!shown.has(`${target}-follow`), target);
     }
 });
 
-test('the preset drop-down never uses the value custom, which the settings window removes from every list', () => {
+test('no drop-down uses the value custom, which the settings window removes from every list', () => {
+    for (const [key, item] of Object.entries(SCHEMA))
+        assert.ok(!Object.values(item.options ?? {}).includes('custom'), key);
     const values = Object.values(SCHEMA.preset.options);
-    assert.ok(!values.includes('custom'));
     assert.deepEqual(values, [...Object.keys(PRESETS), 'manual']);
     assert.ok(SCHEMA.preset.default in PRESETS);
 });
@@ -499,6 +513,7 @@ test('every preset sets the same keys, each within its slider range and on its s
 test('presets keep the values they were tuned to', () => {
     assert.deepEqual([PRESETS.morion.refraction, PRESETS.morion.fringe], [1.7, 0.05]);
     assert.equal(PRESETS.diamond.frost, 0.15);
+    assert.deepEqual([PRESETS.onyx['highlight-color'], PRESETS['fire-opal']['highlight-color']], ['rgba(196,170,255,0.24)', 'rgba(150,232,240,0.26)']);
     assert.equal(PRESETS.diamond.refraction + PRESETS.diamond.blur + PRESETS.diamond.fringe, 0);
     assert.equal(PRESETS['fire-opal'].frost, 0);
     assert.ok(PRESETS['fire-opal'].refraction > 2 && PRESETS['fire-opal'].fringe > 0.8);
@@ -516,7 +531,7 @@ test('matchPreset names the preset whose values are all there, and calls anythin
 });
 
 test('matchPreset ignores slider rounding noise and the way a color is written', () => {
-    const noisy = { ...PRESETS.howlite, frost: PRESETS.howlite.frost + 1e-12, blur: PRESETS.howlite.blur + 1e-12, 'highlight-color': 'rgba(255, 255, 255, 0.22)' };
+    const noisy = { ...PRESETS.howlite, frost: PRESETS.howlite.frost + 1e-12, blur: PRESETS.howlite.blur + 1e-12, 'highlight-color': 'rgba(255, 196, 170, 0.3)' };
     assert.equal(Lib.matchPreset(noisy, PRESETS), 'howlite');
     for (const color of ['rgb(255,255,255)', 'rgba(255,255,255,0.17)', 'rgba(254,255,255,0.16)'])
         assert.equal(Lib.matchPreset({ ...PRESETS.diamond, 'highlight-color': color }, PRESETS), 'manual', color);

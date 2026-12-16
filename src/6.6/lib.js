@@ -309,7 +309,8 @@ function lensLimit(barHeight, scale) {
 var STYLE_KEYS = ['background', 'radius', 'blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy',
     'shadow', 'adapt-glyphs', 'glyph-shadow', 'highlight-radius', 'highlight-color'];
 var FLOATS = Object.keys(FLOAT_ROOTS);
-var TARGETS = { menu: STYLE_KEYS.filter(key => key !== 'highlight-radius' && key !== 'background'), titlebar: ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy'] };
+var TARGETS = { menu: STYLE_KEYS.filter(key => key !== 'highlight-radius'),
+    titlebar: ['blur', 'refraction', 'lens-width', 'fringe', 'highlight', 'frost', 'vibrancy', 'glyph-shadow'] };
 for (const kind of FLOATS)
     TARGETS[kind] = TARGETS.menu.filter(key => kind === 'alttab' || key !== 'highlight-color');
 
@@ -334,10 +335,8 @@ function camel(key) {
 }
 
 function styleFor(config, target) {
-    const look = config[camel(`${target}-look`)];
-    const own = look === 'glass' || look === 'theme' ? TARGETS[target] : [];
-    const style = Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
-    return own.length ? { ...style, background: look } : style;
+    const own = config[camel(`${target}-style`)] === 'own' ? TARGETS[target] : [];
+    return Object.fromEntries(STYLE_KEYS.map(key => [camel(key), config[camel(own.includes(key) ? `${target}-${key}` : key)]]));
 }
 
 function glassUniforms(width, height, inset, style, scale) {

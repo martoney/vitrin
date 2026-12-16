@@ -34,7 +34,7 @@ Open *System Settings → Extensions → Vitrin*.
 | Surfaces | Apply style to | Panels, pop-up menus, title bars (off by default; can make older or integrated graphics stutter), tooltips, notifications, the on-screen display and the classic Alt-Tab switcher (each off by default except panels and pop-up menus). Turn one off to leave it as the theme draws it |
 | Surfaces | Customize | A Surface drop-down that shows one surface's settings at a time |
 | Surfaces | Panels | Round highlight for the menu button; gap to the screen edge, side margins, inner padding (space between the panel's edge and its buttons; icons keep their size), corner radius |
-| Surfaces | Every other surface | Look: the Style tab's, own Molten Quartz or own theme color. An own look starts from the current Style tab values and adds a corner radius and the Molten Quartz settings. Title bars are always glass, with lens width limited to three quarters of the title bar. A sample notification shows while Notifications is picked |
+| Surfaces | Every other surface | Style: Inherit the Style tab's, or Custom, which starts from the current Style tab values and gives the surface its own background, corner radius, glass and highlight color, as far as it uses them. Title bars are always glass, with lens width limited to three quarters of the title bar. A sample notification shows while Notifications is picked |
 | Behavior | Panel | Extend edge buttons to the screen edges, and how far they reach in from the edge (shown in red while you change it); hide instantly when a window touches the panel |
 | Behavior | Title bars | Disable the effect on maximized windows |
 

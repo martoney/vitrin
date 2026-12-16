@@ -76,7 +76,7 @@ Then enable Vitrin in **System Settings → Extensions**. A copy installed this 
 Open **System Settings → Extensions**, select Vitrin and click the settings button. Changes apply immediately. The settings window has three tabs:
 
 - **Style** — a preset, then the global background, glass and highlights.
-- **Surfaces** — which parts of the desktop Vitrin styles: panels, pop-up menus, title bars, tooltips, notifications, the on-screen display and the Alt-Tab switcher. Pick one to set the panel's shape, or to give any other surface its own look instead of the Style tab's.
+- **Surfaces** — which parts of the desktop Vitrin styles: panels, pop-up menus, title bars, tooltips, notifications, the on-screen display and the Alt-Tab switcher. Pick one to set the panel's shape, or to give any other surface a custom style instead of inheriting the Style tab's.
 - **Behavior** — screen corners and auto-hide, and leaving maximized windows' title bars alone.
 
 To start over, pick **Morion** in **Preset** on the Style tab.

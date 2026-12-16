@@ -20,7 +20,7 @@ const EDGE_PREVIEW_TIME = 2000;
 const MARGIN_EVENTS = [...FORWARDED, Clutter.EventType.BUTTON_RELEASE];
 const POSITION_CLASS = ['panel-top', 'panel-bottom', 'panel-left', 'panel-right'];
 const MENU_APPLET = 'menu@cinnamon.org';
-const REBUILD_KEYS = ['background', 'menu-look', 'edge-buttons', 'instant-hide'];
+const REBUILD_KEYS = ['background', 'menu-background', 'menu-style', 'edge-buttons', 'instant-hide'];
 const LIVE_KEYS = ['gap', 'side-margin', 'inner-padding', 'round-menu', ...Lib.STYLE_KEYS,
                    ...Object.entries(Lib.TARGETS).flatMap(([target, keys]) => keys.map(key => `${target}-${key}`))]
     .filter(key => !REBUILD_KEYS.includes(key));
@@ -105,12 +105,12 @@ function enable() {
     REBUILD_KEYS.forEach(key => bind(key, rebuild));
     bind('menu-enabled', syncMenus);
     bind('titlebar-enabled', syncTitlebars);
-    bind('titlebar-look', refresh);
+    bind('titlebar-style', refresh);
     bind('panel-enabled', rebuild);
     bind('titlebar-skip-maximized', queueTitlebars);
     for (const kind of Lib.FLOATS) {
         bind(`${kind}-enabled`, syncFloats);
-        bind(`${kind}-look`, refresh);
+        bind(`${kind}-style`, refresh);
     }
     bind('notification-preview', syncPreview);
     settings.bind('preset', 'preset');
@@ -163,7 +163,7 @@ function enable() {
     }
     on(settings, 'settings-changed', syncStyles);
     try {
-        migrateLooks();
+        migrateStyles();
         syncAll();
         refresh();
         presetSeen = config.preset;
@@ -177,15 +177,14 @@ function enable() {
     }
 }
 
-function migrateLooks() {
+function migrateStyles() {
     let changed = false;
     for (const target of Object.keys(Lib.TARGETS)) {
         const follow = settings.settingsData[`${target}-follow`];
         if (follow.value !== false)
             continue;
-        const look = settings.settingsData[`${target}-background`]?.value ?? 'glass';
-        settings.settingsData[`${target}-look`].value = look;
-        config[Lib.camel(`${target}-look`)] = look;
+        settings.settingsData[`${target}-style`].value = 'own';
+        config[Lib.camel(`${target}-style`)] = 'own';
         follow.value = true;
         changed = true;
     }
@@ -237,7 +236,7 @@ function mirrorStyles() {
     const limit = titlebarHeight ? Lib.lensLimit(titlebarHeight, global.ui_scale) : Infinity;
     let changed = false;
     for (const [target, keys] of Object.entries(Lib.TARGETS)) {
-        if (config[Lib.camel(`${target}-look`)] !== 'follow')
+        if (config[Lib.camel(`${target}-style`)] !== 'inherit')
             continue;
         for (const key of keys) {
             const value = target === 'titlebar' && key === 'lens-width' ? Math.min(settings.getValue(key), limit) : settings.getValue(key);

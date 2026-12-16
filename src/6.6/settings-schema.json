@@ -64,37 +64,37 @@
             "type": "section",
             "title": "Pop-up menus",
             "dependency": "surface=menu",
-            "keys": ["menu-look", "menu-radius", "menu-lens-width", "menu-adapt-glyphs", "menu-blur", "menu-refraction", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-glyph-shadow", "menu-highlight-color"]
+            "keys": ["menu-style", "menu-background", "menu-radius", "menu-lens-width", "menu-adapt-glyphs", "menu-blur", "menu-refraction", "menu-fringe", "menu-highlight", "menu-frost", "menu-vibrancy", "menu-shadow", "menu-glyph-shadow", "menu-highlight-color"]
         },
         "section-surface-titlebar": {
             "type": "section",
             "title": "Title bars",
             "dependency": "surface=titlebar",
-            "keys": ["titlebar-look", "titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy"]
+            "keys": ["titlebar-style", "titlebar-lens-width", "titlebar-blur", "titlebar-refraction", "titlebar-fringe", "titlebar-highlight", "titlebar-frost", "titlebar-vibrancy", "titlebar-glyph-shadow"]
         },
         "section-surface-tooltip": {
             "type": "section",
             "title": "Tooltips",
             "dependency": "surface=tooltip",
-            "keys": ["tooltip-look", "tooltip-radius", "tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
+            "keys": ["tooltip-style", "tooltip-background", "tooltip-radius", "tooltip-lens-width", "tooltip-adapt-glyphs", "tooltip-blur", "tooltip-refraction", "tooltip-fringe", "tooltip-highlight", "tooltip-frost", "tooltip-vibrancy", "tooltip-shadow", "tooltip-glyph-shadow"]
         },
         "section-surface-notification": {
             "type": "section",
             "title": "Notifications",
             "dependency": "surface=notification",
-            "keys": ["notification-look", "notification-preview-note", "notification-radius", "notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
+            "keys": ["notification-style", "notification-preview-note", "notification-background", "notification-radius", "notification-lens-width", "notification-adapt-glyphs", "notification-blur", "notification-refraction", "notification-fringe", "notification-highlight", "notification-frost", "notification-vibrancy", "notification-shadow", "notification-glyph-shadow"]
         },
         "section-surface-osd": {
             "type": "section",
             "title": "On-screen display",
             "dependency": "surface=osd",
-            "keys": ["osd-look", "osd-radius", "osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
+            "keys": ["osd-style", "osd-background", "osd-radius", "osd-lens-width", "osd-adapt-glyphs", "osd-blur", "osd-refraction", "osd-fringe", "osd-highlight", "osd-frost", "osd-vibrancy", "osd-shadow", "osd-glyph-shadow"]
         },
         "section-surface-alttab": {
             "type": "section",
             "title": "Alt-Tab switcher",
             "dependency": "surface=alttab",
-            "keys": ["alttab-look", "alttab-radius", "alttab-lens-width", "alttab-adapt-glyphs", "alttab-blur", "alttab-refraction", "alttab-fringe", "alttab-highlight", "alttab-frost", "alttab-vibrancy", "alttab-shadow", "alttab-glyph-shadow", "alttab-highlight-color"]
+            "keys": ["alttab-style", "alttab-background", "alttab-radius", "alttab-lens-width", "alttab-adapt-glyphs", "alttab-blur", "alttab-refraction", "alttab-fringe", "alttab-highlight", "alttab-frost", "alttab-vibrancy", "alttab-shadow", "alttab-glyph-shadow", "alttab-highlight-color"]
         },
         "section-behavior": {
             "type": "section",
@@ -180,10 +180,10 @@
         },
         "presets": {
             "morion": {"background": "glass", "lens-width": 40, "adapt-glyphs": false, "blur": 0.5, "refraction": 1.7, "fringe": 0.05, "highlight": 0.4, "frost": -0.5, "vibrancy": 1.15, "shadow": 0.2, "glyph-shadow": 0.4, "highlight-color": "rgba(255,255,255,0.16)"},
-            "onyx": {"background": "glass", "lens-width": 32, "adapt-glyphs": false, "blur": 4, "refraction": 1, "fringe": 0.15, "highlight": 0.3, "frost": -0.75, "vibrancy": 0.9, "shadow": 0.35, "glyph-shadow": 0.5, "highlight-color": "rgba(255,255,255,0.14)"},
-            "howlite": {"background": "glass", "lens-width": 24, "adapt-glyphs": true, "blur": 10, "refraction": 0.5, "fringe": 0.1, "highlight": 0.5, "frost": 0.35, "vibrancy": 1.1, "shadow": 0.25, "glyph-shadow": 0.3, "highlight-color": "rgba(255,255,255,0.22)"},
-            "diamond": {"background": "glass", "lens-width": 40, "adapt-glyphs": true, "blur": 0, "refraction": 0, "fringe": 0, "highlight": 0.2, "frost": 0.15, "vibrancy": 1, "shadow": 0.15, "glyph-shadow": 0.6, "highlight-color": "rgba(255,255,255,0.16)"},
-            "fire-opal": {"background": "glass", "lens-width": 48, "adapt-glyphs": true, "blur": 0.5, "refraction": 2.6, "fringe": 0.9, "highlight": 0.6, "frost": 0, "vibrancy": 1.3, "shadow": 0.2, "glyph-shadow": 0.5, "highlight-color": "rgba(255,255,255,0.18)"}
+            "onyx": {"background": "glass", "lens-width": 32, "adapt-glyphs": false, "blur": 4, "refraction": 1, "fringe": 0.15, "highlight": 0.3, "frost": -0.75, "vibrancy": 0.9, "shadow": 0.35, "glyph-shadow": 0.5, "highlight-color": "rgba(196,170,255,0.24)"},
+            "howlite": {"background": "glass", "lens-width": 24, "adapt-glyphs": true, "blur": 10, "refraction": 0.5, "fringe": 0.1, "highlight": 0.5, "frost": 0.35, "vibrancy": 1.1, "shadow": 0.25, "glyph-shadow": 0.3, "highlight-color": "rgba(255,196,170,0.3)"},
+            "diamond": {"background": "glass", "lens-width": 40, "adapt-glyphs": true, "blur": 0, "refraction": 0, "fringe": 0, "highlight": 0.2, "frost": 0.15, "vibrancy": 1, "shadow": 0.15, "glyph-shadow": 0.6, "highlight-color": "rgba(180,215,255,0.2)"},
+            "fire-opal": {"background": "glass", "lens-width": 48, "adapt-glyphs": true, "blur": 0.5, "refraction": 2.6, "fringe": 0.9, "highlight": 0.6, "frost": 0, "vibrancy": 1.3, "shadow": 0.2, "glyph-shadow": 0.5, "highlight-color": "rgba(150,232,240,0.26)"}
         },
         "description": "Preset",
         "tooltip": "Starting points for the Background, Molten Quartz and Highlight color below. Picking one replaces those values; changing any of them afterwards switches this to Custom"
@@ -311,24 +311,29 @@
         "description": "Pop-up menus",
         "tooltip": "Turn off to leave pop-up menus, right-click menus and window previews exactly as the theme draws them"
     },
-    "menu-look": {
+    "menu-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass",
-            "Own theme color": "theme"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for pop-up menus. An own look styles them separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for pop-up menus. Custom styles them separately, starting from the current Style tab values"
     },
     "menu-follow": {
         "type": "generic",
         "default": true
     },
     "menu-background": {
-        "type": "generic",
-        "default": "glass"
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "dependency": "menu-style=own"
     },
     "menu-radius": {
         "type": "spinbutton",
@@ -338,7 +343,7 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius",
-        "dependency": "menu-look!=follow"
+        "dependency": "menu-style=own"
     },
     "menu-blur": {
         "type": "scale",
@@ -348,7 +353,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind pop-up menus is blurred",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-refraction": {
         "type": "scale",
@@ -358,7 +363,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-lens-width": {
         "type": "spinbutton",
@@ -369,7 +374,7 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-fringe": {
         "type": "scale",
@@ -379,7 +384,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-highlight": {
         "type": "scale",
@@ -388,7 +393,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-frost": {
         "type": "scale",
@@ -398,7 +403,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-vibrancy": {
         "type": "scale",
@@ -408,7 +413,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind pop-up menus",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-shadow": {
         "type": "scale",
@@ -417,14 +422,14 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when a pop-up menu opens over bright content",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-glyph-shadow": {
         "type": "scale",
@@ -434,14 +439,14 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind pop-up menus",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "menu-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
         "description": "Color",
         "tooltip": "Color of the highlight behind hovered and selected items. With the theme color background, the theme's own highlight colors are used",
-        "dependency": "menu-look=glass"
+        "dependency": "menu-background=glass"
     },
     "titlebar-enabled": {
         "type": "switch",
@@ -456,15 +461,15 @@
         "tooltip": "Maximized windows keep the theme's title bar. Fullscreen windows have no title bar, so they never get glass",
         "dependency": "titlebar-enabled"
     },
-    "titlebar-look": {
+    "titlebar-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the glass settings from the Style tab for title bars. An own look styles them separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the glass settings from the Style tab for title bars. Custom styles them separately, starting from the current Style tab values"
     },
     "titlebar-follow": {
         "type": "generic",
@@ -479,7 +484,7 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-blur": {
         "type": "scale",
@@ -489,7 +494,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the windows behind title bars are blurred",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-refraction": {
         "type": "scale",
@@ -499,7 +504,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-fringe": {
         "type": "scale",
@@ -509,7 +514,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-highlight": {
         "type": "scale",
@@ -518,7 +523,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-frost": {
         "type": "scale",
@@ -528,7 +533,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
     },
     "titlebar-vibrancy": {
         "type": "scale",
@@ -538,7 +543,17 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the windows behind title bars",
-        "dependency": "titlebar-look=glass"
+        "dependency": "titlebar-style=own"
+    },
+    "titlebar-glyph-shadow": {
+        "type": "scale",
+        "default": 0.4,
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.01,
+        "description": "Title and button halo",
+        "tooltip": "How strongly a soft halo separates the title and buttons from the windows behind title bars",
+        "dependency": "titlebar-style=own"
     },
     "tooltip-enabled": {
         "type": "switch",
@@ -546,24 +561,29 @@
         "description": "Tooltips",
         "tooltip": "Glass behind the tooltips Cinnamon shows for panel buttons, window lists and other parts of the desktop. Tooltips drawn by apps keep the app's style"
     },
-    "tooltip-look": {
+    "tooltip-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass",
-            "Own theme color": "theme"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for tooltips. An own look styles them separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the background and glass settings from the Style tab, and the panel's corner radius, for tooltips. Custom styles them separately, starting from the current Style tab values"
     },
     "tooltip-follow": {
         "type": "generic",
         "default": true
     },
     "tooltip-background": {
-        "type": "generic",
-        "default": "glass"
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "dependency": "tooltip-style=own"
     },
     "tooltip-radius": {
         "type": "spinbutton",
@@ -573,7 +593,7 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius",
-        "dependency": "tooltip-look!=follow"
+        "dependency": "tooltip-style=own"
     },
     "tooltip-lens-width": {
         "type": "spinbutton",
@@ -584,14 +604,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges. Tooltips use at most three quarters of their height",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt text to the background",
         "tooltip": "Turns the text dark when a tooltip shows over bright content",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-blur": {
         "type": "scale",
@@ -601,7 +621,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind tooltips is blurred",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-refraction": {
         "type": "scale",
@@ -611,7 +631,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-fringe": {
         "type": "scale",
@@ -621,7 +641,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-highlight": {
         "type": "scale",
@@ -630,7 +650,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-frost": {
         "type": "scale",
@@ -640,7 +660,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-vibrancy": {
         "type": "scale",
@@ -650,7 +670,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind tooltips",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-shadow": {
         "type": "scale",
@@ -659,7 +679,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "tooltip-glyph-shadow": {
         "type": "scale",
@@ -669,7 +689,7 @@
         "step": 0.01,
         "description": "Text shadow",
         "tooltip": "A soft shadow that separates the text from the content behind tooltips",
-        "dependency": "tooltip-look=glass"
+        "dependency": "tooltip-background=glass"
     },
     "notification-enabled": {
         "type": "switch",
@@ -677,16 +697,15 @@
         "description": "Notifications",
         "tooltip": "Glass behind the notification banners Cinnamon shows at the edge of the screen. The notification list in the panel's pop-up follows the Pop-up menus settings"
     },
-    "notification-look": {
+    "notification-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass",
-            "Own theme color": "theme"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for notifications. An own look styles them separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the background and glass settings from the Style tab, and the panel's corner radius, for notifications. Custom styles them separately, starting from the current Style tab values"
     },
     "notification-follow": {
         "type": "generic",
@@ -704,8 +723,14 @@
         "default": 0
     },
     "notification-background": {
-        "type": "generic",
-        "default": "glass"
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "dependency": "notification-style=own"
     },
     "notification-radius": {
         "type": "spinbutton",
@@ -715,7 +740,7 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius",
-        "dependency": "notification-look!=follow"
+        "dependency": "notification-style=own"
     },
     "notification-lens-width": {
         "type": "spinbutton",
@@ -726,14 +751,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when a notification shows over bright content",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-blur": {
         "type": "scale",
@@ -743,7 +768,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind notifications is blurred",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-refraction": {
         "type": "scale",
@@ -753,7 +778,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-fringe": {
         "type": "scale",
@@ -763,7 +788,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-highlight": {
         "type": "scale",
@@ -772,7 +797,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-frost": {
         "type": "scale",
@@ -782,7 +807,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-vibrancy": {
         "type": "scale",
@@ -792,7 +817,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind notifications",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-shadow": {
         "type": "scale",
@@ -801,7 +826,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "notification-glyph-shadow": {
         "type": "scale",
@@ -811,7 +836,7 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind notifications",
-        "dependency": "notification-look=glass"
+        "dependency": "notification-background=glass"
     },
     "osd-enabled": {
         "type": "switch",
@@ -819,24 +844,29 @@
         "description": "On-screen display",
         "tooltip": "Glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys"
     },
-    "osd-look": {
+    "osd-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass",
-            "Own theme color": "theme"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the background and glass settings from the Style tab, and the panel's corner radius, for the on-screen display. An own look styles it separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the background and glass settings from the Style tab, and the panel's corner radius, for the on-screen display. Custom styles it separately, starting from the current Style tab values"
     },
     "osd-follow": {
         "type": "generic",
         "default": true
     },
     "osd-background": {
-        "type": "generic",
-        "default": "glass"
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "dependency": "osd-style=own"
     },
     "osd-radius": {
         "type": "spinbutton",
@@ -846,7 +876,7 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius",
-        "dependency": "osd-look!=follow"
+        "dependency": "osd-style=own"
     },
     "osd-lens-width": {
         "type": "spinbutton",
@@ -857,14 +887,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when the on-screen display shows over bright content",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-blur": {
         "type": "scale",
@@ -874,7 +904,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind the on-screen display is blurred",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-refraction": {
         "type": "scale",
@@ -884,7 +914,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-fringe": {
         "type": "scale",
@@ -894,7 +924,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-highlight": {
         "type": "scale",
@@ -903,7 +933,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-frost": {
         "type": "scale",
@@ -913,7 +943,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-vibrancy": {
         "type": "scale",
@@ -923,7 +953,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind the on-screen display",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-shadow": {
         "type": "scale",
@@ -932,7 +962,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "osd-glyph-shadow": {
         "type": "scale",
@@ -942,7 +972,7 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the on-screen display",
-        "dependency": "osd-look=glass"
+        "dependency": "osd-background=glass"
     },
     "alttab-enabled": {
         "type": "switch",
@@ -950,24 +980,29 @@
         "description": "Alt-Tab switcher",
         "tooltip": "Glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails and window preview. The 3D styles keep their look"
     },
-    "alttab-look": {
+    "alttab-style": {
         "type": "combobox",
-        "default": "follow",
+        "default": "inherit",
         "options": {
-            "Style tab": "follow",
-            "Own Molten Quartz": "glass",
-            "Own theme color": "theme"
+            "Inherit": "inherit",
+            "Custom": "own"
         },
-        "description": "Look",
-        "tooltip": "Style tab uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for the Alt-Tab switcher. An own look styles it separately, starting from the current Style tab values"
+        "description": "Style",
+        "tooltip": "Inherit uses the background, glass and highlight settings from the Style tab, and the panel's corner radius, for the Alt-Tab switcher. Custom styles it separately, starting from the current Style tab values"
     },
     "alttab-follow": {
         "type": "generic",
         "default": true
     },
     "alttab-background": {
-        "type": "generic",
-        "default": "glass"
+        "type": "combobox",
+        "default": "glass",
+        "options": {
+            "Molten Quartz": "glass",
+            "Theme color": "theme"
+        },
+        "description": "Background",
+        "dependency": "alttab-style=own"
     },
     "alttab-radius": {
         "type": "spinbutton",
@@ -977,7 +1012,7 @@
         "step": 1,
         "units": "px",
         "description": "Corner radius",
-        "dependency": "alttab-look!=follow"
+        "dependency": "alttab-style=own"
     },
     "alttab-lens-width": {
         "type": "spinbutton",
@@ -988,14 +1023,14 @@
         "units": "px",
         "description": "Lens width",
         "tooltip": "Width of the refracting band along the edges",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-adapt-glyphs": {
         "type": "switch",
         "default": false,
         "description": "Adapt icons and text to the background",
         "tooltip": "Turns text and symbolic icons dark when the Alt-Tab switcher opens over bright content",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-blur": {
         "type": "scale",
@@ -1005,7 +1040,7 @@
         "step": 0.5,
         "description": "Blur",
         "tooltip": "How much the content behind the Alt-Tab switcher is blurred",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-refraction": {
         "type": "scale",
@@ -1015,7 +1050,7 @@
         "step": 0.05,
         "description": "Edge refraction",
         "tooltip": "How strongly the edges bend the content behind them",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-fringe": {
         "type": "scale",
@@ -1025,7 +1060,7 @@
         "step": 0.01,
         "description": "Color fringing",
         "tooltip": "How far apart the red and blue channels are bent along the edges, relative to the edge refraction",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-highlight": {
         "type": "scale",
@@ -1034,7 +1069,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Rim highlight",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-frost": {
         "type": "scale",
@@ -1044,7 +1079,7 @@
         "step": 0.01,
         "description": "Frost",
         "tooltip": "Positive values whiten the glass, negative values darken it",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-vibrancy": {
         "type": "scale",
@@ -1054,7 +1089,7 @@
         "step": 0.05,
         "description": "Vibrancy",
         "tooltip": "Color saturation of the content behind the Alt-Tab switcher",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-shadow": {
         "type": "scale",
@@ -1063,7 +1098,7 @@
         "max": 1.0,
         "step": 0.01,
         "description": "Shadow strength",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-glyph-shadow": {
         "type": "scale",
@@ -1073,14 +1108,14 @@
         "step": 0.01,
         "description": "Icon and text shadows",
         "tooltip": "Soft shadows that separate text and symbolic icons from the content behind the Alt-Tab switcher",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "alttab-highlight-color": {
         "type": "colorchooser",
         "default": "rgba(255,255,255,0.16)",
         "description": "Color",
         "tooltip": "Color of the highlight behind the selected window. With the theme color background, the theme's own highlight colors are used",
-        "dependency": "alttab-look=glass"
+        "dependency": "alttab-background=glass"
     },
     "edge-buttons": {
         "type": "switch",

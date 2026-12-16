@@ -870,8 +870,8 @@ def pick(widget, value):
 
 
 def shown(by_key, preview):
-    keys = ['gap', 'menu-look', 'notification-look', 'notification-radius', 'notification-blur']
-    first = next(by_key[key] for key in ('menu-look', 'notification-look') if by_key[key].get_mapped())
+    keys = ['gap', 'menu-style', 'notification-style', 'notification-background', 'notification-radius', 'notification-blur']
+    first = next(by_key[key] for key in ('menu-style', 'notification-style') if by_key[key].get_mapped())
     return {**{key: by_key[key].get_mapped() for key in keys}, 'sample': preview.get_mapped(),
             'published': by_key['surface'].settings.get_value('notification-preview') != 0,
             'below': first.translate_coordinates(by_key['surface'], 0, 0)[1]}
@@ -898,8 +898,9 @@ def drive():
     steps = [
         lambda: (out.update(edited=state(by_key), tabs=[stack.child_get_property(c, 'title') for c in stack.get_children()]),
                  stack.set_visible_child_name('page-surfaces'), pick(by_key['surface'], 'notification')),
-        lambda: (out.update(notification=shown(by_key, preview)), pick(by_key['notification-look'], 'glass')),
-        lambda: (out.update(glass=shown(by_key, preview)), pick(by_key['surface'], 'menu')),
+        lambda: (out.update(notification=shown(by_key, preview)), pick(by_key['notification-style'], 'own')),
+        lambda: (out.update(glass=shown(by_key, preview)), pick(by_key['notification-background'], 'theme')),
+        lambda: (out.update(theme=shown(by_key, preview)), pick(by_key['surface'], 'menu')),
         lambda: (out.update(menu=shown(by_key, preview)), print(json.dumps(out), flush=True), GLib.timeout_add(1000, Gtk.main_quit)),
     ]
     GLib.timeout_add(700, step, steps)
@@ -1384,7 +1385,7 @@ def check_presets(cin, checks, home, display, env):
                  f'preset {named["preset"]} (file {on_disk["preset"]["value"]})')
 
     data = saved()
-    for key in [k for k in data if k.endswith('-look')]:
+    for key in [k for k in data if k.endswith('-style')]:
         del data[key]
     old = {'menu': (False, 'theme'), 'tooltip': (False, 'glass'), 'titlebar': (False, None), 'osd': (True, 'theme')}
     for kind, (follow, background) in old.items():
@@ -1398,16 +1399,16 @@ def check_presets(cin, checks, home, display, env):
     gset('org.cinnamon', 'enabled-extensions', strv([UUID]))
     cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
     time.sleep(1)
-    looks = cin.eval("(() => { const m = global.__vt.mod(), c = m.config; return [c.menuLook, c.tooltipLook, c.titlebarLook, c.osdLook, "
-                     "c.notificationLook, m.Lib.styleFor(c, 'menu').background]; })()")
+    styles = cin.eval("(() => { const m = global.__vt.mod(), c = m.config; return [c.menuStyle, c.tooltipStyle, c.titlebarStyle, c.osdStyle, "
+                      "c.notificationStyle, m.Lib.styleFor(c, 'menu').background]; })()")
     on_disk = saved()
     follows = [on_disk[f'{kind}-follow']['value'] for kind in old]
-    stored = [on_disk.get(f'{kind}-look', {}).get('value') for kind in old]
-    checks.check('own-styles-from-1.3.0-become-looks', looks == ['theme', 'glass', 'glass', 'follow', 'follow', 'theme']
-                 and follows == [True] * 4 and stored == ['theme', 'glass', 'glass', 'follow'],
-                 f'looks {looks}; on disk: follow {follows}, look {stored}')
-    write_settings(cin, home, {**{k: settings_value(k, {}) for k in keys}, **BASELINE, 'menu-look': 'follow', 'tooltip-look': 'follow',
-                               'titlebar-look': 'follow'})
+    stored = [on_disk.get(f'{kind}-style', {}).get('value') for kind in old]
+    checks.check('own-styles-from-1.3.0-become-custom-styles', styles == ['own', 'own', 'own', 'inherit', 'inherit', 'theme']
+                 and follows == [True] * 4 and stored == ['own', 'own', 'own', 'inherit'],
+                 f'styles and menu background {styles}; on disk: follow {follows}, style {stored}')
+    write_settings(cin, home, {**{k: settings_value(k, {}) for k in keys}, **BASELINE, 'menu-style': 'inherit', 'tooltip-style': 'inherit',
+                               'titlebar-style': 'inherit'})
     wait_for(lambda st: st['preset'] == 'manual')
     written('manual')
     time.sleep(2.5)
@@ -1422,16 +1423,18 @@ def check_presets(cin, checks, home, display, env):
     checks.check('settings-window-switches-to-custom-at-once', window and window['edited'] == {'preset': 'manual', 'blur': want['blur'] + 1.5}
                  and applied['preset'] == 'manual' and close(applied['values']['blur'], want['blur'] + 1.5),
                  f'window {json.dumps(window and window["edited"])}; Vitrin then has preset {applied["preset"]}, blur {applied["values"]["blur"]}')
-    hidden = {'gap': False, 'menu-look': False, 'notification-look': True, 'notification-radius': False, 'notification-blur': False,
+    hidden = {'gap': False, 'menu-style': False, 'notification-style': True, 'notification-background': False, 'notification-radius': False,
+              'notification-blur': False,
               'sample': True, 'published': True}
     checks.check('settings-window-tabs', window and window.get('tabs') == ['Style', 'Surfaces', 'Behavior'], json.dumps(window))
-    below = window and 'menu' in window and {window[k].pop('below') for k in ('notification', 'glass', 'menu')}
+    below = window and 'menu' in window and {window[k].pop('below') for k in ('notification', 'glass', 'theme', 'menu')}
     checks.check('settings-window-puts-every-surface-right-below-the-picker', below and len(below) == 1, f'{below}')
-    checks.check('settings-window-shows-the-picked-surface-and-its-glass-for-its-own-look', window and 'menu' in window
-                 and window['notification'] == hidden and window['glass'] == {**hidden, 'notification-radius': True, 'notification-blur': True}
-                 and window['menu'] == {**hidden, 'menu-look': True, 'notification-look': False, 'sample': False, 'published': False},
-                 json.dumps(window and {k: window.get(k) for k in ('notification', 'glass', 'menu', 'error')}))
-    write_settings(cin, home, {**BASELINE, 'notification-look': 'follow', 'surface': 'panel'})
+    custom = {**hidden, 'notification-background': True, 'notification-radius': True}
+    checks.check('settings-window-shows-the-picked-surface-and-its-glass-only-for-a-custom-molten-quartz-style', window and 'menu' in window
+                 and window['notification'] == hidden and window['glass'] == {**custom, 'notification-blur': True} and window['theme'] == custom
+                 and window['menu'] == {**hidden, 'menu-style': True, 'notification-style': False, 'sample': False, 'published': False},
+                 json.dumps(window and {k: window.get(k) for k in ('notification', 'glass', 'theme', 'menu', 'error')}))
+    write_settings(cin, home, {**BASELINE, 'notification-style': 'inherit', 'notification-background': 'glass', 'surface': 'panel'})
     wait_for(lambda st: st['preset'] == 'manual')
 
 
@@ -1542,14 +1545,14 @@ def check_titlebars(cin, checks, display, tmp, home, env, procs, log):
     mirrored = cin.eval("(() => { const s = imports.ui.main.settingsManager.uuids['vitrin']['vitrin']; "
                         "return [s.getValue('titlebar-blur'), s.getValue('menu-blur'), s.getValue('titlebar-lens-width')]; })()")
     checks.check('followed-values-are-mirrored', mirrored == [3, 3, limit], f'title bar blur, menu blur, title bar lens: {mirrored}')
-    setting(cin, home, 'titlebar-look', 'glass')
+    setting(cin, home, 'titlebar-style', 'own')
     time.sleep(0.5)
     own = cin.eval("(() => { const d = imports.ui.main.settingsManager.uuids['vitrin']['vitrin'].settingsData['titlebar-lens-width']; "
                    "return { max: d.max, value: d.value }; })()")
     checks.check('title-bar-lens-capped-to-three-quarters-of-the-bar', followed == limit and own['max'] == limit and own['value'] <= limit,
                  f'bar {up["bar"]} px, lens while following {followed}, own setting {own}')
-    write_settings(cin, home, {'titlebar-look': 'follow', 'blur': settings_value('blur', {})})
-    cin.wait("global.__vt.mod().config.titlebarLook === 'follow'", 10)
+    write_settings(cin, home, {'titlebar-style': 'inherit', 'blur': settings_value('blur', {})})
+    cin.wait("global.__vt.mod().config.titlebarStyle === 'inherit'", 10)
 
     on = capture('1080p-titlebars-on')
     glass(False)
@@ -2470,13 +2473,13 @@ def run_scenario(name, tmp):
             check_popups(cin, checks, sc, display, tmp, cin.eval('global.__vt.panels()')[0], saved['background']['value'] == 'glass',
                          name, env, procs, log)
         if sc.get('menu_independent'):
-            setting(cin, home, 'menu-look', 'glass')
+            setting(cin, home, 'menu-style', 'own')
             time.sleep(0.5)
             saved = cin.eval('global.__vt.settingsData()')
             styled = cin.eval('global.__vt.mod().Lib.TARGETS.menu')
             uncopied = [k for k in styled if saved[f'menu-{k}']['value'] != saved[k]['value']]
             checks.check('menu-uncouple-copies-panel-style', styled and not uncopied, f'not copied: {uncopied}')
-            write_settings(cin, home, {'menu-radius': 8, 'menu-look': 'theme'})
+            write_settings(cin, home, {'menu-radius': 8, 'menu-background': 'theme'})
             time.sleep(1)
             cin.eval('global.__vt.openMenu()')
             time.sleep(0.8)
@@ -2486,7 +2489,7 @@ def run_scenario(name, tmp):
             checks.check('menu-independent-style', state['radius'] == 8 * scale and 'vitrin-menu-glass' not in state['classes'].split()
                          and state['effects'] == 0 and panel_radius == settings_value('radius', {}) * scale,
                          f'{json.dumps(state)}, panel glass radius {panel_radius}')
-            write_settings(cin, home, {'menu-look': 'follow'})
+            write_settings(cin, home, {'menu-style': 'inherit'})
             time.sleep(1)
             cin.eval('global.__vt.openMenu()')
             time.sleep(0.8)

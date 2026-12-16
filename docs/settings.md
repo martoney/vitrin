@@ -13,7 +13,7 @@ Open **System Settings → Extensions**, select Vitrin and click the settings bu
 
 ## Style tab
 
-The global style. Panels always use it; every other surface uses it while its **Look** is **Style tab**.
+The global style. Panels always use it; every other surface uses it while its **Style** is **Inherit**.
 
 ### Preset
 
@@ -26,10 +26,10 @@ The global style. Panels always use it; every other surface uses it while its **
 | Preset | Look |
 |---|---|
 | Morion | The default: smoky, darkened glass with strong edge lensing and barely any color fringing. |
-| Onyx | The darkest and most readable: deep tint, a soft blur and gentle lensing. Good over busy wallpapers. |
-| Howlite | Frosted, whitened and strongly blurred, with subtle lensing and dark text. |
-| Diamond | Clear, lightly frosted glass with no blur, no lensing and no fringing. Only a thin rim and a soft shadow mark its edges. |
-| Fire Opal | Frost 0, strong lensing and strong chromatic aberration: the most dramatic look. |
+| Onyx | The darkest and most readable: deep tint, a soft blur and gentle lensing. Good over busy wallpapers. A translucent lilac highlight. |
+| Howlite | Frosted, whitened and strongly blurred, with subtle lensing, dark text and a soft peach highlight. |
+| Diamond | Clear, lightly frosted glass with no blur, no lensing and no fringing. Only a thin rim and a soft shadow mark its edges. An icy blue highlight. |
+| Fire Opal | Frost 0, strong lensing and strong chromatic aberration: the most dramatic look, with a pastel cyan highlight. |
 | Custom | Your own values. |
 
 Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand and it shows that preset again.
@@ -109,13 +109,12 @@ Each switch lets Vitrin restyle one part of the desktop. Turn one off to leave t
 
 **Surface** picks the part of the desktop whose settings show below it: Panels, Pop-up menus, Title bars, Tooltips, Notifications, On-screen display or Alt-Tab switcher.
 
-For every surface except panels, **Look** decides where its style comes from:
+For every surface except panels, **Style** decides where its style comes from:
 
-- **Style tab** (default): the Style tab's background, glass and highlight color, and the panel's corner radius. The surface's other settings stay hidden.
-- **Own Molten Quartz**: glass with its own **Corner radius** and its own Molten Quartz settings, which show below.
-- **Own theme color**: your theme's colors in the floating, rounded shape, with its own **Corner radius**.
+- **Inherit** (default): the Style tab's background, glass and highlight color, and the panel's corner radius. The surface's other settings stay hidden.
+- **Custom**: the surface gets its own copy of every Style tab setting it uses: **Background** (Molten Quartz or Theme color), **Corner radius**, and with Molten Quartz the glass settings and, where the surface has one, the highlight color.
 
-An own look starts as a copy of the current Style tab values, so nothing changes until you adjust it. The Molten Quartz settings mean the same as on the Style tab, applied to that surface only.
+A custom style starts as a copy of the current Style tab values, so nothing changes until you adjust it. The settings mean the same as on the Style tab, applied to that surface only.
 
 ### Panels
 
@@ -142,13 +141,13 @@ An own look starts as a copy of the current Style tab values, so nothing changes
 
 **Inner padding** is the space between the panel's edge and its buttons. It makes the bar thicker without making icons bigger, which gives highlights and icons more breathing room.
 
-**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. Every surface whose look is **Style tab** uses the same radius.
+**Corner radius** rounds the bar's corners. At about half the panel's thickness the ends become fully round. Every surface whose style is **Inherit** uses the same radius.
 
 ### Pop-up menus
 
 **Pop-up menus**, under **Apply style to**, lets Vitrin restyle pop-up menus, right-click menus and window previews.
 
-With an own look, **Adapt icons and text to the background** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up. **Highlight color** is the highlight behind hovered and selected items.
+With a custom style, **Adapt icons and text to the background** works per pop-up: it checks the backdrop once when the pop-up opens and switches the whole pop-up. **Highlight color** is the highlight behind hovered and selected items.
 
 Pop-ups have no highlight radius setting. Their content sits half the corner radius away from the edge, and every highlight inside uses the radius that follows the pop-up's corner, so the shapes nest neatly.
 
@@ -162,15 +161,15 @@ Pop-ups have no highlight radius setting. Their content sits half the corner rad
 - It works with the Rounded Corners extension: the glass follows its corners, border and shadow.
 - Title bars are always glass: with **Theme color** as the Style tab's background, they still use its Molten Quartz values.
 
-**Look** for title bars is **Style tab** or **Own Molten Quartz**. Their own settings are **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost** and **Vibrancy**.
+With a custom style, title bars get their own **Lens width**, **Blur**, **Edge refraction**, **Color fringing**, **Rim highlight**, **Frost**, **Vibrancy** and **Title and button halo**, the strength of the halo that **Icon and text shadows** sets otherwise. They have no background setting, since they are always glass.
 
-**Lens width** on title bars never exceeds three quarters of the title bar's height. With the Style tab look the limit applies quietly; with their own look, the largest value you can pick is three quarters of your theme's title bar, rounded up.
+**Lens width** on title bars never exceeds three quarters of the title bar's height. While inheriting the limit applies quietly; with a custom style, the largest value you can pick is three quarters of your theme's title bar, rounded up.
 
 ### Tooltips
 
 **Tooltips**, under **Apply style to**, puts glass behind the tooltips Cinnamon shows: those of panel buttons, window list items, Expo and other parts of the desktop. Tooltips that applications draw themselves keep the application's style.
 
-With an own look, a **Corner radius** larger than half the tooltip's height makes its ends fully round, **Lens width** never exceeds three quarters of the tooltip's height, and **Adapt text to the background** checks the backdrop once each time a tooltip shows.
+With a custom style, a **Corner radius** larger than half the tooltip's height makes its ends fully round, **Lens width** never exceeds three quarters of the tooltip's height, and **Adapt text to the background** checks the backdrop once each time a tooltip shows.
 
 ### Notifications
 
@@ -178,19 +177,19 @@ With an own look, a **Corner radius** larger than half the tooltip's height make
 
 While Notifications is picked in **Surface** and the settings window has focus, a sample notification shows where Cinnamon puts notifications, so you can watch it change as you adjust the settings. With **Notifications** switched off it shows the theme's own notification, which makes the switch easy to compare. The sample goes away when you pick another surface, switch tabs, switch to another window or close the settings window, so it never holds back a real notification. It never plays a sound or lands in the notification list.
 
-With an own look, **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
+With a custom style, **Adapt icons and text to the background** checks the backdrop once each time a banner shows.
 
 ### On-screen display
 
 **On-screen display**, under **Apply style to**, puts glass behind the popup Cinnamon shows when you change the volume or the brightness with the keyboard, or press other media keys. The theme's background and border are removed, the popup gets the corner radius and shadow of the pop-ups, and its level bar turns white, or dark over bright backgrounds. To see it while you adjust the settings, press a volume key.
 
-With an own look, **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
+With a custom style, **Adapt icons and text to the background** checks the backdrop once each time the popup shows.
 
 ### Alt-Tab switcher
 
 **Alt-Tab switcher**, under **Apply style to**, puts glass behind the window switcher Cinnamon shows while you hold Alt-Tab, in its classic styles: icons, thumbnails, and window preview. The theme's background and border are removed, the switcher gets the corner radius and shadow of the pop-ups, and the selected window gets the highlight color, with corners that follow the switcher's. The 3D styles, Coverflow and Timeline, keep their look. Pick the style in Cinnamon's Windows settings, on the Alt-Tab tab.
 
-With an own look, its content sits half the **Corner radius** away from the edge, like in pop-ups, **Adapt icons and text to the background** checks the backdrop once each time the switcher opens, and **Highlight color** is the highlight behind the selected window.
+With a custom style, its content sits half the **Corner radius** away from the edge, like in pop-ups, **Adapt icons and text to the background** checks the backdrop once each time the switcher opens, and **Highlight color** is the highlight behind the selected window.
 
 ## Behavior tab
 
