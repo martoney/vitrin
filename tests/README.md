@@ -203,7 +203,7 @@ Culling across two monitors is covered by the unit tests only: Muffin can't driv
 - The sample goes away while another window has focus, a real notification shows meanwhile, and the sample returns with the settings window's focus.
 - The window opened on another tab, or with another surface picked, shows no sample; a killed window takes the sample with it and its flag is cleared; a stale flag shows nothing and is cleared when Vitrin starts.
 
-**On-screen display** (`1080p-osd`, shown through Cinnamon's own OSD manager; `1080p-osd-glass.png` and `1080p-osd-theme.png` show both looks)
+**On-screen display** (`1080p-osd`, shown through Cinnamon's own OSD manager and held on screen while it is checked; `1080p-osd-glass.png` and `1080p-osd-theme.png` show both looks)
 - The popup's box gets Vitrin's classes, the global corner radius, no theme background or border, and a level bar in Vitrin's colors (dark on a light backdrop), with a glass layer stacked right below the OSD window that matches the box, holds the backdrop and fades with it. Its padding shows the wallpaper rather than the theme color.
 - Once the popup hides, its glass layer is gone.
 - Turning the setting off brings back the theme's popup: no classes, no layer, the theme's radius, background and level colors.

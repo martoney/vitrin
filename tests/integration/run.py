@@ -736,12 +736,24 @@ global.__vt = {
         Main.soundManager.play = global.__vtSounds.play;
         return global.__vtSounds.n;
     },
+    osdWindows() {
+        return Main.uiGroup.get_children().filter(a => a instanceof imports.ui.osdWindow.OsdWindow && a.visible);
+    },
     showOsd() {
         Main.osdWindowManager.show(0, imports.gi.Gio.ThemedIcon.new('audio-volume-medium-symbolic'), null, 60);
+        for (const win of this.osdWindows()) {
+            if (win._hideTimeoutId)
+                imports.gi.GLib.source_remove(win._hideTimeoutId);
+            win._hideTimeoutId = 0;
+        }
+        return true;
+    },
+    hideOsd() {
+        this.osdWindows().forEach(win => win._hide());
         return true;
     },
     osd() {
-        const win = Main.uiGroup.get_children().find(a => a instanceof imports.ui.osdWindow.OsdWindow && a.visible);
+        const win = this.osdWindows()[0];
         if (!win)
             return null;
         const level = win._level.get_theme_node().get_color('-barlevel-active-background-color');
@@ -1498,8 +1510,10 @@ def check_matrix(cin, checks, home, env, procs, log):
         cin.try_wait('!global.__vt.osd()', 5)
         cin.eval('global.__vt.showOsd()')
         cin.try_wait('(o => o && o.opacity === 255)(global.__vt.osd())', 3)
-        cin.eval('global.__vt.showOsd()')
-        return float_(cin.eval('global.__vt.osd()'))
+        time.sleep(0.3)
+        state = cin.eval('global.__vt.osd()')
+        cin.eval('global.__vt.hideOsd()')
+        return float_(state)
 
     def alttab():
         cin.eval('global.__vt.key("Alt_L", true)')
@@ -1970,8 +1984,10 @@ def check_osd(cin, checks, display, tmp, home):
         cin.wait('!global.__vt.osd()', 5)
         cin.eval('global.__vt.showOsd()')
         cin.wait('(o => o && o.opacity === 255)(global.__vt.osd())', 2)
-        cin.eval('global.__vt.showOsd()')
-        return capture_float(display, tmp, wall, name, cin.eval('global.__vt.osd()'), 60)
+        time.sleep(0.3)
+        shot = capture_float(display, tmp, wall, name, cin.eval('global.__vt.osd()'), 60)
+        cin.eval('global.__vt.hideOsd()')
+        return shot
 
     children = cin.eval('global.__vt.uiChildren()')
     setting(cin, home, 'osd-enabled', True)
