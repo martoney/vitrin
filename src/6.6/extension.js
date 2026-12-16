@@ -202,15 +202,16 @@ function repaint() {
 }
 
 function syncPreset() {
-    const picked = config.preset !== presetSeen && Lib.PRESETS[config.preset];
+    const presets = settings.settingsData.preset.presets;
+    const picked = config.preset !== presetSeen && presets[config.preset];
     if (picked) {
-        for (const key of Lib.PRESET_KEYS)
-            settings.settingsData[key].value = picked[key];
+        for (const [key, value] of Object.entries(picked))
+            settings.settingsData[key].value = value;
         presetSeen = config.preset;
         return { changed: true, restyle: true };
     }
-    const name = config.preset === 'custom' && presetSeen !== 'custom' ? 'custom'
-        : Lib.matchPreset(Object.fromEntries(Lib.PRESET_KEYS.map(key => [key, settings.getValue(key)])));
+    const name = config.preset === 'manual' && presetSeen !== 'manual' ? 'manual'
+        : Lib.matchPreset(Object.fromEntries(Object.keys(presets.morion).map(key => [key, settings.getValue(key)])), presets);
     presetSeen = name;
     if (name === config.preset)
         return { changed: false, restyle: false };

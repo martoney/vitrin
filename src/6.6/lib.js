@@ -313,21 +313,6 @@ var TARGETS = { menu: STYLE_KEYS.filter(key => key !== 'highlight-radius'), titl
 for (const kind of FLOATS)
     TARGETS[kind] = TARGETS.menu.filter(key => kind === 'alttab' || key !== 'highlight-color');
 
-var PRESET_KEYS = ['background', 'lens-width', 'adapt-glyphs', 'blur', 'refraction', 'fringe', 'highlight', 'frost', 'vibrancy', 'shadow',
-    'glyph-shadow', 'highlight-color'];
-
-function presetOf(values) {
-    return Object.fromEntries(PRESET_KEYS.map((key, i) => [key, values[i]]));
-}
-
-var PRESETS = {
-    morion: presetOf(['glass', 40, false, 0.5, 1.5, 0.3, 0.4, -0.5, 1.15, 0.2, 0.4, 'rgba(255,255,255,0.16)']),
-    onyx: presetOf(['glass', 32, false, 4, 1, 0.15, 0.3, -0.75, 0.9, 0.35, 0.5, 'rgba(255,255,255,0.14)']),
-    howlite: presetOf(['glass', 24, true, 10, 0.5, 0.1, 0.5, 0.35, 1.1, 0.25, 0.3, 'rgba(255,255,255,0.22)']),
-    diamond: presetOf(['glass', 40, true, 0, 0, 0, 0.2, 0, 1, 0.15, 0.6, 'rgba(255,255,255,0.16)']),
-    'fire-opal': presetOf(['glass', 48, true, 0.5, 2.6, 0.9, 0.6, 0, 1.3, 0.2, 0.5, 'rgba(255,255,255,0.18)']),
-};
-
 function colorParts(text) {
     const parts = String(text).match(/[\d.]+/g)?.map(Number) ?? [];
     return parts.length === 3 ? [...parts, 1] : parts;
@@ -340,8 +325,8 @@ function sameValue(a, b) {
     return typeof a === 'string' && x.length === 4 && y.length === 4 ? x.every((part, i) => Math.abs(part - y[i]) < 0.005) : a === b;
 }
 
-function matchPreset(values) {
-    return Object.keys(PRESETS).find(name => PRESET_KEYS.every(key => sameValue(values[key], PRESETS[name][key]))) ?? 'custom';
+function matchPreset(values, presets) {
+    return Object.keys(presets).find(name => Object.entries(presets[name]).every(([key, value]) => sameValue(values[key], value))) ?? 'manual';
 }
 
 function camel(key) {

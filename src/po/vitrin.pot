@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: vitrin 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-"
 "extensions/issues\n"
-"POT-Creation-Date: 2026-12-16 11:38+0200\n"
+"POT-Creation-Date: 2026-12-16 10:07+0000\n"
 "PO-Revision-Date: \n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#. 6.6/extension.js:1316
+#. 6.6/extension.js:1317
 msgid "Notifications look like this with the current settings."
 msgstr ""
 
@@ -212,12 +212,15 @@ msgstr ""
 msgid "Fire Opal"
 msgstr ""
 
+#. 6.6->settings-schema.json->preset->options
+msgid "Custom"
+msgstr ""
+
 #. 6.6->settings-schema.json->preset->tooltip
 msgid ""
 "Starting points for the Background, Molten Quartz and Highlight color below. "
 "Picking one replaces those values; changing any of them afterwards switches "
-"this to Custom. The settings window shows the new values a couple of seconds "
-"later"
+"this to Custom"
 msgstr ""
 
 #. 6.6->settings-schema.json->background->options

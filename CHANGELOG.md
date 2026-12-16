@@ -5,6 +5,7 @@ User-visible changes to Vitrin. Each version below is a git tag and a GitHub rel
 ## Unreleased
 
 - Added a Preset drop-down on the Style tab with five looks: Morion (today's default), Onyx, Howlite, Diamond and Fire Opal. Picking one replaces the background, glass and highlight color values; changing any of them afterwards switches to Custom.
+- Changed the default Edge refraction to 1.7 and Color fringing to 0.05.
 
 ## 1.3.0 - 2026-12-15
 

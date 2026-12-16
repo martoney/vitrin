@@ -257,10 +257,17 @@
             "Howlite": "howlite",
             "Diamond": "diamond",
             "Fire Opal": "fire-opal",
-            "Custom": "custom"
+            "Custom": "manual"
+        },
+        "presets": {
+            "morion": {"background": "glass", "lens-width": 40, "adapt-glyphs": false, "blur": 0.5, "refraction": 1.7, "fringe": 0.05, "highlight": 0.4, "frost": -0.5, "vibrancy": 1.15, "shadow": 0.2, "glyph-shadow": 0.4, "highlight-color": "rgba(255,255,255,0.16)"},
+            "onyx": {"background": "glass", "lens-width": 32, "adapt-glyphs": false, "blur": 4, "refraction": 1, "fringe": 0.15, "highlight": 0.3, "frost": -0.75, "vibrancy": 0.9, "shadow": 0.35, "glyph-shadow": 0.5, "highlight-color": "rgba(255,255,255,0.14)"},
+            "howlite": {"background": "glass", "lens-width": 24, "adapt-glyphs": true, "blur": 10, "refraction": 0.5, "fringe": 0.1, "highlight": 0.5, "frost": 0.35, "vibrancy": 1.1, "shadow": 0.25, "glyph-shadow": 0.3, "highlight-color": "rgba(255,255,255,0.22)"},
+            "diamond": {"background": "glass", "lens-width": 40, "adapt-glyphs": true, "blur": 0, "refraction": 0, "fringe": 0, "highlight": 0.2, "frost": 0.15, "vibrancy": 1, "shadow": 0.15, "glyph-shadow": 0.6, "highlight-color": "rgba(255,255,255,0.16)"},
+            "fire-opal": {"background": "glass", "lens-width": 48, "adapt-glyphs": true, "blur": 0.5, "refraction": 2.6, "fringe": 0.9, "highlight": 0.6, "frost": 0, "vibrancy": 1.3, "shadow": 0.2, "glyph-shadow": 0.5, "highlight-color": "rgba(255,255,255,0.18)"}
         },
         "description": "Preset",
-        "tooltip": "Starting points for the Background, Molten Quartz and Highlight color below. Picking one replaces those values; changing any of them afterwards switches this to Custom. The settings window shows the new values a couple of seconds later"
+        "tooltip": "Starting points for the Background, Molten Quartz and Highlight color below. Picking one replaces those values; changing any of them afterwards switches this to Custom"
     },
     "background": {
         "type": "combobox",
@@ -282,7 +289,7 @@
     },
     "refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -301,7 +308,7 @@
     },
     "fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -423,7 +430,7 @@
     },
     "menu-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -444,7 +451,7 @@
     },
     "menu-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -555,7 +562,7 @@
     },
     "titlebar-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -564,7 +571,7 @@
     },
     "titlebar-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -663,7 +670,7 @@
     },
     "tooltip-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -673,7 +680,7 @@
     },
     "tooltip-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -801,7 +808,7 @@
     },
     "notification-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -811,7 +818,7 @@
     },
     "notification-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -928,7 +935,7 @@
     },
     "osd-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -938,7 +945,7 @@
     },
     "osd-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,
@@ -1055,7 +1062,7 @@
     },
     "alttab-refraction": {
         "type": "scale",
-        "default": 1.5,
+        "default": 1.7,
         "min": 0.0,
         "max": 3.0,
         "step": 0.05,
@@ -1065,7 +1072,7 @@
     },
     "alttab-fringe": {
         "type": "scale",
-        "default": 0.3,
+        "default": 0.05,
         "min": 0.0,
         "max": 1.0,
         "step": 0.01,

@@ -25,14 +25,14 @@ The global style. Panels always use it; every other surface uses it while its **
 
 | Preset | Look |
 |---|---|
-| Morion | The default: smoky, darkened glass with clear edge lensing and a hint of color fringing. |
+| Morion | The default: smoky, darkened glass with strong edge lensing and barely any color fringing. |
 | Onyx | The darkest and most readable: deep tint, a soft blur and gentle lensing. Good over busy wallpapers. |
 | Howlite | Frosted, whitened and strongly blurred, with subtle lensing and dark text. |
-| Diamond | Clear and transparent, with no blur, no lensing and no fringing. Only a thin rim and a soft shadow mark its edges. |
+| Diamond | Clear, lightly frosted glass with no blur, no lensing and no fringing. Only a thin rim and a soft shadow mark its edges. |
 | Fire Opal | Frost 0, strong lensing and strong chromatic aberration: the most dramatic look. |
 | Custom | Your own values. |
 
-Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand, or press **Restore defaults**, and it shows that preset again. The settings window shows the new values a couple of seconds after you pick a preset, and the sliders may jump back if you move one before they appear.
+Change any value on this tab afterwards and **Preset** switches to **Custom**; set the values back to a preset's by hand, or press **Restore defaults**, and it shows that preset again.
 
 ### Background
 
@@ -50,8 +50,8 @@ These settings appear when the background is Molten Quartz.
 | Lens width | 40 px | 1–64 px |
 | Adapt icons and text to the background | Off | |
 | Blur | 0.5 | 0–16 |
-| Edge refraction | 1.5 | 0–3 |
-| Color fringing | 0.3 | 0–1 |
+| Edge refraction | 1.7 | 0–3 |
+| Color fringing | 0.05 | 0–1 |
 | Rim highlight | 0.4 | 0–1 |
 | Frost | −0.5 | −0.8–0.8 |
 | Vibrancy | 1.15 | 0–2 |

@@ -1,6 +1,7 @@
 import gettext
 import json
 import os
+import re
 
 from gi.repository import Gio, GLib
 from xapp.SettingsWidgets import SettingsWidget, SettingsLabel
@@ -10,11 +11,70 @@ if not __file__.startswith('/usr/'):
     gettext.bindtextdomain(UUID, GLib.get_user_data_dir() + '/locale')
 
 
+def color_parts(text):
+    parts = [float(part) for part in re.findall(r'[\d.]+', str(text))]
+    return parts + [1.0] if len(parts) == 3 else parts
+
+
+def same(a, b):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) < 0.005
+    x, y = color_parts(a), color_parts(b)
+    if isinstance(a, str) and len(x) == 4 and len(y) == 4:
+        return all(abs(p - q) < 0.005 for p, q in zip(x, y))
+    return a == b
+
+
+def match(values, presets):
+    return next((name for name, preset in presets.items() if all(same(values.get(key), value) for key, value in preset.items())), 'manual')
+
+
+class Presets:
+    def __init__(self, settings):
+        self.settings = settings
+        self.presets = settings.get_property('preset', 'presets')
+        self.keys = list(next(iter(self.presets.values())))
+        self.applying = False
+        settings.listen('preset', self.picked)
+        for key in self.keys:
+            settings.listen(key, self.edited)
+
+    def show(self, key, value):
+        self.settings.settings[key]['value'] = value
+        for info in self.settings.bindings.get(key, []):
+            self.settings.set_object_value(info, value)
+        for callback in self.settings.listeners.get(key, []):
+            callback(key, value)
+
+    def picked(self, key, name):
+        preset = self.presets.get(name)
+        if not preset or self.applying:
+            return
+        self.applying = True
+        try:
+            for key, value in preset.items():
+                if not same(self.settings.get_value(key), value):
+                    self.show(key, value)
+        finally:
+            self.applying = False
+
+    def edited(self, *args):
+        if self.applying:
+            return
+        name = match({key: self.settings.get_value(key) for key in self.keys}, self.presets)
+        if self.settings.get_value('preset') != name:
+            self.show('preset', name)
+
+
 class Preview(SettingsWidget):
     def __init__(self, info, key, settings):
         SettingsWidget.__init__(self)
         self.settings = settings
         self.target = info['target']
+        if not hasattr(settings, 'vitrin_presets'):
+            settings.vitrin_presets = Presets(settings)
         self.pack_start(SettingsLabel(gettext.dgettext(UUID, info['description'])), False, False, 0)
         self.connect('map', lambda *args: self.publish(os.getpid()))
         self.connect('unmap', lambda *args: self.publish(0))

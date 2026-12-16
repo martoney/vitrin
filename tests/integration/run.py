@@ -634,11 +634,11 @@ global.__vt = {
     },
     presetState() {
         const m = this.mod(), Lib = m.Lib, c = m.config, s = m.panels.get(this.list()[0]);
-        const u = s.effects[0].uniforms;
-        const read = prefix => Object.fromEntries(Lib.PRESET_KEYS.filter(k => prefix === '' || Lib.TARGETS.menu.includes(k))
+        const u = s.effects[0].uniforms, presets = this.vitrinSettings().settingsData.preset.presets;
+        const read = prefix => Object.fromEntries(Object.keys(presets.morion).filter(k => prefix === '' || Lib.TARGETS.menu.includes(k))
             .map(k => [k, c[Lib.camel(prefix + k)]]));
         return {
-            preset: c.preset, values: read(''), menu: read('menu-'), presets: Lib.PRESETS,
+            preset: c.preset, values: read(''), menu: read('menu-'), presets,
             glass: { 'lens-width': u.bezel, refraction: u.lens, fringe: u.fringe, vibrancy: u.saturation, frost: u.frost, highlight: u.rim,
                      shadow: u.shadow, blur: s.effects[2].uniforms.dx / (global.ui_scale / 4) },
         };
@@ -844,6 +844,60 @@ w.set_default_size(400, 300)
 w.connect("destroy", Gtk.main_quit)
 w.show_all()
 Gtk.main()
+'''
+
+
+SETTINGS_WINDOW_PY = r'''
+import json
+import runpy
+import sys
+import gi
+gi.require_version('Gtk', '3.0')
+from gi.repository import GLib, Gtk
+
+SCRIPT = '/usr/share/cinnamon/cinnamon-settings/xlet-settings.py'
+PICK = sys.argv[1]
+out = {}
+
+
+def widgets(widget):
+    found = [widget] if getattr(widget, 'key', None) else []
+    for child in widget.get_children() if isinstance(widget, Gtk.Container) else []:
+        found += widgets(child)
+    return found
+
+
+def state(by_key):
+    combo = by_key['preset'].content_widget
+    return {'preset': combo.get_model()[combo.get_active_iter()][0], 'blur': by_key['blur'].content_widget.get_value()}
+
+
+def drive():
+    GLib.timeout_add(1500, Gtk.main_quit)
+    window = next(w for w in Gtk.Window.list_toplevels() if w.get_title() == 'Vitrin')
+    by_key = {w.key: w for w in widgets(window)}
+    combo = by_key['preset'].content_widget
+    out['options'] = [row[0] for row in combo.get_model()]
+    out['labels'] = [row[1] for row in combo.get_model()]
+    out['start'] = state(by_key)
+    combo.set_active(out['options'].index(PICK))
+    out['picked'] = state(by_key)
+    by_key['blur'].content_widget.set_value(by_key['blur'].content_widget.get_value() + 1.5)
+    GLib.timeout_add(600, report, by_key)
+    return False
+
+
+def report(by_key):
+    out['edited'] = state(by_key)
+    print(json.dumps(out), flush=True)
+    return False
+
+
+main = Gtk.main
+Gtk.main = lambda: (GLib.timeout_add(2500, drive), main())
+sys.argv = [SCRIPT, 'extension', 'vitrin', '-t', '0']
+sys.path.insert(0, '/usr/share/cinnamon/cinnamon-settings')
+runpy.run_path(SCRIPT, run_name='__main__')
 '''
 
 
@@ -1203,7 +1257,7 @@ def check_fullscreen(cin, checks, home, env, procs, log):
     cin.wait(f'global.__vt.colorWindow({json.dumps(title)}) === null', 10)
 
 
-def check_presets(cin, checks, home, display):
+def check_presets(cin, checks, home, display, env):
     path = home / '.config' / 'cinnamon' / 'spices' / UUID / f'{UUID}.json'
     saved = lambda: json.loads(path.read_text())
     state = lambda: cin.eval('global.__vt.presetState()')
@@ -1234,8 +1288,8 @@ def check_presets(cin, checks, home, display):
 
     first = state()
     presets = first['presets']
-    checks.check('preset-is-custom-when-the-values-are-not-a-preset', first['preset'] == 'custom'
-                 and saved()['preset']['value'] == 'custom', f'the test baseline changes two values, preset is {first["preset"]}')
+    checks.check('preset-is-custom-when-the-values-are-not-a-preset', first['preset'] == 'manual'
+                 and saved()['preset']['value'] == 'manual', f'the test baseline changes two values, preset is {first["preset"]}')
     results = {}
     for name in ('onyx', 'howlite', 'diamond', 'fire-opal', 'morion'):
         want = presets[name]
@@ -1264,9 +1318,9 @@ def check_presets(cin, checks, home, display):
     write_settings(cin, home, {'preset': 'howlite'})
     wait_for(lambda st: st['preset'] == 'howlite')
     write_settings(cin, home, {'blur': want['blur'] + 1})
-    edited = wait_for(lambda st: st['preset'] == 'custom')
-    on_disk = written('custom')
-    checks.check('editing-a-value-switches-to-custom', edited['preset'] == 'custom' and on_disk['preset']['value'] == 'custom'
+    edited = wait_for(lambda st: st['preset'] == 'manual')
+    on_disk = written('manual')
+    checks.check('editing-a-value-switches-to-custom', edited['preset'] == 'manual' and on_disk['preset']['value'] == 'manual'
                  and close(edited['values']['blur'], want['blur'] + 1) and close(edited['values']['frost'], want['frost']),
                  f'preset {edited["preset"]} (file {on_disk["preset"]["value"]}), blur {edited["values"]["blur"]}, frost {edited["values"]["frost"]}')
     write_settings(cin, home, {'blur': want['blur']})
@@ -1275,10 +1329,10 @@ def check_presets(cin, checks, home, display):
     checks.check('matching-values-bring-the-preset-back', back['preset'] == 'howlite' and on_disk['preset']['value'] == 'howlite',
                  f'preset {back["preset"]} (file {on_disk["preset"]["value"]})')
 
-    write_settings(cin, home, {'preset': 'custom'})
+    write_settings(cin, home, {'preset': 'manual'})
     time.sleep(1.5)
     kept = state()
-    checks.check('picking-custom-changes-nothing', kept['preset'] == 'custom' and all(close(kept['values'][k], want[k]) for k in keys),
+    checks.check('picking-custom-changes-nothing', kept['preset'] == 'manual' and all(close(kept['values'][k], want[k]) for k in keys),
                  f'preset {kept["preset"]}, values {kept["values"]}')
     write_settings(cin, home, {'frost': 0.123})
     time.sleep(0.5)
@@ -1288,12 +1342,12 @@ def check_presets(cin, checks, home, display):
     cin.wait('global.__vt.mod() !== null && global.__vt.mod().panels.size > 0', 10)
     time.sleep(1)
     again = state()
-    checks.check('custom-values-survive-a-restart', again['preset'] == 'custom' and close(again['values']['frost'], 0.123),
+    checks.check('custom-values-survive-a-restart', again['preset'] == 'manual' and close(again['values']['frost'], 0.123),
                  f'preset {again["preset"]}, frost {again["values"]["frost"]}')
     data = saved()
     for key in keys:
         data[key]['value'] = presets['diamond'][key]
-    data['preset']['value'] = 'custom'
+    data['preset']['value'] = 'manual'
     gset('org.cinnamon', 'enabled-extensions', '[]')
     cin.wait('global.__vt.mod() === null', 10)
     path.write_text(json.dumps(data, indent=4))
@@ -1310,7 +1364,21 @@ def check_presets(cin, checks, home, display):
     checks.check('restore-defaults-brings-back-morion', restored['preset'] == 'morion' and on_disk['preset']['value'] == 'morion'
                  and all(close(restored['values'][k], defaults[k]) for k in keys), f'preset {restored["preset"]}, values {restored["values"]}')
     write_settings(cin, home, BASELINE)
-    wait_for(lambda st: st['preset'] == 'custom')
+    wait_for(lambda st: st['preset'] == 'manual')
+    time.sleep(2.5)
+    run = subprocess.run([sys.executable, '-c', SETTINGS_WINDOW_PY, 'onyx'], env=env, capture_output=True, text=True, timeout=60)
+    window = json.loads(next((line for line in run.stdout.splitlines() if line.startswith('{')), 'null'))
+    want = presets['onyx']
+    applied = wait_for(lambda st: st['preset'] == 'manual' and close(st['values']['frost'], want['frost']))
+    checks.check('settings-window-preset-list', window and window['options'] == [*presets, 'manual'] and window['labels'][-1] == 'Custom'
+                 and window['start']['preset'] == 'manual', f'{json.dumps(window)}; {run.stderr[-300:]}')
+    checks.check('settings-window-applies-a-preset-at-once', window and window['picked'] == {'preset': 'onyx', 'blur': want['blur']},
+                 json.dumps(window))
+    checks.check('settings-window-switches-to-custom-at-once', window and window['edited'] == {'preset': 'manual', 'blur': want['blur'] + 1.5}
+                 and applied['preset'] == 'manual' and close(applied['values']['blur'], want['blur'] + 1.5),
+                 f'window {json.dumps(window and window["edited"])}; Vitrin then has preset {applied["preset"]}, blur {applied["values"]["blur"]}')
+    write_settings(cin, home, BASELINE)
+    wait_for(lambda st: st['preset'] == 'manual')
 
 
 def check_stacking(cin, checks, display, tmp, p, env, procs, log):
@@ -2324,7 +2392,7 @@ def run_scenario(name, tmp):
         if sc.get('fullscreen'):
             check_fullscreen(cin, checks, home, env, procs, log)
         if sc.get('presets'):
-            check_presets(cin, checks, home, display)
+            check_presets(cin, checks, home, display, env)
         if sc.get('titlebars'):
             check_titlebars(cin, checks, display, tmp, home, env, procs, log)
         if sc.get('tooltips'):
